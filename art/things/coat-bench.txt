@@ -1,0 +1,34 @@
+# The waiting bench in the entrance at Bowdoin, with somebody's coat folded on it and their lunch pail. The bell's a thing of its own, and sits on the coat.
+# foot: rows below the spot it stands on.
+
+foot 1
+
+[whole]
+..................................................
+..................................................
+..................................................
+..................................................
+...kkk.......................................kkk..
+...kBk.......................................kBk..
+...kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkBk..
+...kkBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBkkkkBBBBBBkBk..
+...kkbbbbbbbbbbbbbbbbbbbbbbbbbbbbbkbbbbkbbbbbkBk..
+...kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkBk..
+...kBk..........................kgggggggGk...kBk..
+...kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkggggggGGkkkkkBk..
+...kkkNNNNNNNNNNNNNNNNNnnnkBBBBBkkkkkkkkkkBBBkBk..
+...kkNwwNNNNNNNNNNNNNNNnnnkbbbbbkgggwwgGGkbbbkBk..
+...kNNwNNNNNNNNNNNNNNNnnnnkkkkkkkgggggGGGkkkkkBk..
+...kNNNNNNNNNNNNNNNNNnnnnnk.....kggggGGGGk...kBk..
+...knnnnnnnnnnnnnnnnnnnnnnk.....kkkkkkkkkk...kBk..
+.kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.
+.kccccckNNNnkccccccccccccccccccccccccccccccccccck.
+.kCCCCCkNNNnkCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCk.
+.kkkkkkkNNNnkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.
+...kBkbkbbbbk.............................kbbkBk..
+...kBkbkkkkkk.............................kbbkBk..
+...kBkbbk.................................kbbkBk..
+...kBkbbkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.kbbkBk..
+...kBkbbkbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.kbbkBk..
+...kBkbbkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.kbbkBk..
+...kkkkkk.................................kkkkkk..

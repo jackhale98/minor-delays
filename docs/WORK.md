@@ -69,27 +69,27 @@ Most of these are here because a room got it wrong.
 
 ## Something to read at a station
 
-It's there from the start, and she can read it once the lights are on. Nothing points at it. A station that still has a `plaque` hasn't been done. Government Center, Airport, Wood Island, Orient Heights, Suffolk Downs, Beachmont, Wonderland, Assembly, Tufts, Back Bay, Green Street and Forest Hills have.
+It's there from the start, and she can read it once the lights are on. Nothing points at it. A station that still has a `plaque` hasn't been done. Bowdoin, Government Center, Aquarium, Airport, Wood Island, Orient Heights, Revere Beach, Suffolk Downs, Beachmont, Wonderland, Assembly, Tufts, Back Bay, Green Street and Forest Hills have.
 
-1. Pick what suits the place, of another kind than the stops on either side. On a wall, `notice-board`, or `notice-board-worn` outdoors, and on a column, `notice-board-small`. Against a wall, `journal-desk`, `journal-crate` or `journal-drum`. On the floor, `loose-sheet`, `loose-sheet-trodden` or `loose-sheet-held`.
+1. Pick what suits the place, of another kind than the stops on either side. On a wall, `notice-board`, or `notice-board-worn` outdoors, and on a column, `notice-board-small`. Against a wall, `journal-desk`, `journal-crate` or `journal-drum`. On the floor, `loose-sheet`, `loose-sheet-trodden` or `loose-sheet-held`. It mustn't glint, and the guidebook does.
 2. Name it in the line's `places.json`, under `but`: `"place-astao": { "page": "notice-board" }`.
-3. In the room's file, move the `"role": "page"` spot, and the `read` in `uses` to about 12 in front of it, with a `reach` of 26. On a wall or against one, `y` is the room's `top`. On a column, it's the column's own spot, with 0.5 more on `y`. A sheet goes on any bit of floor with no nest near it.
+3. In the room's file, move the `"role": "page"` spot, and the `read` in `uses` to about 12 in front of it, with a `reach` of 26. On a wall or against one, `y` is the room's `top`. On a column, it's the column's own spot, with 0.5 more on `y`. A sheet goes on any bit of floor with no nest near it. On a loose floor, such as Beachmont's pier, the `read` spot can't be on it.
 4. A platform with a fight of its own has two files, dark and lit, and the spot goes in both. One without shares `station.json` and `lit-platform.json`, which have a spot already, so give it a sheet.
 5. If the place's `kit.json` says what a `plaque` `looks` like, take that out.
-6. Look at it dark and lit, read it at 568 x 260, and run `npx vitest run --dir tests reading`.
+6. Look at it dark and lit (outdoors it's the hour that makes it dark, so add `&hour=night`), read it at 568 x 260, and run `npx vitest run --dir tests reading`.
 
 **One of the room's own things can be what she reads,** such as a road sign. In the room's file, give it `"role": "page"` where it had its `thing`, unless a part looks for it by name. Name it in `places.json`, and put a `reads` note in its drawing that says which page in `art/pages/` it is up close.
 
 ## Something to find at a station
 
-What she takes home is part of the room from the start, dark or lit, and nothing points at it. She has to spot it. One that still has a cardboard sign hasn't been done. The kettle at Government Center, the rug at Airport, the flower boxes at Wood Island, the horse blanket at Suffolk Downs, the beach chair at Beachmont, the bear at Wonderland and the fan at Back Bay have.
+What she takes home is part of the room from the start, dark or lit, and nothing points at it. She has to spot it. One that still has a cardboard sign hasn't been done. The kettle at Government Center, the rug at Airport, the flower boxes at Wood Island, the horse blanket at Suffolk Downs, the beach chair at Beachmont, the bear at Wonderland, the fan at Back Bay, the bell at Bowdoin, the goldfish at Aquarium, the umbrella at Revere Beach and the clock at Orient Heights have.
 
 1. Choose where somebody would have left it, or where it belongs, among things like it: the bear is on the top shelf of the prize stall, between two other prizes. It can be a bit bigger than they are, not twice as big. Keep it at least 30 from any nest, off the way to the stairs and the trains, and out of the bottom right corner.
 2. Redraw `art/things/found-….txt` with no sign, crate, `light` or `bright`, and looking like the one at home. Up off the floor it needs a negative `foot` and `rise 0`. In `content/things`, leave only its `size`, so it isn't in anybody's way in the fight.
 3. If it needs something to sit on, draw that as a thing of its own, or as part of the wall. It stays when the find's gone, so it has to look right empty. The kettle's shelf is `tea-shelf`, in `stands` in `art/places/loop/kit.json`.
 4. In the room's file, add `{ "role": "keep", "x": 487, "y": 79 }` to `things`. Its `y` is what decides who's drawn in front. A platform with a dark file and a lit one needs it in both, at the same spot.
-5. Move the `take` in `uses` to where she'd stand, about 12 in front, with a `reach` of 18.
-6. Look at it dark and lit at 852 x 393 and 568 x 260. Could somebody who's never seen it say what it is? Take it, and look at what's left. Then run `npx vitest run --dir tests finding drawing nests content.test`.
+5. Move the `take` in `uses` to where she'd stand, about 12 in front, with a `reach` of 18. On a loose floor the `take` spot can't be on it.
+6. Look at it dark and lit (outdoors with `&hour=night`) at 852 x 393 and 568 x 260. Could somebody who's never seen it say what it is? Take it, and look at what's left. Then run `npx vitest run --dir tests finding keeps drawing nests content.test`.
 
 When the last one's done, the signs can go from `src/art/check.ts` and its tests.
 
@@ -137,7 +137,8 @@ It's done the same way, except that it keeps its orange crew case, because orang
 - A room with `"open": true` has no gate, and one of its `leads` goes back to the room it's off. The trains and the board carry on while she's in it. A side room for another line is a file like `content/rooms/break-room.json`, with its walls in `art/places`, and needs no code.
 - For stairs, a lead says which `way` she's walking when she takes them, and `at` says where they come out. `x` has to be an edge of a box in the other room. A drawing with a `climbs` note is one she's drawn on.
 - `up`, `until` and `has` work on things, on the walls and on lights, in any room at home. `until` can be something she finds, so a stand-in goes when the real one arrives.
-- A home, what it was `before` and the `platform` share one size and the same walls. Change all three.
+- A home and the `platform` share one size and the same walls. Change both. So does what it was `before`, unless that has a `part`.
+- `part` is for a fight on part of a longer room. It's how far along the room the fight's left end is. The fight keeps its own size and spots, and the rest is painted but shut off by whatever `shuts` names in the room's layout. Once the lights come on it burns back.
 - Don't write a spot at State into the code or a test. Take it from the room's file.
 
 **The fight**
@@ -217,10 +218,10 @@ Tidying that makes the next section quicker comes between sections, when few bra
 | `claude/push-wheel` | At Schedule Adjustment you push the drum into it, and it shoves the drum back at you | The owner's trying it. It wants somebody to play it blind before it goes in |
 | Orange stations to Oak Grove, one branch each | Assembly, Wellington, Malden Center, then Oak Grove and the Reading Express | Assembly, Wellington with its repair shop, Malden Center and Oak Grove's platform are in. There's a rough Reading Express on `claude/reading-express`. It waits for the owner to play it before it gets proper drawings |
 | `claude/maverick-loop` | The old streetcar loop, and the boarded-up door to it that the pry bar opens. Nests ride round on trucks, and she can shove one off to deal with later | A rough one to play first. Its drawings wait until shoving is clearly the fun way to win |
-| Something to read at every station | The facts are on [something that was in the room all along](PLAN.md#station-books), and not a plaque that turns up when you win | The first three are done: a journal at Orient Heights, a notice board at Assembly and a sheet of paper at Tufts. Green Street and Forest Hills came with theirs, and Government Center, Airport, Wood Island, Suffolk Downs, Beachmont, Wonderland and Back Bay have theirs too. The owner sees a picture of them. Then the rest get done [the same way](#something-to-read-at-a-station) |
-| `claude/home-state` | [The break room](PLAN.md#a-room-for-each-line), and the stairs up to it at the end of State's platform | In a draft pull request. The way to the Orange Line gets stairs like them at the left end, and they're being drawn. That moves everything at State to the right |
+| Something to read at every station | The facts are on [something that was in the room all along](PLAN.md#station-books), and not a plaque that turns up when you win | The first three are done: a journal at Orient Heights, a notice board at Assembly and a sheet of paper at Tufts. Green Street and Forest Hills came with theirs, and Government Center, Airport, Wood Island, Suffolk Downs, Beachmont, Wonderland, Back Bay, Bowdoin, Aquarium and Revere Beach have theirs too. The owner sees a picture of them. Then the rest get done [the same way](#something-to-read-at-a-station) |
+| `claude/home-state` | [The break room](PLAN.md#a-room-for-each-line), and a flight of stairs at each end of State's platform: up to it, and up to the Orange Line | In a draft pull request. The owner's looking at the left end, which is a commit of its own |
 | `claude/home-orange-room` | A longer room for the Orange Line, its table, carpet and planter to build, and the wall that comes down when Moving Shortly's beaten | Comes after the break room |
-| Things for home and tools, hidden in plain sight | [No signs on them](PLAN.md#beyond-the-stations), and they're in the room all along | Government Center, Airport, Wood Island, Suffolk Downs, Beachmont, Wonderland and Back Bay are done, and so is the hook and line, which is the only tool so far that nothing guards. The other 24 stations go in [the same way](#something-to-find-at-a-station), a few at a time, each with its facts |
+| Things for home and tools, hidden in plain sight | [No signs on them](PLAN.md#beyond-the-stations), and they're in the room all along | Government Center, Airport, Wood Island, Suffolk Downs, Beachmont, Wonderland, Back Bay, Bowdoin, Aquarium, Revere Beach and Orient Heights are done, and so is the hook and line, which is the only tool so far that nothing guards. The other 20 stations go in [the same way](#something-to-find-at-a-station), a few at a time, each with its facts |
 | `claude/green-curve`, `claude/streets`, `claude/orange-room`, `claude/orange-looks` | Drawings and tries for later sections | Keep them |
 
 ## Small things to fix
