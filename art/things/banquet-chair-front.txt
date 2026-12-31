@@ -1,0 +1,35 @@
+# The same chair from the front, for the far side of a table that isn't there yet.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+# A stand-in: the owner hasn't seen it.
+
+foot 1
+hides 9
+
+[whole]
+....kkkkkkkkkk....
+...kYYYYYYYYYYk...
+..kYoooooooooOYk..
+.kYoooooooooooOYk.
+kYoooooooooooooOYk
+kYooooooooooooOOYk
+kYoooooooooooOOOYk
+kYoooooooooooOOOYk
+kYoooooooooooOOOYk
+kYoooooooooooOOOYk
+kYooooooooooOOOOYk
+kYOoooooooooOOOOYk
+.kYOoooooooOOOOYk.
+.kkkkkkkkkkkkkkkk.
+.koaaaaaaaaaaaaok.
+.kooooooooooooook.
+.kooooooooooooook.
+.kooooooooooooook.
+.kOOOOOOOOOOOOOOk.
+.kOOOOOOOOOOOOOOk.
+.kYYYYYYYYYYYYYYk.
+.kYk..........kYk.
+.kYkkkkkkkkkkkkYk.
+.kYk..........kYk.
+.kYk..........kYk.
+.kVk..........kVk.
+.kkk..........kkk.
