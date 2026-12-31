@@ -3,18 +3,18 @@
     "width": 440,
     "floor": ["floor"],
     "bays": [["room"]],
-    "past": { "left": ["past-left"], "right": ["speedway/wall-right"] },
+    "past": { "left": ["speedway/wall-left"], "right": ["speedway/wall-right"] },
     "also": [
-      { "draw": "threshold", "x": 0, "y": 66 },
+      { "draw": "stairs", "x": 0, "y": 73 },
       { "draw": "nails", "x": 0, "y": 9 },
-      { "draw": "crew-room/sign-platform", "x": 4, "y": 18 },
+      { "draw": "sign-platform", "x": 3, "y": 18 },
       { "draw": "pendant", "x": 179, "y": 8 },
       { "draw": "pendant", "x": 275, "y": 8 },
       { "draw": "board", "x": 69, "y": 15 },
       { "draw": "mugs", "x": 160, "y": 21 },
       { "draw": "was-clock", "x": 125, "y": 22, "until": "clock" },
       { "draw": "poster", "x": 358, "y": 15 },
-      { "draw": "rug", "x": 241, "y": 101, "has": "rug" }
+      { "draw": "rug", "x": 241, "y": 98, "has": "rug" }
     ],
     "stands": [
       { "draw": "bulbs-break", "x": 220, "y": 67, "has": "bulbs" },
@@ -22,7 +22,7 @@
       { "draw": "blanket-settle", "x": 272, "y": 77.2, "has": "blanket" }
     ],
     "pools": [
-      { "x": 4, "y": 110, "wide": 4, "reach": 66 }
+      { "x": 40, "y": 96, "wide": 30, "reach": 48 }
     ],
     "lights": [
       { "dusk": true },

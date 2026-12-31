@@ -79,53 +79,148 @@
    "opened": [
     "gallery"
    ]
+  },
+  "shuttles": {
+   "has": [
+    "bulbs",
+    "kettle",
+    "fish",
+    "clock",
+    "bell",
+    "rug",
+    "blanket",
+    "bear",
+    "beach-chair",
+    "umbrella",
+    "flower-boxes",
+    "cat",
+    "pushcart",
+    "floor-lamp",
+    "dummy",
+    "banquet-chairs",
+    "car-radio",
+    "escalator-steps",
+    "fan",
+    "piano",
+    "bus-seats",
+    "frog",
+    "orange-tree"
+   ],
+   "built": [
+    "workbench",
+    "machine",
+    "booth",
+    "shelf",
+    "map-room",
+    "workshop",
+    "table",
+    "carpet",
+    "planter",
+    "shuttles"
+   ],
+   "lit": 11,
+   "read": 9,
+   "opened": [
+    "gallery"
+   ]
   }
  },
  "pictures": {
-  "state-empty": {
+  "state-a-empty": {
    "room": "home",
    "size": "roomx393",
    "state": "empty",
    "x": 225,
-   "y": 150
+   "y": 150,
+   "out": 141,
+   "beyond": 48
   },
-  "state-half": {
+  "state-a-half": {
    "room": "home",
    "size": "roomx393",
    "state": "half",
    "x": 225,
-   "y": 150
+   "y": 150,
+   "out": 141,
+   "beyond": 48
   },
-  "state-full": {
+  "state-a-full": {
    "room": "home",
    "size": "roomx393",
    "state": "full",
    "x": 225,
-   "y": 150
+   "y": 150,
+   "out": 141,
+   "beyond": 48
   },
-  "break-empty": {
+  "state-a-phone-568x260-foot": {
+   "room": "home",
+   "size": "568x260",
+   "state": "full",
+   "x": 508,
+   "y": 104,
+   "out": 141,
+   "screen": true
+  },
+  "state-a-phone-568x260-round": {
+   "room": "home",
+   "size": "568x260",
+   "state": "full",
+   "x": 594,
+   "y": 142,
+   "out": 141,
+   "screen": true
+  },
+  "state-a-phone-852x393-foot": {
+   "room": "home",
+   "size": "852x393",
+   "state": "full",
+   "x": 508,
+   "y": 104,
+   "out": 141,
+   "screen": true
+  },
+  "state-a-shuttles": {
+   "room": "home",
+   "size": "852x393",
+   "state": "shuttles",
+   "x": 500,
+   "y": 120,
+   "out": 141,
+   "screen": true
+  },
+  "break-stairs-empty": {
    "room": "break-room",
    "size": "roomx393",
    "state": "empty",
    "x": 205,
-   "y": 140,
+   "y": 136,
    "cat": true
   },
-  "break-half": {
+  "break-stairs-half": {
    "room": "break-room",
    "size": "roomx393",
    "state": "half",
    "x": 205,
-   "y": 140,
+   "y": 136,
    "cat": true
   },
-  "break-full": {
+  "break-stairs-full": {
    "room": "break-room",
    "size": "roomx393",
    "state": "full",
    "x": 205,
-   "y": 140,
+   "y": 136,
    "cat": true
+  },
+  "break-stairs-phone-568x260": {
+   "room": "break-room",
+   "size": "568x260",
+   "state": "full",
+   "x": 84,
+   "y": 100,
+   "cat": true,
+   "screen": true
   },
   "orange-empty": {
    "room": "home-orange",
@@ -148,80 +243,29 @@
    "x": 345,
    "y": 163
   },
-  "state-phone-568x260": {
-   "room": "home",
-   "size": "568x260",
-   "screen": true,
-   "state": "full",
-   "x": 225,
-   "y": 150
-  },
-  "state-phone-852x393": {
-   "room": "home",
-   "size": "852x393",
-   "screen": true,
-   "state": "full",
-   "x": 225,
-   "y": 150
-  },
-  "break-phone-568x260": {
-   "room": "break-room",
-   "size": "568x260",
-   "screen": true,
-   "state": "full",
-   "x": 200,
-   "y": 150,
-   "cat": true
-  },
-  "break-phone-852x393": {
-   "room": "break-room",
-   "size": "852x393",
-   "screen": true,
-   "state": "full",
-   "x": 200,
-   "y": 150,
-   "cat": true
-  },
   "orange-phone-568x260": {
    "room": "home-orange",
    "size": "568x260",
-   "screen": true,
    "state": "full",
    "x": 330,
-   "y": 150
-  },
-  "orange-phone-852x393": {
-   "room": "home-orange",
-   "size": "852x393",
-   "screen": true,
-   "state": "full",
-   "x": 330,
-   "y": 150
+   "y": 150,
+   "screen": true
   },
   "orange-phone-568x260-music": {
    "room": "home-orange",
    "size": "568x260",
-   "screen": true,
    "state": "full",
    "x": 60,
-   "y": 150
+   "y": 150,
+   "screen": true
   },
   "orange-phone-568x260-garden": {
    "room": "home-orange",
    "size": "568x260",
-   "screen": true,
    "state": "full",
    "x": 592,
-   "y": 160
-  },
-  "break-phone-568x260-beach": {
-   "room": "break-room",
-   "size": "568x260",
-   "screen": true,
-   "state": "full",
-   "x": 330,
-   "y": 150,
-   "cat": true
+   "y": 160,
+   "screen": true
   }
  }
 }

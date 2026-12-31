@@ -1,0 +1,24 @@
+# The card that goes up on the side of the stairs when there are shuttle buses. It's the one from street-stairs-home.txt.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+# bright, rise: it has a light of its own, and no shadow.
+
+foot -34
+hides 1
+bright 1
+rise 1
+
+[whole]
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kccccccccccccccccccccccccccccccccccccccccccccccccccck
+kcccccckccccccccccccccccccccccccccccccccccccckcccccck
+kccccccccccccccccccccccccccccccccccccccccccccccccccck
+kcccccccccckkcckckcckkckkkcckkcccccccccccckkkkcccccck
+kcccccccccckckckckckccckccckcccccccccccccccckkcccccck
+kcccccccccckkcckckcckcckkccckcccccccccccccckckcccccck
+kcccccccccckckckckccckckccccckcccccccccccckcckcccccck
+kcccccccccckkcckkkckkcckkkckkcccccccccccckcccccccccck
+kccccccccccccccccccccccccccccccccccccccccccccccccccck
+kcccCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCcccccccccccccccccck
+kccccccccccccccccccccccccccccccccccccccccccccccccccck
+kCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk

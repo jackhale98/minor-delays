@@ -3,10 +3,11 @@
   "theme": "break-room",
   "width": 440,
   "top": 66,
-  "bottom": 172,
+  "bottom": 156,
   "dark": 0,
-  "leads": { "left": {"room": "home", "x": 292, "y": 111} },
+  "leads": { "left": {"room": "home", "x": 516, "y": 98} },
   "things": [
+    { "thing": "stairs-rail", "x": 32, "y": 106, "box": [0, 60, 62, 108] },
     { "thing": "lockers", "x": 80, "y": 75, "box": [67, 60, 117, 76] },
     { "thing": "lockers", "x": 105, "y": 75 },
     { "thing": "break-counter", "x": 187, "y": 81, "box": [148, 62, 226, 83] },
@@ -19,7 +20,7 @@
     { "thing": "umbrella", "x": 394, "y": 112, "has": "umbrella" }
   ],
   "roams": [
-    { "has": ["cat", "rug"], "thing": "cat-rug", "x": 283, "y": 122 },
+    { "has": ["cat", "rug"], "thing": "cat-rug", "x": 283, "y": 119 },
     { "has": ["cat"], "thing": "cat-rug", "x": 240, "y": 104, "until": "rug" }
   ]
 }

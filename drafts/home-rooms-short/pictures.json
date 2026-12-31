@@ -1,0 +1,185 @@
+{
+ "over": "drafts/home-rooms",
+ "states": {
+  "empty": {
+   "has": [],
+   "built": [],
+   "lit": 0,
+   "read": 0,
+   "opened": []
+  },
+  "half": {
+   "has": [
+    "kettle",
+    "fish",
+    "bulbs",
+    "rug",
+    "bell",
+    "cat",
+    "pushcart",
+    "escalator-steps",
+    "fan",
+    "dummy",
+    "piano"
+   ],
+   "built": [
+    "workbench",
+    "machine",
+    "booth",
+    "shelf",
+    "map-room",
+    "table",
+    "carpet",
+    "planter"
+   ],
+   "lit": 5,
+   "read": 4,
+   "opened": [
+    "gallery"
+   ]
+  },
+  "full": {
+   "has": [
+    "bulbs",
+    "kettle",
+    "fish",
+    "clock",
+    "bell",
+    "rug",
+    "blanket",
+    "bear",
+    "beach-chair",
+    "umbrella",
+    "flower-boxes",
+    "cat",
+    "pushcart",
+    "floor-lamp",
+    "dummy",
+    "banquet-chairs",
+    "car-radio",
+    "escalator-steps",
+    "fan",
+    "piano",
+    "bus-seats",
+    "frog",
+    "orange-tree"
+   ],
+   "built": [
+    "workbench",
+    "machine",
+    "booth",
+    "shelf",
+    "map-room",
+    "workshop",
+    "table",
+    "carpet",
+    "planter"
+   ],
+   "lit": 11,
+   "read": 9,
+   "opened": [
+    "gallery"
+   ]
+  },
+  "shuttles": {
+   "has": [
+    "bulbs",
+    "kettle",
+    "fish",
+    "clock",
+    "bell",
+    "rug",
+    "blanket",
+    "bear",
+    "beach-chair",
+    "umbrella",
+    "flower-boxes",
+    "cat",
+    "pushcart",
+    "floor-lamp",
+    "dummy",
+    "banquet-chairs",
+    "car-radio",
+    "escalator-steps",
+    "fan",
+    "piano",
+    "bus-seats",
+    "frog",
+    "orange-tree"
+   ],
+   "built": [
+    "workbench",
+    "machine",
+    "booth",
+    "shelf",
+    "map-room",
+    "workshop",
+    "table",
+    "carpet",
+    "planter",
+    "shuttles"
+   ],
+   "lit": 11,
+   "read": 9,
+   "opened": [
+    "gallery"
+   ]
+  }
+ },
+ "pictures": {
+  "state-b-empty": {
+   "room": "home",
+   "size": "roomx393",
+   "state": "empty",
+   "x": 225,
+   "y": 150,
+   "out": 157,
+   "beyond": 140
+  },
+  "state-b-half": {
+   "room": "home",
+   "size": "roomx393",
+   "state": "half",
+   "x": 225,
+   "y": 150,
+   "out": 157,
+   "beyond": 140
+  },
+  "state-b-full": {
+   "room": "home",
+   "size": "roomx393",
+   "state": "full",
+   "x": 225,
+   "y": 150,
+   "out": 157,
+   "beyond": 140
+  },
+  "state-b-phone-568x260-foot": {
+   "room": "home",
+   "size": "568x260",
+   "state": "full",
+   "x": 450,
+   "y": 138,
+   "out": 157,
+   "screen": true
+  },
+  "state-b-phone-568x260-round": {
+   "room": "home",
+   "size": "568x260",
+   "state": "full",
+   "x": 448,
+   "y": 160,
+   "out": 157,
+   "screen": true
+  },
+  "state-b-phone-852x393-foot": {
+   "room": "home",
+   "size": "852x393",
+   "state": "full",
+   "x": 450,
+   "y": 138,
+   "out": 157,
+   "screen": true
+  }
+ }
+}

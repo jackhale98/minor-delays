@@ -1,7 +1,6 @@
 {
   "pieces": [
     { "draw": "tunnel-gate-left", "x": 0, "y": 0 },
-    { "draw": "tunnel-gate-right", "x": 402, "y": 0 },
     { "draw": "car-floor-map", "x": 56, "y": 104, "up": "map-room" },
     { "draw": "car-floor-shop", "x": 342, "y": 104, "up": "workshop" },
     { "draw": "tent", "x": 118, "y": 0, "lit": 3, "across": true },
@@ -13,7 +12,7 @@
     { "draw": "cable-room", "x": 119, "y": 103, "up": "map-room" },
     { "draw": "cable-room", "x": 345, "y": 103, "up": "workshop" },
     { "draw": "cable-booth", "x": 262, "y": 111, "up": "booth" },
-    { "draw": "cable-tray", "x": -44, "y": 196, "every": 44, "to": 572, "lit": 1 },
+    { "draw": "cable-tray", "x": -44, "y": 196, "every": 44, "to": 762, "lit": 1 },
     { "draw": "cat-bunk", "x": 86, "y": 108, "roam": 1 },
     { "draw": "booth-keeper", "x": 223, "y": 113, "lit": 1, "up": "booth" },
     { "draw": "booth-flowers", "x": 224, "y": 113, "has": "flower-boxes", "up": "booth" },
@@ -53,7 +52,7 @@
     { "x": 240, "y": 124, "wide": 70, "reach": 44, "up": "booth" },
     { "x": 240, "y": 142, "wide": 110, "reach": 48, "lit": 3 },
     { "x": 358, "y": 78, "wide": 0, "reach": 34, "always": true },
-    { "x": 292, "y": 116, "wide": 8, "reach": 30, "always": true }
+    { "x": 522, "y": 104, "wide": 20, "reach": 40, "always": true }
   ],
   "riders": {
     "her": "track-walker",

@@ -2,7 +2,7 @@
   "kind": "home",
   "line": "Blue",
   "before": "home-overrun",
-  "width": 460,
+  "width": 650,
   "top": 66,
   "bottom": 172,
   "dark": 0,
@@ -25,10 +25,11 @@
     { "thing": "book-shelf", "x": 436, "y": 107, "box": [420, 92, 453, 110], "up": "shelf" },
     { "thing": "sheeted-machine", "x": 185, "y": 111, "box": [168, 96, 202, 113], "until": "machine" },
     { "thing": "fare-machine", "x": 185, "y": 111, "box": [168, 96, 202, 113], "up": "machine" },
-    { "thing": "staff-door", "x": 292, "y": 113, "box": [278, 88, 307, 111] },
     { "thing": "column", "x": 160, "y": 112, "size": 5 },
     { "thing": "column", "x": 300, "y": 112, "size": 5 },
-    { "thing": "bell", "x": 160, "y": 113, "has": "bell" }
+    { "thing": "bell", "x": 160, "y": 113, "has": "bell" },
+    { "thing": "break-stairs", "x": 557, "y": 106, "box": [526, 0, 650, 109] },
+    { "thing": "bus-card", "x": 622, "y": 106.1, "up": "shuttles" }
   ],
   "roams": [
     { "has": ["cat"], "thing": "cat-rug", "x": 62, "y": 126, "until": "map-room" },
@@ -42,7 +43,7 @@
     { "does": "machine", "x": 185, "y": 120, "reach": 26, "up": "machine" },
     { "does": "lights", "x": 358, "y": 115, "reach": 20 },
     { "does": "books", "x": 436, "y": 115, "reach": 24, "up": "shelf" },
-    { "does": "bus", "x": 446, "y": 156, "reach": 18, "way": {"thing": "street-stairs", "x": 534, "y": 168} }
+    { "does": "bus", "x": 520, "y": 112, "reach": 18, "way": {"thing": "bus-card", "x": 622, "y": 108} }
   ],
   "builds": [
     {
