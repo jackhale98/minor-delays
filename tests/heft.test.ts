@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { fightContent } from '../src/content/index.ts';
 import { STEP } from '../src/rules/fight.ts';
-import { ahead, heavy, HEFT, lands, STOP } from '../src/rules/heft.ts';
+import { ahead, heavy, HEFT, lands, STOP, stopsAt, worthIt } from '../src/rules/heft.ts';
 import type { Happened, Input } from '../src/rules/state.ts';
 import { suits } from '../src/rules/hits.ts';
 import { empty, f, put, RIVET, STILL } from './rules.ts';
@@ -71,6 +71,32 @@ describe('something heavy', () => {
 			expect([Math.sign(pounds[0]!.x - x), f(s).player.face]).toEqual([Math.sign(off), Math.sign(off)]);
 			expect(lost).toBeGreaterThan(5);
 		}
+	});
+	test('where it\'d land if she stopped is known all along, and it grows', () => {
+		for (const off of [null, -30, 30]) {
+			const { s, pounds, does } = held(), sim = () => ({ content: s.content, run: s.run, fight: f(s) }), mark = () => stopsAt(sim(), heavy(s)!, f(s).player.charge);
+			does({ x: 1, y: 0 }, 0.3);
+			const small = mark().reach;
+			does({ x: 1, y: 0 }, 1);
+			if (off !== null) put(s, CRAWLER, f(s).player.x + off, f(s).player.y, { health: 1e6, full: 1e6, stun: 9 });
+			const at = mark();
+			expect([at.reach > small * 1.3, !!at.to]).toEqual([true, off !== null]);
+			does(STILL, SOON + STEP * 3);
+			expect(pounds).toHaveLength(1);
+			expect([pounds[0]!.x, pounds[0]!.y, pounds[0]!.reach].map((n, i) => Math.abs(n - [at.x, at.y, at.reach][i]!) < 0.5)).toEqual([true, true, true]);
+		}
+	});
+	test('she leans a little for what she was walking toward, and not for what\'s behind her', () => {
+		const at = (off: number) => { const { s, does } = held(); does({ x: 1, y: 0 }, 1.3); const { x, y } = f(s).player; put(s, CRAWLER, x + off, y, { health: 1e6, full: 1e6, stun: 9 }); return Math.abs(stopsAt({ content: s.content, run: s.run, fight: f(s) }, heavy(s)!, 1).x - x); };
+		expect([at(50), at(-50)]).toEqual([20 + STOP.leans, 20]);
+	});
+	test('the mark for a dash is only worth showing when there\'s something there to land on', () => {
+		const { s, does } = held(), sim = () => ({ content: s.content, run: s.run, fight: f(s) });
+		does({ x: 1, y: 0 }, 0.5);
+		expect(worthIt(sim(), heavy(s)!)).toBe(false);
+		const { x, y } = lands(sim(), heavy(s)!);
+		put(s, CRAWLER, x, y);
+		expect(worthIt(sim(), heavy(s)!)).toBe(true);
 	});
 	test('a thumb that lifts for a moment to turn costs nothing, even with it on its way up', () => {
 		const { s, pounds, does } = held();

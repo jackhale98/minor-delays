@@ -4,7 +4,7 @@ import { apart, clamp, gift, hit, nearest, push, say, wake } from './hits.ts';
 import { DASH, SPEED, STEP } from './fight.ts';
 import { aimed, ducked, stopped } from './parts.ts';
 import { ON, targets } from './parts/rattles.ts';
-import type { Player, Sim } from './state.ts';
+import type { Growth, Player, Sim } from './state.ts';
 import { flash, keepOut, parted, strikeThing, WALL } from './surroundings.ts';
 
 // Something too heavy to use on the move. It comes down when she stops, on whatever's nearest or just ahead of her, as big as she's wound it up. A dash is the way to land it farther off, harder and straight
@@ -17,9 +17,9 @@ type At = { x: number; y: number };
 export const HEFT = { falls: 0.05, stays: 0.2 };
 /**
  * When she only stops. She stands for `waits`, then it goes up for `raises`, and walking on before it lands calls it off with nothing lost, so a thumb that's lifted to turn doesn't waste it. With less than `least`
- * wound up it stays where it is. `much` is how hard it lands next to a dash and `reach` how far, each from hardly wound to all the way.
+ * wound up it stays where it is. She leans `leans` farther for something she was walking toward. `much` is how hard it lands next to a dash and `reach` how far, each from hardly wound to all the way.
  */
-export const STOP = { waits: 0.08, raises: 0.1, least: 0.12, much: [0.25, 0.75], reach: [0.5, 1] } as const;
+export const STOP = { waits: 0.08, raises: 0.1, least: 0.12, leans: 14, much: [0.25, 0.75], reach: [0.5, 1] } as const;
 const grown = ([from, to]: readonly [number, number], charge: number): number => from + (to - from) * charge;
 /** How long everything stops for when it lands on something, and when that's right under it. */
 const FELT = { some: 0.04, square: 0.08 };
@@ -74,24 +74,31 @@ export function lands(s: Sim, part: Slam, way: { dx: number; dy: number } = s.fi
 	return { ...under(s, to, way, ahead(s, part)), from: to };
 }
 
-/** Where it lands when she only stops: on the nearest thing it'll reach, growth or a cover that's on its way up, or just ahead of her. She turns to it. */
-function beside(s: Sim, part: Slam, reach: number): At {
-	const p = s.fight.player, far = ahead(s, part), e = nearest(s, p, far + reach), covers = targets(s, 0).filter((t) => apart(t, p) < far + ON), off = (o: At) => apart(o, p);
-	const [to] = [...(e ? [{ x: e.x, y: e.y, off: off(e) - s.content.enemies[e.kind]!.size }] : []), ...covers.map(({ x, y }) => ({ x, y, off: off({ x, y }) }))].sort((a, b) => a.off - b.off);
-	if (!to) return under(s, p, p, far);
-	if (Math.abs(to.x - p.x) > 1) p.face = to.x > p.x ? 1 : -1;
-	const along = Math.min(1, far / (off(to) || 1)), at = { x: p.x + (to.x - p.x) * along, y: p.y + (to.y - p.y) * along };
-	return parted(s, p, at) ? { x: p.x, y: p.y } : at;
+/** Where it'd land that many seconds from now if she only stopped, how far that reaches, and what it'd be for: the nearest thing it can get to, growth or a cover that's on its way up. With nothing there it's just ahead of her. Drawn on the floor too. */
+export function stopsAt(s: Sim, part: Slam, charge: number, then = 0): At & { reach: number; to: At | null } {
+	const p = s.fight.player, reach = part.reach * grown(STOP.reach, charge), off = (o: At) => apart(o, p);
+	const far = (o: At) => ahead(s, part) + ((o.x - p.x) * p.dx + (o.y - p.y) * p.dy > off(o) / 2 ? STOP.leans : 0), gap = (e: At & { kind: string }) => off(e) - s.content.enemies[e.kind]!.size;
+	// The nearest might be behind her, and only what she's going toward is worth leaning for.
+	const e = [ahead(s, part), ahead(s, part) + STOP.leans].map((n) => nearest(s, p, n + reach)).find((o) => o && gap(o) < far(o) + reach);
+	const [to = null] = [...(e ? [{ x: e.x, y: e.y, off: gap(e) }] : []), ...targets(s, then).filter((t) => off(t) < far(t) + ON).map(({ x, y }) => ({ x, y, off: off({ x, y }) }))].sort((a, b) => a.off - b.off);
+	if (!to) return { ...under(s, p, p, ahead(s, part)), reach, to };
+	const along = Math.min(1, far(to) / (off(to) || 1)), at = { x: p.x + (to.x - p.x) * along, y: p.y + (to.y - p.y) * along };
+	return { ...(parted(s, p, at) ? { x: p.x, y: p.y } : at), reach, to };
 }
+/** The growth that'd feel it, if it landed there. What she'd never aim at from here doesn't. */
+const about = (s: Sim, at: At, reach: number): Growth[] => s.fight.growth.filter((e) => e.health > 0 && !aloft(s, e) && !ducked(s, e) && aimed(s, e) >= 0 && apart(e, at) < reach + s.content.enemies[e.kind]!.size && !parted(s, at, e) && !stopped(s, e));
+/** Whether there'd be anything under it if she dashed now. */
+export function worthIt(s: Sim, part: Slam): boolean { const at = lands(s, part); return about(s, at, part.reach).length > 0 || targets(s, DASH.lasts + HEFT.falls).some((t) => apart(t, at) < ON); }
 
 /** It hits the floor. Returns whether there was anything there. With `twice`, this is the second time for the same dash. */
 export function comesDown(s: Sim, part: Slam, charge: number, much: number, twice = false): boolean {
-	const { fight } = s, p = fight.player, stop = !!part.ahead && !!p.heft?.stop, reach = part.reach * (stop ? grown(STOP.reach, charge) : 1), at = stop ? beside(s, part, reach) : under(s, p, p, ahead(s, part)), wide = head(s, part), size = (e: { kind: string }) => s.content.enemies[e.kind]!.size;
-	// What she'd never aim at from here doesn't feel it either.
-	const near = fight.growth.filter((e) => e.health > 0 && !aloft(s, e) && !ducked(s, e) && aimed(s, e) >= 0 && apart(e, at) < reach + size(e) && !parted(s, at, e) && !stopped(s, e)), things = fight.things.filter((t) => t.health !== null && t.health > 0 && apart(t, at) < wide + t.size);
+	const { fight } = s, p = fight.player, stop = !!part.ahead && !!p.heft?.stop, { reach, to, ...at } = stop ? stopsAt(s, part, charge) : { ...under(s, p, p, ahead(s, part)), reach: part.reach, to: null }, wide = head(s, part), size = (e: { kind: string }) => s.content.enemies[e.kind]!.size;
+	const near = about(s, at, reach), things = fight.things.filter((t) => t.health !== null && t.health > 0 && apart(t, at) < wide + t.size);
 	// The one on her own button isn't wasted on nothing.
 	if (!part.ahead && !near.length && !things.length) return false;
 	const square = near.filter((e) => apart(e, at) < wide + size(e)), full = (part.damage + part.charged * charge) * much * (stop ? grown(STOP.much, charge) : 1);
+	// She turns to it.
+	if (to && Math.abs(to.x - p.x) > 1) p.face = to.x > p.x ? 1 : -1;
 	say(s, { type: 'pound', x: at.x, y: at.y, reach, much: part.ahead ? charge : 1, on: square.length });
 	for (const e of near) {
 		wake(s, e);

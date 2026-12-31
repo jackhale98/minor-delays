@@ -3966,6 +3966,27 @@ describe('looking at a room, by its address', () => {
 		expect([game.screen, there()]).toEqual(['play', 'car-beach']);
 		expect(kept).toEqual(before);
 	});
+	test('her button and the cards go by what\'s in her hands, and not by the weapon in the address, before it\'s hers and after', async () => {
+		const [id, { from, name, special }] = Object.entries(fightContent.weapons).find(([, w]) => w.lands)!, room = Object.keys(fightContent.beyond[from!]!.rooms).find((r) => fightContent.rooms[r]!.uses?.some((u) => u.does === 'swap'))!;
+		vi.stubGlobal('location', { ...location, search: `?test&room=${room}&at=${from}&weapon=rivet-gun` });
+		vi.stubGlobal('history', { replaceState: () => {} });
+		const game = await open(NOON), run = game.run!, says = async () => /class="pad special[^"]*"[^>]*>.*?<span[^>]*>(.*?)<\/span>/s.exec(await page('Hud', game))?.[1];
+		await wait(0.5);
+		expect([game.arm, await says()]).toEqual(['rivet-gun', fightContent.weapons['rivet-gun']!.special.name]);
+		const { x, y } = fightContent.rooms[room]!.uses!.find((u) => u.does === 'swap')!;
+		Object.assign(run.fight!.player, { x, y });
+		await wait(0.2);
+		game.use();
+		await wait(0.2);
+		expect(game).toMatchObject({ screen: 'got', got: { name } });
+		game.resume();
+		await wait(0.2);
+		expect([game.arm, await says()]).toEqual([id, special.name]);
+		delete run.loan;
+		game.lent = null;
+		await wait(0.2);
+		expect([game.arm, await says()]).toEqual([id, special.name]);
+	});
 	test('only the test page does it', async () => {
 		vi.stubGlobal('location', { ...location, search: '?room=flooded-tank' });
 		const game = await open(NOON);

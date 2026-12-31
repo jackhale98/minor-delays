@@ -70,10 +70,12 @@ const waiting = ({ content, run }: Sim): boolean => Object.entries(content.weapo
 const nests = ({ fight }: Sim): Growth[] => fight.growth.filter((e) => e.nest && e.health > 0);
 /** How far below her one can be. On a small phone the bottom of the floor's off the screen while she's at the back wall. */
 const BELOW = 48;
+/** How far to her right. Past that it can be under the buttons. */
+const RIGHT = 62;
 /** The next one to go: near her, and not right under her. */
 function choose(s: Sim, { part, now }: Doing): number | undefined {
 	const p = s.fight.player, can = part.at.map((_, i) => i).filter((i) => !now.up.some((o) => o.at === i || off(spot(part, o.at), spot(part, i)) < part.near / 4)), far = (i: number) => off(spot(part, i), p);
-	const good = can.filter((i) => far(i) > ROOM && far(i) < part.near && part.at[i]![1] - p.y < BELOW), last = can.sort((a, b) => far(a) - far(b));
+	const good = can.filter((i) => far(i) > ROOM && far(i) < part.near && part.at[i]![1] - p.y < BELOW && part.at[i]![0] - p.x < RIGHT), last = can.sort((a, b) => far(a) - far(b));
 	return good.length ? good[Math.floor(random(s.run) * good.length)] : last[0];
 }
 function stirs(s: Sim, here: Doing): void {

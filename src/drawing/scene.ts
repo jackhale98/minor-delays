@@ -13,7 +13,7 @@ import { atPlatform, dashes, safe, STEP } from '../rules/fight.ts';
 import { flight } from '../rules/fling.ts';
 import { roomFor, unlockable } from '../rules/home.ts';
 import { clamp, frozen, gift, SETTLES } from '../rules/hits.ts';
-import { head, heavy, lands } from '../rules/heft.ts';
+import { head, heavy, lands, STOP, stopsAt, worthIt } from '../rules/heft.ts';
 import { pressure, spraying } from '../rules/hose.ts';
 import { RATTLE, unseen } from '../rules/surroundings.ts';
 import type { Fight, Growth, Over, Run, Shot, ThingHere } from '../rules/state.ts';
@@ -55,6 +55,8 @@ export interface Station { name: string; color: string; /** The line's three on 
 export interface Extras { /** Whether there's something here she hasn't read, or below here she hasn't found. It catches the light, or the way down to it does. */ unread?: boolean; /** Whether she can pay for something at whatever's here that sells things. */ enough?: boolean; /** The tool she's just picked up, by the thing it looks like. She holds it up. */ holds?: string | null; /** How far she's got, from 0 to 1, if she's on her way up to the street. */ climbs?: number | null; train: TrainHere | null; /** The next one due, to get it painted before it's seen. */ soon?: TrainId | null; /** The same at the bottom edge, where there's a track there too. */ below?: Pick<Extras, 'train' | 'soon'>; /** Whether the sign's up over a platform, with nothing in on the track below. */ sign?: boolean; /** Which ends of the platform are ways out, because nothing's due that way. */ exits: { down: boolean; up: boolean }; /** Where she goes up to the street, if there's a bus from here. */ stairs?: Use | null; /** Behind a menu nothing moves, so the picture mustn't be caught mid-shake. */ still?: boolean; /** What a station is called, by its id. */ name: (station: string) => string; /** The real trains she meets on a quiet ride. Only ones that are really out there. */ meets?: readonly Meeting[]; stick: { x: number; y: number; pushX: number; pushY: number } | null }
 
 const PERSON = 'track-walker';
+/** How far out the ring round her feet is that says how far something heavy's wound up. It's wider than a mark of where something's about to land on her, so both can be seen. */
+const AROUND = { across: 19, deep: 10, dots: 16 };
 /** How high growth goes that's been sent up over everything. */
 const FLIES = 46;
 /** How far down her boots go in a soft floor. */
@@ -542,12 +544,12 @@ export class Scene {
 		// It's red while she's angry, and fills again as she stands if that's worth something.
 		const stood = p.still > 0 && gift({ run, content: this.content }, 'settle') ? Math.min(1, p.still / SETTLES) : 0, has = pressure(p), water = !!jetOf({ content: this.content, run }), weighs = !!heavy({ content: this.content, run });
 		// How far something heavy's wound up is how big it'll be when she stops, so it has to be plain on any floor.
-		if (weighs && !fight.over && !safe(fight)) for (let i = 0, n = 16; i < n; i++) {
+		if (weighs && !fight.over && !safe(fight)) for (let i = 0, n = AROUND.dots; i < n; i++) {
 			const a = -Math.PI / 2 + i / n * Math.PI * 2;
-			if (i < Math.round((stood || has) * n)) block(g, palette.k!, Math.round(p.x + Math.cos(a) * 14) - 2, Math.round(p.y + Math.sin(a) * 7) - 1, 5, 4);
+			if (i < Math.round((stood || has) * n)) block(g, palette.k!, Math.round(p.x + Math.cos(a) * AROUND.across) - 2, Math.round(p.y + Math.sin(a) * AROUND.deep) - 1, 5, 4);
 		}
-		if (!fight.over && !safe(fight)) for (let i = 0, n = 16; i < n; i++) {
-			const a = -Math.PI / 2 + i / n * Math.PI * 2, on = i < Math.round((stood || has) * n), sore = p.sore > 0 && (p.sore > 1 || this.#blink(8)), [across, deep] = weighs ? [14, 7] : [12, 6];
+		if (!fight.over && !safe(fight)) for (let i = 0, n = weighs ? AROUND.dots : 16; i < n; i++) {
+			const a = -Math.PI / 2 + i / n * Math.PI * 2, on = i < Math.round((stood || has) * n), sore = p.sore > 0 && (p.sore > 1 || this.#blink(8)), { across, deep } = weighs ? AROUND : { across: 12, deep: 6 };
 			g.globalAlpha = on || sore ? 1 : 0.35;
 			block(g, sore ? (on ? SORE.on : SORE.off) : on ? weighs && has >= 1 ? '#ffffff' : palette[stood ? 'w' : has >= 1 ? 'l' : water ? 'T' : 'y']! : '#04161b', Math.round(p.x + Math.cos(a) * across) - (weighs ? 1 : 0), Math.round(p.y + Math.sin(a) * deep), weighs ? 3 : 2, weighs ? 2 : 1);
 			g.globalAlpha = 1;
@@ -559,16 +561,27 @@ export class Scene {
 		}
 	}
 
-	/** Where something heavy would come down if she dashed now: four corners on the floor, brighter the harder it'd be. None while she can't. */
+	/**
+	 * Where something heavy would come down. If she stopped, that's an oval as wide as it'd reach, so it grows as she winds up, and it's filled in once there's something it'd land on. If she dashed, it's
+	 * four thin corners, and only when there's something there to land on.
+	 */
 	#heavy(run: Run, fight: Fight): void {
-		const s = { content: this.content, run, fight }, part = heavy(s), p = fight.player;
-		if (!part || fight.over || safe(fight) || p.heft || p.thrown > 0 || dashes(s) < 1) return;
-		const { x, y } = lands(s, part), g = this.#g, { palette } = this.art, full = p.charge >= 1, wide = head(s, part) + 4, deep = Math.round(wide * 0.6);
-		// A dark edge all the way round, or they'd be lost on sand.
-		for (const [color, edge] of [[palette.k!, 1], [full ? '#ffffff' : palette.y!, 0]] as const) for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
-			g.globalAlpha = edge ? 0.8 : 0.5 + 0.5 * p.charge;
-			block(g, color, Math.round(x + sx * wide) - (sx > 0 ? 4 : 0) - edge, Math.round(y + sy * deep) - edge, 5 + 2 * edge, 1 + 2 * edge);
-			block(g, color, Math.round(x + sx * wide) - edge, Math.round(y + sy * deep) - (sy > 0 ? 2 : 0) - edge, 1 + 2 * edge, 3 + 2 * edge);
+		const s = { content: this.content, run, fight }, part = heavy(s), p = fight.player, up = !!p.heft?.stop && p.heft.falls > 0, g = this.#g, { palette } = this.art;
+		if (!part || fight.over || safe(fight) || p.thrown > 0 || (p.heft && !up)) return;
+		if (up || (p.wound && p.charge >= STOP.least)) {
+			const { x, y, reach, to } = stopsAt(s, part, p.charge, up ? p.heft!.falls : STOP.waits + STOP.raises), deep = reach * 0.55, color = p.charge >= 1 ? '#ffffff' : palette.y!, n = Math.round(reach * 3);
+			g.globalAlpha = to ? 0.34 : 0.12;
+			oval(g, color, x, y, reach, deep);
+			g.globalAlpha = 1;
+			// A dark edge all the way round, or it'd be lost on sand.
+			for (const [c, edge] of [[palette.k!, 1], [color, 0]] as const) for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; block(g, c, Math.round(x + Math.cos(a) * reach) - 1 - edge, Math.round(y + Math.sin(a) * deep) - edge, 2 + 2 * edge, 1 + 2 * edge); }
+		}
+		if (up || dashes(s) < 1 || !worthIt(s, part)) return;
+		const { x, y } = lands(s, part), wide = head(s, part) + 4, deep = Math.round(wide * 0.6);
+		g.globalAlpha = 0.6;
+		for (const [color, edge] of [[palette.k!, 1], [palette.s!, 0]] as const) for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+			block(g, color, Math.round(x + sx * wide) - (sx > 0 ? 3 : 0) - edge, Math.round(y + sy * deep) - edge, 4 + 2 * edge, 1 + 2 * edge);
+			block(g, color, Math.round(x + sx * wide) - edge, Math.round(y + sy * deep) - (sy > 0 ? 1 : 0) - edge, 1 + 2 * edge, 2 + 2 * edge);
 		}
 		g.globalAlpha = 1;
 	}
