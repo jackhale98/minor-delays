@@ -218,9 +218,9 @@ describe('trains that end here, on either side', () => {
 	/** Everybody but the nests, and whoever's still on the way. */
 	const about = (s: Shift) => [...f(s).growth.filter((e) => !e.nest), ...f(s).coming].map((e) => e.kind);
 	const clear = (s: Shift) => { f(s).growth = f(s).growth.filter((e) => e.nest); f(s).coming = []; };
-	test('each train brings what it should and more of it than the last, with a kind or two the first one hadn\'t', () => {
+	test('with room for them all, each train brings what it should and more of it than the last, with a kind or two the first one hadn\'t', () => {
 		const { s, here } = alone(), many: number[] = [];
-		here.part = { ...here.part, off: PART.off, later: PART.later, cases: 0 };
+		here.part = { ...here.part, off: PART.off, later: PART.later, cases: 0, most: 99 };
 		for (const turn of [1, 2, 3]) {
 			until(s, 0.1, turn);
 			clear(s);

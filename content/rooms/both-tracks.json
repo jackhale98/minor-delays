@@ -25,7 +25,7 @@
       "lamp": 1,
       "off": [5, 9],
       "perMinute": 0.12,
-      "most": 13,
+      "most": 8,
       "carries": "porter",
       "cases": 2,
       "mends": 0.7,
