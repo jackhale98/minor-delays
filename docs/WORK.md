@@ -69,7 +69,7 @@ Most of these are here because a room got it wrong.
 
 ## Something to read at a station
 
-It's there from the start, and she can read it once the lights are on. Nothing points at it. A station that still has a `plaque` hasn't been done. The crew room at Orient Heights, Assembly and Tufts have.
+It's there from the start, and she can read it once the lights are on. Nothing points at it. A station that still has a `plaque` hasn't been done. The crew room at Orient Heights, Assembly, Tufts and Green Street have.
 
 1. Pick what suits the place, of another kind than the stops on either side. On a wall, `notice-board`, or `notice-board-worn` outdoors, and on a column, `notice-board-small`. Against a wall, `journal-desk`, `journal-crate` or `journal-drum`. On the floor, `loose-sheet`, `loose-sheet-trodden` or `loose-sheet-held`.
 2. Name it in the line's `places.json`, under `but`: `"place-astao": { "page": "notice-board" }`.
@@ -91,6 +91,7 @@ It's there from the start, and she can read it once the lights are on. Nothing p
 - Draw about 40 more rows of floor, for tablets. Look at the right end with the lights on, because that's where a pattern gets cut off.
 - Start her about 40 to the side of the stairs. Solid things stay 8 clear of the front edge.
 - Something big that moves keeps off the spots in `uses`, where finds turn up.
+- A part that keeps growth's ids needs a `back`, because growth gets new ones when she comes back in.
 - A part's drawing is made again when the lights come on. What has to carry on past a win goes in the part's own state.
 - No file in `src/rules` can have a content name in it, even inside another word.
 - A part with `first`, `every` and `warns` all together is taken for a `Beat`.
@@ -111,6 +112,7 @@ It's there from the start, and she can read it once the lights are on. Nothing p
 
 **Tests**
 
+- After adding a kind of growth, run `tests/boss.test.ts` and `tests/monsters.test.ts`. They check for frames that `tests/content.test.ts` doesn't.
 - `put` in `tests/rules.ts` makes growth that's stunned for good. Pass `stun: 0` if it should walk.
 - `npm run fights -- save` can drop a station's line, because it plays three of those that share a platform and a new fight changes which. Look at what's gone from `fights.json` before pushing it.
 - A new station moves the seeds of the recorded fights after it in the alphabet. Leave it out of the list to see whether anything else has changed.
@@ -153,7 +155,8 @@ Tidying that makes the next section quicker comes between sections, when few bra
 | --- | --- | --- |
 | `claude/push-wheel` | At Schedule Adjustment you push the drum into it, and it shoves the drum back at you | The owner's trying it. It wants somebody to play it blind before it goes in |
 | Orange stations to Oak Grove, one branch each | Assembly, Wellington, Malden Center, then Oak Grove and the Reading Express | Assembly, Wellington, Malden Center and Oak Grove's platform are in. There's a rough Reading Express on `claude/reading-express`. It waits for the owner to play it before it gets proper drawings |
-| Orange to Forest Hills, one branch each | Back Bay, Mass Ave, then outward. The pry bar and Forest Hills' boss, Fall Schedule, come last. Pictures before the fight. `content/tools/pry-bar.json` is only a name so far, so Wellington's shop has something to be shut for. Whoever builds Forest Hills takes it over | Downtown Crossing, Chinatown, Tufts, Back Bay, Mass Ave, Ruggles, Roxbury Crossing and Stony Brook are in. Jackson Square, Green Street and Forest Hills are being built |
+| Orange to Forest Hills, one branch each | Back Bay, Mass Ave, then outward. The pry bar and Forest Hills' boss, Fall Schedule, come last. Pictures before the fight. `content/tools/pry-bar.json` is only a name so far, so Wellington's shop has something to be shut for. Whoever builds Forest Hills takes it over | Downtown Crossing, Chinatown, Tufts, Back Bay, Mass Ave, Ruggles, Roxbury Crossing, Jackson Square, Stony Brook and Green Street are in. Forest Hills is being built |
+| `claude/track-hammer` | The repair shop behind the shut door at Wellington, and the weapon that's in it | An outline and a rough hammer first. Then the shop |
 | Something to read at every station | The facts are on [something that was in the room all along](PLAN.md#station-books), and not a plaque that turns up when you win | The first three are done: a journal at Orient Heights, a notice board at Assembly and a sheet of paper at Tufts. The owner sees a picture of them. Then the rest get done [the same way](#something-to-read-at-a-station) |
 | `claude/green-curve`, `claude/streets`, `claude/orange-room`, `claude/orange-looks` | Drawings and tries for later sections | Keep them |
 
