@@ -68,6 +68,8 @@ export const draw: Draw<Doing> = ({ g, art, calm, once }) => {
 		/** The boards on the windows. On one of them the top board's come away at one end, and it swings from the other when the roof's shaken. */
 		wall(s, here) {
 			const { fight } = s, { top } = fight, { now, part } = here, { notes } = themed(s)['board-loose']!, at = note(notes, 'window', 0), shaken = now.drops.filter((d) => !d.whole).reduce((most, d) => Math.max(most, 1 - (d.of - d.left) / SWINGS.lasts), 0);
+			// Past the end walls the trees go on up over the top of those, and each wall's post goes up with them.
+			for (const what of ['trees', 'post']) for (const end of ['left', 'right']) { const name = `${what}-${end}`, c = image(s, here, name); g.drawImage(c, end === 'left' ? -c.width : fight.width, note(themed(s)[name]!.notes, 'at', 0)); }
 			part.boards.forEach((x, i) => {
 				const loose = i === at && now.planks[i] === part.planks, c = image(s, here, `boards-${now.planks[i]! - Number(loose)}`), left = x - (c.width >> 1);
 				g.drawImage(c, left, top - 37);
