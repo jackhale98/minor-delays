@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { fightContent as content, lines, rails } from '../src/content/index.ts';
 import home from '../content/home.json' with { type: 'json' };
-import { addressOf, asked, fits, type Look, Looking, NONE, powersIn, roomsIn, stationsFor, USUAL } from '../src/play/look.ts';
+import { addressOf, asked, fits, type Look, Looking, HOME as AT_HOME, NONE, powersIn, roomsIn, roomsWhere, SPARE, stationsFor, USUAL, WAY, whereIs } from '../src/play/look.ts';
 import { bouts, kitFor } from '../src/bots/fights.ts';
 import { owned } from '../src/play/trial.ts';
 import { STEP } from '../src/rules/fight.ts';
@@ -18,6 +18,17 @@ test('every room there is can be looked at, at every station it could be at', ()
 		const run = go(look({ room, at: id }), 2);
 		expect([room, run.fight!.room, run.at.station]).toEqual([room, room, id]);
 	}
+});
+test('every room can be found from a station, or from home or the way there, and it starts with the fight', () => {
+	const stations = [...new Set([...lines.values()].flatMap(({ line }) => line.stations.map((s) => s.id)))].filter((id) => id !== HOME), found = new Set<string>();
+	for (const where of [...stations, AT_HOME, WAY, SPARE]) for (const { id } of roomsWhere(content, lines, HOME, where)) {
+		found.add(id);
+		expect([id, whereIs(content, look({ room: id, at: where }))]).toEqual([id, where]);
+	}
+	expect([...found].toSorted()).toEqual(Object.keys(content.rooms).toSorted());
+	const first = (id: string) => roomsWhere(content, lines, HOME, id)[0]!.id;
+	expect([first('place-forhl'), first('place-welln'), first('place-tumnl'), first('place-sdmnl')]).toEqual(['glass-hall', 'dump', 'half-wired', 'racetrack']);
+	for (const at of stations) expect(go(look({ room: first(at), at }), 2).fight!.lights).not.toBe('on');
 });
 test('an address opens what it says, and anything it gets wrong is as it is in the game', () => {
 	const one = look({ room: 'car-beach', at: 'place-rbmnl', hour: 'night', weapon: 'third-rail-coil', growth: 'crawler', power: 'grudge' });
