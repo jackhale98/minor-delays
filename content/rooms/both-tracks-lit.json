@@ -1,0 +1,52 @@
+{
+  "kind": "stop",
+  "at": "place-ogmnl",
+  "width": 640,
+  "top": 66,
+  "bottom": 174,
+  "dark": 0,
+  "doors": [227, 413],
+  "start": { "x": 420, "y": 136 },
+  "wakes": { "x": 474, "y": 112 },
+  "nests": { "enemy": "nest", "from": [0], "still": true, "perMinute": 3, "at": [{ "x": 600, "y": 118 }], "or": { "x": 40, "y": 118 } },
+  "does": [
+    {
+      "do": "commutes",
+      "back": [440, 580],
+      "front": [60, 200],
+      "starts": 3,
+      "every": 4.5,
+      "warns": 4,
+      "knows": 0.8,
+      "stands": 4,
+      "lies": 0.6,
+      "waiting": 9,
+      "rush": 62,
+      "lamp": 1,
+      "off": 3,
+      "perMinute": 0.12,
+      "carries": "porter",
+      "cases": 2,
+      "mends": 0.35,
+      "times": 3,
+      "shut": 0.5,
+      "hint": "A suitcase heals a nest.",
+      "tells": "The others know where it's coming.",
+      "sounds": { "warns": "ends-sign", "comes": "ends-in", "over": "ends-out", "mends": "suitcase-in" }
+    }
+  ],
+  "things": [
+    { "thing": "column", "x": 172, "y": 116 },
+    { "thing": "column", "x": 468, "y": 116 },
+    { "role": "page", "x": 296, "y": 156 },
+    { "thing": "tent", "x": 510, "y": 118 }
+  ],
+  "uses": [
+    { "does": "camp", "x": 510, "y": 122, "reach": 32 },
+    { "does": "read", "x": 296, "y": 160, "reach": 26 },
+    { "does": "take", "x": 356, "y": 154, "reach": 24 },
+    { "does": "tool", "x": 126, "y": 150, "reach": 24 },
+    { "does": "down", "x": 600, "y": 114, "reach": 62 },
+    { "does": "bus", "x": 80, "y": 91, "reach": 24, "way": { "thing": "street-stairs", "x": 32, "y": 108, "box": [0, 76, 63, 108] } }
+  ]
+}

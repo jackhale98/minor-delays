@@ -29,7 +29,7 @@ const CLIMB = { by: 0.4, pace: 240, deep: 0.15 };
 
 /** How many go into a boss on each beat as it wakes. They're all gone in a bar. */
 const EACH = 2;
-const LOOPS = new Set(['move', 'ready', 'rush', 'locked']);
+const LOOPS = new Set(['move', 'ready', 'rush', 'locked', 'shut']);
 const count = (sheet: Sheet, name: string) => { let n = 0; while (sheet.frames[name + (n + 1)]) n++; return n; };
 /** The last moment of a death lasts as long as the art says. */
 export const gone = (notes: Notes) => LASTS.dying * 2 + note(notes, 'rests', LASTS.rests);
@@ -126,13 +126,13 @@ export class Growing {
 	left(e: Growth): boolean { return e.face < 0 && !this.content.enemies[e.kind]!.rooted; }
 	/** It goes dark for a moment when it spits. */
 	spent(e: Growth): boolean { return this.#seen.get(e.id)?.doing === 'spit'; }
-	/** The frame it's in. Drawings that come in several start at the first and stay on the last, except the ones that go round. */
-	frame(e: Growth, sheet: Sheet): string {
+	/** The frame it's in, for one with its door `shut` or not. Drawings that come in several start at the first and stay on the last, except the ones that go round. */
+	frame(e: Growth, sheet: Sheet, shut = false): string {
 		const m = this.#seen.get(e.id), doing = m?.doing ?? (e.asleep ? 'asleep' : 'move'), worn = e.health < e.full / 2 ? ['worn-', ''] : [''];
 		// A flinch isn't worth looking unhurt for. A warning is.
 		const flinch = doing === 'hurt' && worn.length > 1 && !count(sheet, 'worn-hurt') && !sheet.frames['worn-hurt'] && count(sheet, 'worn-move');
-		for (const name of new Set(flinch ? ['move'] : [doing, 'move'])) for (const w of worn) {
-			const n = count(sheet, w + name), at = name === 'move' || name === 'locked' ? (e.asleep ? 0 : Math.floor(e.phase * note(sheet.notes, 'rate', 4))) : Math.floor((m?.since ?? 0) / LASTS.frame);
+		for (const name of new Set(shut ? [`shut-${doing}`, 'shut', 'locked'] : flinch ? ['move'] : [doing, 'move'])) for (const w of worn) {
+			const n = count(sheet, w + name), at = ['move', 'locked', 'shut'].includes(name) ? (e.asleep ? 0 : Math.floor(e.phase * note(sheet.notes, 'rate', 4))) : Math.floor((m?.since ?? 0) / LASTS.frame);
 			if (sheet.frames[w + name]) return w + name;
 			if (n) return w + name + (1 + (LOOPS.has(name) ? at % n : Math.min(at, n - 1)));
 		}

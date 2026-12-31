@@ -188,7 +188,7 @@ const BEHAVE: { [K in Exclude<Behavior['do'], keyof typeof HABITS>]: (s: Sim, e:
 		if (e.nest && apart(e, s.fight.player) > (s.content.rooms[s.fight.room]!.nests?.near ?? Infinity)) return [0, 0];
 		e.timer -= dt;
 		e.second -= dt;
-		if (e.timer < 0) {
+		if (e.timer < 0 && !(e.nest && s.content.rooms[s.fight.room]!.nests?.still)) {
 			e.timer = (s.content.rooms[s.fight.room]!.nests?.every ?? b.every) / SHIFT(s).growth;
 			// The rest of a line that's still coming up has its place already.
 			const kind = crowd(s, [...s.fight.growth, ...s.fight.coming.filter((c) => c.after !== undefined)]) < b.crowd + farOut(s) * s.content.shifts.far.breed ? pick(s.run, mix(s)) : undefined, a = random(s.run) * Math.PI * 2;
