@@ -180,6 +180,10 @@ describe('the clock', () => {
 		here.now.left = 0.05;
 		expect(hints(wait(all, 0.5))).toBe(0);
 	});
+	test('she\'s told again once she\'s done firing, if she never has', () => {
+		const told = (wound: number) => { const all = alone(), { s, here } = all; here.now.wound = wound; put(s, CRAWLER, KEYS.x + 90, KEYS.y, still); return [PART.hits - 1, 2, 3].map((t) => wait(all, t, true).filter((h) => h.type === 'hint').length); };
+		expect([told(0), told(1)]).toEqual([[0, 1, 0], [0, 0, 0]]);
+	});
 	test('she can wind it from anywhere along the front once it\'s stopped, and not before', () => {
 		const { s, here } = alone(), can = (dx: number, dy: number) => { place(s, CLOCK.x + dx, CLOCK.y + dy); return !!s.near; }, half = fightContent.things[PART.thing]!.size;
 		expect(s.near).toMatchObject({ does: 'press', says: PART.button });

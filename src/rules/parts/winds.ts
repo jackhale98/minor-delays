@@ -11,7 +11,7 @@ type At = { x: number; y: number };
  * down until it stops, and so does everything else. Whatever she fires then hangs where it is, and so does a hit that needs no shot, until she winds it. It all stays there until she does. She has `hits` seconds from the first
  * of it, and then she's done until it's wound, so there's only so much she can have in the air. Nothing can be finished off while it's stopped, and winding it sets off whatever's left at its fastest, with her right beside it.
  */
-export interface Winds { do: 'winds'; thing: string; runs: number; /** How much of that it has left in it as she comes in. */ first?: number; fast: number; hits: number; /** What's on the button that winds it. */ button: string; /** What she's told when it stops, until she's wound it once. */ hint?: string; sounds?: Noises }
+export interface Winds { do: 'winds'; thing: string; runs: number; /** How much of that it has left in it as she comes in. */ first?: number; fast: number; hits: number; /** What's on the button that winds it. */ button: string; /** What she's told until she's wound it once: when it stops, and once she's done firing. */ hint?: string; sounds?: Noises }
 /** A hit that hasn't landed yet: on whom, and how hard. */
 export interface Hung { id: number; damage: number; how: Hit }
 /** How many seconds it has left in it, how much of the next moment has gone by, what's been hit and doesn't know it, and whoever has enough on the way to finish them. */
@@ -70,11 +70,13 @@ export function step(s: Sim, here: Doing, dt: number): void {
 	const { fight } = s, { part, now } = here, p = fight.player;
 	if (rests(fight) || fight.over) { if (now.hung.length) Object.assign(now, { hung: [], done: [] }); return; }
 	if (!stopped(s, here)) {
-		if ((now.left -= dt) <= 0) { now.left = 0; noise(s, part.sounds?.comes, clockIn(s, part) ?? p); if (part.hint && !now.wound) say(s, { type: 'hint', of: part.do, says: part.hint, once: false, x: p.x, y: p.y }); }
+		if ((now.left -= dt) <= 0) { now.left = 0; noise(s, part.sounds?.comes, clockIn(s, part) ?? p); hints(s, here); }
 		return;
 	}
 	now.stood += dt;
+	const had = full(s, here);
 	if (fight.shots.length || now.hung.length) now.since += dt;
+	if (!had && full(s, here)) hints(s, here);
 	for (const [i, o] of fight.shots.entries()) {
 		const hung = o.hangs ?? 0;
 		if (hung < LEAVES.least + LEAVES.each * (i % LEAVES.many) && o.left > dt && !nears(s, o)) { o.x += o.vx * dt; o.y += o.vy * dt; o.left -= dt; }
@@ -85,6 +87,8 @@ export function step(s: Sim, here: Doing, dt: number): void {
 	fight.spits = fight.spits.filter((o) => o.left > 0);
 	now.done = [...after(s, here)].flatMap(([e, has]) => (has <= 0 ? [e.id] : []));
 }
+/** What she's told when it stops, and again once she's done firing, until she's wound it once. */
+const hints = (s: Sim, { part, now }: Doing): void => { const { x, y } = s.fight.player; if (part.hint && !now.wound) say(s, { type: 'hint', of: part.do, says: part.hint, once: false, x, y }); };
 /** Whether it's about to hit somebody, which has to wait. */
 const nears = (s: Sim, o: At): boolean => s.fight.growth.some((e) => e.health > 0 && far(e, o) < s.content.enemies[e.kind]!.size + LEAVES.short);
 /** What everybody will have left once what's hanging has landed. Nobody's moving, so what each shot will hit is plain to see. */
