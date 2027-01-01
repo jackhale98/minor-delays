@@ -121,7 +121,7 @@ Wait until few branches are open, as this moves a lot of code. It changes nothin
 
 - **`game.svelte.ts`** (2,011 lines) splits by job. Done: what the test page can do, real alerts, home and its shop, the trains at the platform, the switchboard, and getting what's still to come from the site each have a file. What's left (about 1,060) joins them up: the trip itself, hints, menus and the save.
 - **`scene.ts`** (613) asks each part to draw itself, and stops knowing what they are.
-- **`src/content/fight.ts`** (386): each part checks its own room files.
+- **`src/content/fight.ts`**: each part checks its own room files. Done. What each kind of file has to look like, and what can be wrong with one, is in `src/content/checks/`: weapons and powers, growth and bosses, things, rooms, home, what she brings home, shifts and lines. `beyond.ts` has the tools, the barriers and what's off a station.
 - **`tests/game.test.ts`** splits the same way. Done: `tests/game/` has a file for each job, and `pretend.ts` there is the clock, feed, screen and device they all run on. They go side by side now, so the checks are quicker.
 - **How each fight last went** is in `src/bots/fights/`, with a file for each station and each kind of ride, in place of one that nearly every station changed. `npm run fights -- save` only writes the ones that have changed, and only the ones it's asked about if it's given any.
 - **A button on the test page is a line in `content/tries.json`,** so nobody edits a screen to add one. One with a `line` is a ride, and one with an `at` is a station: `dark`, lit with the `tool` still to pick up, or straight to its `boss`. It shows under *To try*. Take the line out once the thing is in the game.
@@ -176,6 +176,6 @@ Wait until few branches are open, as this moves a lot of code. It changes nothin
 | Shuttle bus | Done. Its doors are the `doors` part, with a few settings that only a bus has |
 | 1. One system for parts | Being built. `doors`, `passes` and the three station fights have moved, and the recording is the same. The Orange Line's cars are the first built from parts from the start. Back Bay's fans and Massachusetts Avenue's piano are built |
 | 2. A page for looking at rooms | The page and the pictures are done. The bots keep out of the way of a part, and they can use one or ignore it if it says where she'd do well to stand. `opens`, `shines`, `shoves`, `dips`, `drops`, `grabs`, `hauls`, `sends`, `makes`, `escalates`, `starves`, `steams`, `blows`, `lobs`, `lays`, `plays`, `sinks`, `splits`, `charges`, `commutes`, `forks`, `blinks`, `glazes`, `copies` and `guesses` do so far. A part can also say what it `seems` to somebody who hasn't worked it out, and a bot that ignores the room goes by that |
-| 3. Smaller files | Being built. `game.svelte.ts` and its tests are split |
+| 3. Smaller files | Being built. `game.svelte.ts`, its tests and the checks on the content are split |
 | 4. Cheaper drawings | Not started |
 | The other stations | Waiting for steps 1 and 2 |
