@@ -7,8 +7,9 @@ set -eu
 first="alerts past-lit platform switchboard"
 case "$1" in
 	types) npm run check ;;
-	parts-1) npm test -- tests/parts/ --shard 1/2 ;;
-	parts-2) npm test -- tests/parts/ --shard 2/2 ;;
+	parts-1) npm test -- tests/parts/ --shard 1/3 ;;
+	parts-2) npm test -- tests/parts/ --shard 2/3 ;;
+	parts-3) npm test -- tests/parts/ --shard 3/3 ;;
 	game-1) npm test -- $(for f in $first; do echo "tests/game/$f.test.ts"; done) ;;
 	game-2) npm test -- tests/game/ $(for f in $first; do echo "--exclude game/$f.test.ts"; done) ;;
 	others) npm test -- --exclude 'parts/**' --exclude 'game/**' ;;
