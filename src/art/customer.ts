@@ -1,57 +1,46 @@
 import type { Frame } from './grids.ts';
 
-// What the customer's drawn with. src/drawing/parts/shops.ts puts it together, and everything it needs to know about a drawing is in that
-// drawing's notes, so a new one can be any size. A note is a column and a row, or two of those.
+// What the customer's drawn with. src/drawing/parts/shops.ts puts it together, and the check for drawings goes by this. Everything that faces a way
+// faces right, and it's turned round for left. Its ticket is a drawing of its own that goes on last, or that'd read backward.
 //
-//   foot      the middle of it, on the floor
+//   foot      its middle, on the floor
 //   cuff      where the arm with the bag comes out of its sleeve
-//   over      where its hand is when the bag's up over its head
-//   arms      where each of its arms starts, once it has nothing to hold
-//   eyes      each of its eyes, for when it has a look before it gets up
-//   stars     the middle of the stars that go round its head
-//   ticket    the middle of its ticket
-//   stamp     the middle of the big one, when it's marked down
-//   hand      where the bag's held
-//   plugs     where each of the jumper cables goes on
-//   lamp      where a polisher's light comes from
-//
-// With `faces right` it's turned round when it's going left, and it leans as far as it's going to already. Its ticket is put on afterward, so it
-// never reads backward. Swirly eyes are only for when it can be hurt: `dizzy` and `heap`, and nothing else. A pose can be several drawings, numbered from 1.
+//   hand      on a bag, where the fist goes
+//   ticket    where the foot of its ticket goes
+//   top       the middle of the eyes under its hat
+//   eyes      the middle of each pair between its buttons, two numbers each
+//   swirls    three numbers for each of its eyes that's a swirl: across, down, and which size. Those are only for when it can be hurt
+//   plugs     where each of the jumper cables goes on a polisher, two numbers each
+//   lamp      the middle of its light
 
-/** Each pose, for which of its sizes, from all four of them to the last one, and the notes it needs, with how many numbers are in each. */
-export const CUSTOMER: Record<string, { sizes?: readonly number[]; notes: Record<string, number> }> = {
-	asleep: { notes: { foot: 2, eyes: 4 } },
-	walks: { sizes: [0, 1, 2], notes: { foot: 2, cuff: 2, over: 2 } },
-	alone: { sizes: [3], notes: { foot: 2, arms: 4 } },
-	runs: { sizes: [2], notes: { foot: 2, cuff: 2 } },
-	dizzy: { sizes: [1], notes: { foot: 2, cuff: 2, stars: 2 } },
-	wobbles: { sizes: [0, 1, 2, 3], notes: { foot: 2 } },
-	heap: { sizes: [0, 1, 2, 3], notes: { foot: 2 } },
-	marked: { sizes: [0, 1, 2], notes: { foot: 2, stamp: 2 } },
-	bag: { notes: { foot: 2, hand: 2 } },
-	'polisher-dead': { notes: { foot: 2 } },
-	'polisher-goes': { notes: { foot: 2, plugs: 4, lamp: 2 } }
-};
-/** What one of those is called. */
-export const pose = (name: string, size: number): string => (CUSTOMER[name]!.sizes ? `${name}-${size}` : name);
-/** What does for a pose until it's drawn. */
-const MEANWHILE: Record<string, string> = { runs: 'walks', dizzy: 'walks', marked: 'heap', wobbles: 'walks' };
-/** The drawings of a pose, one after another, or of what does for it. */
-export function drawn(sheet: Record<string, Frame>, name: string, size: number): string[] {
-	const id = pose(name, size), all: string[] = sheet[id] ? [id] : [];
-	for (let i = 1; !sheet[id] && sheet[`${id}-${i}`]; i++) all.push(`${id}-${i}`);
-	const like = MEANWHILE[name] === 'walks' && size === 3 ? 'alone' : MEANWHILE[name];
-	return all.length || !like ? all : drawn(sheet, like, size);
-}
+/** What's off at each price, in hundredths, and the sizes the swirls come in. */
+export const OFF = ['', '25', '50', '75'] as const;
+/** The ways a sleeve points, from straight up to straight down, and the ways its eyes look. */
+export const SLEEVES = ['up', 'up-right', 'right', 'down-right', 'down'] as const, LOOKS = ['far-left', 'left', 'down', 'right', 'far-right'] as const;
+/** How many quarter turns there are to a swirl. */
+export const TURNS = 4;
+
+const frames = (name: string, n: number) => Array.from({ length: n }, (_, i) => `${name}-${i}`), list = (names: readonly string[], ...notes: [string, number][]) => names.map((n) => [n, Object.fromEntries([['foot', 2], ...notes])] as const);
+const cuff: [string, number] = ['cuff', 2], ticket: [string, number] = ['ticket', 2];
+/** Every drawing it needs, and how many numbers each of its notes has. */
+export const CUSTOMER: Record<string, Record<string, number>> = Object.fromEntries([
+	...list(['asleep', ...frames('wakes', 3), 'sold', 'spill', 'beaten-2', 'beaten-3', 'coat', ...frames('coat-pulled', 2), ...frames('coat-goes', 2), ...[0, 1, 2].flatMap((n) => frames(`leaves-${n}`, 3))]),
+	...[0, 1, 2].flatMap((n) => { const off = n ? [ticket] : []; return [...list([`price-${n}`, `price-${n}-up`], cuff, ['top', 2], ['eyes', (3 - n) * 2], ...off), ...list([`price-${n}-down`, `price-${n}-back`], cuff, ...off), ...list([`wobble-${n}`], ...off)]; }),
+	...list(frames('price-0-stomp', 3), cuff), ...list([...frames('price-1-spins', 4), ...frames('price-1-dizzy', 2), ...frames('price-2-aims', 2), 'price-2-sure', ...frames('price-2-runs', 4)], cuff, ticket),
+	...list(['small', ...frames('small-runs', 4), ...frames('small-hauls', 2), ...frames('small-trips', 2), ...frames('small-puffs', 2), 'beaten-0', 'beaten-1'], ticket), ...list(frames('small-slaps', 2), cuff, ticket), ...list(frames('heap', 4)),
+	...list(['bag', 'bag-up', 'bag-falls', 'bag-lands', 'bag-lies', 'bag-drags', 'bag-out'], ['hand', 2]), ...list(['fist', ...frames('palm', 2), ...SLEEVES.flatMap((way) => [`sleeve-${way}`, `sleeve-small-${way}`]), ...LOOKS.flatMap((way) => [`top-${way}`, `pair-${way}`])]),
+	...list(['polisher-dead', 'polisher-spent', ...frames('polisher-home', 2)]), ...list([...frames('polisher-starts', 2), ...frames('polisher-goes', 2)], ['plugs', 4], ['lamp', 2]),
+	...list(['sign-sale', 'sign-sold', ...frames('sign-turns', 2), ...OFF.slice(1).flatMap((n) => [`sign-${n}`, `ticket-${n}`, `marked-${n}`])])
+]);
+/** The ones with swirls for eyes that the game turns. */
+export const SWIRLS = [...frames('heap', 4), ...frames('price-1-dizzy', 2)];
+const numbers = (f: Frame, name: string): number[] => (f.notes[name] ?? []).filter((n) => typeof n === 'number');
+/** Where each swirl goes on a drawing, and its size. */
+export const swirls = (f: Frame): [x: number, y: number, size: number][] => { const all = numbers(f, 'swirls'); return Array.from({ length: Math.floor(all.length / 3) }, (_, i) => [all[i * 3]!, all[i * 3 + 1]!, all[i * 3 + 2]!]); };
 /** What's wrong with a folder's drawings of it. */
 export function checkCustomer(sheet: Record<string, Frame>): string[] {
-	const tickets = [1, 2, 3].filter((n) => sheet[`ticket-${n}`]), numbers = (f: Frame, name: string) => (f.notes[name] ?? []).filter((n) => typeof n === 'number').length;
 	return [
-		...(tickets.length % 3 ? ['it has a ticket for some of its prices and not for the rest.'] : []),
-		...Object.entries(CUSTOMER).flatMap(([name, { sizes = [0], notes }]) => sizes.flatMap((size) => {
-			const all = drawn(sheet, name, size), needs = { ...notes, ...(tickets.length && size && ['walks', 'alone', 'runs', 'dizzy'].includes(name) && { ticket: 2 }) };
-			if (!all.length) return [`[${pose(name, size)}]: it's part of the boss, and there's no drawing of it.`];
-			return all.flatMap((id) => Object.entries(needs).flatMap(([what, many]) => (numbers(sheet[id]!, what) === many ? [] : [`[${id}]: it needs a "${what}" note, ${many > 2 ? 'two lots of a column and a row' : 'a column and a row'}.`])));
-		}))
+		...Object.entries(CUSTOMER).flatMap(([id, notes]) => (sheet[id] ? Object.entries(notes).flatMap(([what, many]) => (numbers(sheet[id]!, what).length === many ? [] : [`[${id}]: it needs a "${what}" note with ${many} numbers.`])) : [`[${id}]: it's part of the boss, and there's no drawing of it.`])),
+		...SWIRLS.flatMap((id) => { const all = sheet[id] ? swirls(sheet[id]) : []; return !sheet[id] ? [] : all.length ? all.flatMap(([, , size]) => frames(`swirl-${size}`, TURNS).filter((n) => !sheet[n]?.notes.foot).map((n) => `[${id}]: it has a swirl that's ${size} across, and there's no [${n}] with a foot.`)) : [`[${id}]: it can be hurt then, so it needs a "swirls" note, with three numbers for each eye.`]; })
 	];
 }

@@ -1,70 +1,95 @@
-import { drawn } from '../../art/customer.ts';
+import { CUSTOMER, LOOKS, OFF, SLEEVES, swirls, TURNS } from '../../art/customer.ts';
 import { type Frame, note } from '../../art/grids.ts';
+import { beaten } from '../../rules/beyond.ts';
 import { body, FLAT } from '../../rules/boss.ts';
 import { clamp } from '../../rules/hits.ts';
 import { BAG, COAT, type Danger, type Doing, LAST, offers, RISES, RUN, type Shopping, softens, would } from '../../rules/parts/shops.ts';
 import type { Happened, Sim } from '../../rules/state.ts';
-import { block, letter, line, oval, ring, stamp } from '../paint.ts';
+import { block, line, oval, ring, stamp } from '../paint.ts';
 import type { Draw } from '../parts.ts';
 import { blank } from '../sprites.ts';
 
-// The customer, its bag, the polishers, and the sign on the wall that says what it's down to. The drawings are in its room's folder, and src/art/customer.ts says
+// The customer, its bag, the polishers, and the sign on the wall that says what it's down to. The drawings are in its room's folder, and src/art/customer.ts has
 // what they're called and what's in their notes. The arm with the bag is drawn here, so that it can reach. What's marked on the floor is exactly what gets hit.
 
 type At = { x: number; y: number };
-/** What the sign says at each price. */
-const SIGNS = ['SALE', '25% OFF', '50% OFF', '75% OFF'], SOLD = 'SOLD';
-/** How long before it lands the bag's on its way down, how long a hit shows, and how long each drawing of a pose does. */
-const FALLS = 0.17, FLASH = 0.09, EACH = 0.14;
-/** Where the sign hangs. */
-const SIGN = { x: 186, y: 24 };
+/** How long before it lands the bag's on its way down, and a hand is, how long what's landed is still landing, and how long a hit shows. */
+const FALLS = 0.17, SLAPS = 0.14, LANDS = 0.12, FLASH = 0.09;
+/** Where the sign hangs, how long each drawing of it turning shows, and how many of those there are. Then where the stairs are, for whoever's had enough. */
+const SIGN = { x: 186, y: 14, turn: 0.08, turns: 4, lights: 20 }, STAIRS = { x: 96, y: 107, up: 30, takes: 0.5 };
+/** Where in the heap whoever leaves was, at each price, how long that one thinks about it, and how long it has to get to the stairs. */
+const LEAVES = { from: [0, -104, -76, 58], thinks: 0.35, step: 0.12, takes: 1.9, pace: 150 };
+/** How long it looks before it gets up, and each part of getting up. */
+const WAKES = { looks: 4.4, up: 2.4, step: 1.2 };
+/** How long each drawing shows of what's left of it at the end. The last one stays. */
+const ENDS = [0.25, 0.4, 0.6];
+/** How long a polisher that's run into something, or been knocked out, smokes for. */
+const SPENT = 0.6;
+/** How far out the middle of the bag goes round, how far out the fist is at the sides, and how high. */
+const ROUND = { bag: 123, fist: 92, high: 46 };
+/** How much of whoever's behind it shows through, because a pale line round them wouldn't show up on that coat. */
+const THIN = 0.5;
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
-export const draw: Draw<Doing> = ({ g, art, once, calm }) => {
+export const draw: Draw<Doing> = ({ g, art, once, calm, behind }) => {
 	const { palette } = art;
 	let sheet: Record<string, Frame> = {};
-	/** Where the bag is now, when the picture was last drawn, when it was last hit, and which price the sign says and since when. */
+	/** Where its fist is now, when the picture was last drawn, when it was last hit, and which price the sign says and since when. */
 	let hand: At | null = null, was = 0, struck = -9, said = -1, since = -9;
-	const image = ({ part }: Doing, name: string, how: '' | 'left' | 'white' | 'white left' = ''): { image: HTMLCanvasElement; foot: [number, number]; notes: Frame['notes'] } => {
-		const f = sheet[name]!, wide = f.rows[0]!.length, high = f.rows.length, foot: [number, number] = [note(f.notes, 'foot', wide / 2), note(f.notes, 'foot', high, 1)], left = how.endsWith('left');
-		return { foot: left ? [wide - 1 - foot[0], foot[1]] : foot, notes: f.notes, image: once(part, `${name} ${how}`, () => {
+	/** The side its bag's on, where the heap was when it was last marked down, when it was beaten, and where its coat was pulled from and when. */
+	let side = 1, heaped: At = { x: 0, y: 0 }, ended = -1, pulled = { x: 0, y: 0, way: 1, at: -9 }, pulls = false;
+	/** When it was last seen to move, and where that was. Then what each polisher was up to, and when it stopped. */
+	let moved = { x: 0, y: 0, at: -9 };
+	const ready = new Set<string>(), rows: { is: string; back: boolean; at: number }[] = [];
+	/** Which of a few drawings it is now, if each shows for that long. */
+	const step = (time: number, each: number, n: number) => (calm ? 0 : Math.floor(time / each) % n);
+
+	const image = ({ part }: Doing, name: string, white = false): { image: HTMLCanvasElement; foot: [number, number]; notes: Frame['notes'] } => {
+		const f = sheet[name]!, wide = f.rows[0]!.length, high = f.rows.length;
+		return { foot: [note(f.notes, 'foot', wide / 2), note(f.notes, 'foot', high, 1)], notes: f.notes, image: once(part, white ? `${name} white` : name, () => {
 			const [c, on] = blank(wide, high);
-			if (left) { on.translate(wide, 0); on.scale(-1, 1); }
 			stamp(on, palette, f, Math.floor(wide / 2), high);
-			if (how.startsWith('white')) { on.globalCompositeOperation = 'source-in'; on.fillStyle = '#ffffff'; on.fillRect(0, 0, wide, high); }
+			if (white) { on.globalCompositeOperation = 'source-in'; on.fillStyle = '#ffffff'; on.fillRect(0, 0, wide, high); }
 			return c;
 		}) };
 	};
 	/** How one's put down: bent over by `lean` at the top, squashed to `tall` of its height, turned round, or all white. */
 	interface Put { lean?: number; tall?: number; left?: boolean; white?: boolean }
-	/** A drawing with its foot there. */
-	const puts = (here: Doing, name: string, x: number, y: number, { lean = 0, tall = 1, left = false, white = false }: Put = {}) => {
-		const { image: i, foot } = image(here, name, white ? (left ? 'white left' : 'white') : left ? 'left' : ''), band = lean ? 6 : i.height;
+	/** How far over a row of it is then. */
+	const bends = (lean: number, foot: number, row: number) => (lean ? lean * clamp((foot - row) / foot, 0, 1) ** 1.3 : 0);
+	/** A drawing with its foot there, or whichever note it's held by. */
+	const puts = (here: Doing, name: string, x: number, y: number, { lean = 0, tall = 1, left = false, white = false }: Put = {}, by = 'foot') => {
+		const { image: i, notes } = image(here, name, white), from = [note(notes, by, 0), note(notes, by, 0, 1)] as const, band = lean ? 6 : i.height;
+		g.save();
+		g.translate(Math.round(x), 0);
+		if (left) { g.scale(-1, 1); g.translate(-1, 0); }
 		for (let row = 0; row < i.height; row += band) {
-			const h = Math.min(band, i.height - row), top = Math.round(y - (foot[1] - row) * tall), low = Math.round(y - (foot[1] - row - h) * tall);
-			g.drawImage(i, 0, row, i.width, h, Math.round(x) - foot[0] + Math.round(lean * clamp((foot[1] - row) / foot[1], 0, 1) ** 1.3), top, i.width, Math.max(1, low - top));
+			const h = Math.min(band, i.height - row), top = Math.round(y - (from[1] - row) * tall), low = Math.round(y - (from[1] - row - h) * tall);
+			g.drawImage(i, 0, row, i.width, h, Math.round(bends(lean, from[1], row)) * (left ? -1 : 1) - from[0], top, i.width, Math.max(1, low - top));
 		}
+		g.restore();
 	};
-	/** Where what a note's about is, with its drawing put down like that. `nth` is for a note with more than one. */
+	/** Where what a note's about is, with its drawing put down like that. `nth` is how many numbers into the note. */
 	const at = (here: Doing, name: string, which: string, x: number, y: number, { lean = 0, tall = 1, left = false }: Put = {}, nth = 0): At => {
-		const { foot, notes } = image(here, name), row = note(notes, which, 0, nth * 2 + 1);
-		return { x: Math.round(x) + (note(notes, which, 0, nth * 2) - foot[0]) * (left ? -1 : 1) + lean * clamp((foot[1] - row) / foot[1], 0, 1) ** 1.3, y: Math.round(y) - (foot[1] - row) * tall };
+		const { foot, notes } = image(here, name), row = note(notes, which, 0, nth + 1);
+		return { x: Math.round(x) + (note(notes, which, 0, nth) - foot[0]) * (left ? -1 : 1) + bends(lean, foot[1], row), y: Math.round(y) - (foot[1] - row) * tall };
 	};
-	/** The one of a pose's drawings for now, and whether it's turned round. One that faces a way leans by itself. */
-	const posed = (now: Shopping, name: string, size: number, time: number): { name: string; faces: boolean; left: boolean } => {
-		const all = drawn(sheet, name, size), id = all[calm ? 0 : Math.floor(time / EACH) % all.length]!, faces = sheet[id]!.notes.faces?.[0] === 'right';
-		return { name: id, faces, left: faces && now.way < 0 };
+	/** How high off the floor its handles are, for one of the bags. */
+	const high = (here: Doing, name: string) => { const { foot, notes } = image(here, name); return foot[1] - note(notes, 'hand', 0, 1); };
+	/** An arm from there to there, bowed up in the middle, with what's in its hand, and the end of its sleeve over where it starts. */
+	const arm = (here: Doing, from: At, to: At, { thick, bow, bag, left = false, end = 'fist', sleeve = '' }: { thick: number; bow: number; bag?: string; left?: boolean; end?: string; sleeve?: string }) => {
+		const mid = { x: (from.x + to.x) / 2, y: Math.min(from.y, to.y) - bow / 2 + Math.abs(from.y - to.y) / 3 }, n = Math.max(6, Math.round(Math.hypot(to.x - from.x, to.y - from.y) / 8));
+		const all = ([[from, from, mid, to], [from, mid, to, to]] as const).flatMap(([a, b, c, d], half) => Array.from({ length: n }, (_, i) => {
+			const t = (i + half) / n, on = (k: 'x' | 'y') => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t ** 3);
+			return { x: on('x'), y: on('y'), r: thick * (1 - 0.38 * (half + t) / 2) };
+		}));
+		for (const [color, x, y, much, more] of [[palette.k!, 0, 0, 1, 1], [palette.d!, 0, 0, 1, 0], [palette.p!, -0.14, -0.24, 0.76, 0], [palette.P!, -0.25, -0.52, 0.3, 0]] as const) all.forEach((o, i) => { if (color !== palette.P || i % 4 < 3) oval(g, color, o.x + x * o.r, o.y + y * o.r, o.r * much + more, o.r * much + more); });
+		if (bag) puts(here, bag, to.x, to.y, { left }, 'hand');
+		puts(here, end, to.x, to.y);
+		if (!sleeve) return;
+		const sets = all.find(({ x, y }) => Math.hypot(x - from.x, y - from.y) > 7) ?? to, x = sets.x - from.x, up = Math.atan2(sets.y - from.y, Math.abs(x)) / (Math.PI / 4);
+		puts(here, `${sleeve}${SLEEVES[clamp(Math.round(up) + 2, 0, SLEEVES.length - 1)]!}`, from.x, from.y, { left: x < 0 });
 	};
-	/** An arm from there to there, bowed up in the middle. */
-	const arm = (from: At, to: At, thick: number, bow = 24) => {
-		const n = Math.max(8, Math.round(Math.hypot(to.x - from.x, to.y - from.y) / 3)), mid = { x: (from.x + to.x) / 2, y: Math.min(from.y, to.y) - bow + Math.abs(from.y - to.y) / 3 };
-		const all = Array.from({ length: n + 1 }, (_, i) => { const t = i / n, u = 1 - t; return { x: u * u * from.x + 2 * u * t * mid.x + t * t * to.x, y: u * u * from.y + 2 * u * t * mid.y + t * t * to.y, r: thick * (1 - t * 0.35) }; });
-		for (const [color, more, up] of [[palette.k!, 1.5, 0], [palette.p!, 0, 0]] as const) for (const { x, y, r } of all) oval(g, color, x, y - up, r + more, r + more);
-		for (const { x, y, r } of all) block(g, palette.P!, x - r * 0.3, y - r * 0.6, Math.max(2, r * 0.8), Math.max(1, r * 0.5));
-	};
-	const bag = (here: Doing, x: number, y: number) => { const { image: i, foot, notes } = image(here, 'bag'); g.drawImage(i, Math.round(x) - note(notes, 'hand', 0), Math.round(y) - note(notes, 'hand', 0, 1)); return foot; };
-	/** How far up its handles are off the floor when it's standing on it. */
-	const holds = (here: Doing) => { const { foot, notes } = image(here, 'bag'); return foot[1] - note(notes, 'hand', 0, 1); };
 
 	/** Row by row, so it's in whole pixels like everything else. */
 	const fill = (color: string, corners: [number, number][]) => {
@@ -108,51 +133,49 @@ export const draw: Draw<Doing> = ({ g, art, once, calm }) => {
 			for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; line(now.x, now.y, x + Math.cos(a) * COAT.x * 0.94, y + Math.sin(a) * COAT.y * 0.94, (px, py) => { if ((px + py) % 3) block(g, color, px, py, 1, 1); }); }
 		}
 	};
-	/** The coat on the floor, once there's nobody much in it. */
-	const cloth = ({ part }: Doing) => once(part, 'cloth', () => {
-		const [c, on] = blank(COAT.x * 2 + 8, COAT.y * 2 + 8);
-		const edge = (a: number) => 1 + 0.03 * Math.sin(a * 7) + 0.025 * Math.sin(a * 11 + 1);
-		for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
-			const dx = (x - c.width / 2) / COAT.x, dy = (y - c.height / 2) / COAT.y, r = Math.hypot(dx, dy) / edge(Math.atan2(dy, dx));
-			if (r > 1) continue;
-			const u = (((x + y * 0.5) | 0) % 30 + 30) % 30, v = (((y * 1.6 - x * 0.12) | 0) % 30 + 30) % 30, across = u < 9, down = v < 9, fold = Math.sin(x * 0.07 + Math.sin(y * 0.15) * 1.6) > 0.72;
-			const color = r > 0.965 ? 'k' : u === 19 || v === 19 ? 'O' : across && down ? 'M' : across || down ? 'N' : fold ? 'i' : 'n';
-			block(on, palette[color]!, x, y, 1, 1);
-		}
-		return c;
-	});
-	const sign = (time: number, price: number, sold: boolean) => {
-		const text = sold ? SOLD : SIGNS[price]!, [c, on] = blank(44, 7), t = time - since, turns = !calm && t < 0.5 ? Math.abs(Math.cos(t / 0.5 * Math.PI * 3)) : 1;
-		// There's no percent sign in the alphabet the stations use.
-		const [n, ...rest] = text.split('% '), wide = rest.length ? letter(null, n!, 0, 0, '') + 2 + 3 + 5 + letter(null, rest[0]!, 0, 0, '') : letter(null, n!, 0, 0, '');
-		let x = 22 - wide / 2;
-		const w = letter(null, n!, 0, 0, '');
-		letter(on, n!, x + w / 2, 1, palette['!']!);
-		if (rest.length) { x += w + 2; for (const [i, j] of [[0, 0], [2, 1], [1, 2], [0, 3], [2, 4]] as const) block(on, palette['!']!, x + i, 1 + j, 1, 1); x += 3 + 5; letter(on, rest[0]!, x + letter(null, rest[0]!, 0, 0, '') / 2, 1, palette['!']!); }
-		const big = Math.round((wide * 2 + 14) * turns), left = Math.round(SIGN.x - big / 2);
-		for (const side of [-1, 1]) block(g, palette.K!, SIGN.x + side * (wide - 4), 14, 1, SIGN.y - 14);
-		block(g, palette['!']!, left, SIGN.y, big, 20);
-		block(g, palette.w!, left + 2, SIGN.y + 2, Math.max(0, big - 4), 16);
-		if (big > 20) g.drawImage(c, 22 - wide / 2, 0, wide, 7, left + 7 * turns, SIGN.y + 4, wide * 2 * turns, 14);
+	/** Its eyes, on whatever it's after. */
+	const watches = (here: Doing, name: string, x: number, y: number, how: Put, after: At) => {
+		const far = after.x - x, way = LOOKS[2 + (Math.abs(far) < 45 ? 0 : Math.sign(far) * (Math.abs(far) > 130 ? 2 : 1))]!;
+		for (const [which, pair] of [['top', 'top'], ['eyes', 'pair']] as const) for (let i = 0; i < (sheet[name]!.notes[which]?.length ?? 0); i += 2) { const to = at(here, name, which, x, y, how, i); puts(here, `${pair}-${way}`, to.x, to.y); }
 	};
-	/** The next of its blows to land, and the one that's just landed. */
-	const blow = (now: Shopping) => now.dangers.filter((d): d is Extract<Danger, { do: 'slam' | 'slap' }> => (d.do === 'slam' || d.do === 'slap')).sort((a, b) => a.left - b.left)[0];
+	/** The swirls it has for eyes, going round. That's only while it can be hurt, and when it can't be they're screwed shut. */
+	const dazes = (here: Doing, name: string, x: number, y: number, how: Put, open: boolean, time: number) => swirls(sheet[name]!).forEach(([, , size], i) => {
+		const to = at(here, name, 'swirls', x, y, how, i * 3);
+		if (open) puts(here, `swirl-${size}-${step(time, 0.12, TURNS)}`, to.x, to.y);
+		else { oval(g, palette.d!, to.x, to.y, size + 1, size + 1); oval(g, palette.p!, to.x, to.y - 1, size, size); block(g, palette.k!, to.x - size + 2, to.y, size * 2 - 3, 2); }
+	});
+	const ticket = (here: Doing, name: string, price: number, x: number, y: number, how: Put) => { if (price && sheet[name]!.notes.ticket) { const to = at(here, name, 'ticket', x, y, how); puts(here, `ticket-${OFF[price]}`, to.x, to.y); } };
+	/** Whoever's behind it shows through, with a dark line round them. It's as wide as it goes both ways from its middle, and as tall. */
+	const covers = (s: Sim, here: Doing, name: string, x: number, y: number) => {
+		const { image: i, foot } = image(here, name), wide = Math.round(Math.min(foot[0], i.width - foot[0]) * 0.9) * 2;
+		behind(s, { x, y }, once(here.part, `as big as ${wide} ${foot[1]}`, () => blank(wide, foot[1])[0]), THIN);
+	};
+	/** The next of its blows to land, or the one that's just landed. */
+	const blow = (now: Shopping) => now.dangers.filter((d): d is Extract<Danger, { do: 'slam' | 'slap' }> => d.do === 'slam' || d.do === 'slap').sort((a, b) => a.left - b.left)[0];
+	/** A heap that's near the right wall's turned round, or half of it's through that. */
+	const turned = (s: Sim, x: number) => x > s.fight.width - 223;
 
 	return {
 		happen(h: Happened) { if (h.type === 'hit' && h.kind === 'everything-must-go' && !h.hard) struck = was; },
-		wall(s, { now }) {
+		wall(s, here) {
 			sheet = art.places[s.content.rooms[s.fight.room]!.theme!]!;
-			const { time } = s.fight;
-			if (said !== now.price) { if (said >= 0) since = time; said = now.price; }
-			sign(time, now.price, now.is === 'gone');
+			const { now } = here, { time } = s.fight, sold = now.is === 'gone' || (!s.fight.boss && beaten(s.content, s.run)), says = sold ? LAST + 1 : now.price;
+			if (said !== says) { if (said >= 0) { since = time; if (!sold) heaped = { x: now.x, y: now.y }; } said = says; }
+			const turn = Math.floor((time - since) / SIGN.turn);
+			puts(here, !calm && turn < SIGN.turns ? `sign-turns-${turn % 2}` : `sign-${sold ? 'sold' : OFF[now.price] || 'sale'}`, SIGN.x, SIGN.y);
 		},
-		laid(_, here) {
-			const { now } = here;
-			if (now.price < LAST || now.is === 'wobbles' || now.is === 'down' || now.is === 'marked') return;
+		laid(s, here) {
+			const { now } = here, { time } = s.fight, yank = now.dangers.find((d) => d.do === 'yank'), goes = time - pulled.at, puller = { left: now.x < now.coat.x };
+			if (now.is === 'asleep') return;
+			// What was in the bag, once somebody's gone off in that.
+			if (now.price === LAST) puts(here, 'spill', heaped.x, heaped.y + 8, { left: turned(s, heaped.x) });
+			if (yank) { pulled = { ...now.coat, way: puller.left ? -1 : 1, at: -9 }; pulls = true; } else if (pulls) { pulled.at = time; pulls = false; }
+			if (now.is === 'gone') { if (ended < 0) ended = time; puts(here, 'coat', now.x, now.y); return; }
+			if (now.price < LAST) return;
+			if (!yank && goes >= 0 && goes < 0.2) { puts(here, `coat-goes-${goes < 0.1 ? 0 : 1}`, pulled.x, pulled.y, { left: pulled.way < 0 }); return; }
+			if (now.is === 'wobbles' || now.is === 'down' || now.is === 'marked') return;
 			g.globalAlpha = 0.35; oval(g, palette.k!, now.coat.x, now.coat.y + 3, COAT.x, COAT.y); g.globalAlpha = 1;
-			if (sheet.coat) { puts(here, 'coat', now.coat.x, now.coat.y); return; }
-			const c = cloth(here);
-			g.drawImage(c, Math.round(now.coat.x - c.width / 2), Math.round(now.coat.y - c.height / 2));
+			if (yank) puts(here, `coat-pulled-${yank.left > yank.of / 2 ? 0 : 1}`, now.coat.x, now.coat.y, puller); else puts(here, 'coat', now.coat.x, now.coat.y);
 		},
 		floor(s, here) {
 			const { now } = here, { time } = s.fight, offered = !!offers(s, here);
@@ -169,107 +192,135 @@ export const draw: Draw<Doing> = ({ g, art, once, calm }) => {
 		stands(s, here) {
 			const { now } = here, { fight } = s, { time, player: p } = fight, all: [number, () => void][] = [], dt = clamp(time - was, 0, 0.1);
 			was = time;
-			for (const o of now.polishers) all.push([o.y - 3, () => {
-				const dead = o.is === 'dead', shake = dead || calm ? 0 : Math.floor(time * 30) % 2, name = dead ? 'polisher-dead' : 'polisher-goes', how = { left: o.way < 0 }, spot = (which: string, nth = 0) => at(here, name, which, o.x, o.y + 3, how, nth);
-				g.globalAlpha = 0.4; oval(g, palette.k!, o.x, o.y + 2, 24, 6); g.globalAlpha = 1;
-				puts(here, name, o.x + (o.is === 'starts' ? shake : 0), o.y + 3 - shake, how);
-				if (dead) return;
-				const lamp = spot('lamp'), far = lamp.x + o.way * 42;
-				g.globalAlpha = 0.35; fill(palette.w!, [[lamp.x, lamp.y], [far, o.y - 9], [far, o.y + 9], [lamp.x, lamp.y + 7]]); g.globalAlpha = 1;
-				for (let k = 0; k < 4; k++) { const t = (time * 4 + k / 4) % 1; block(g, palette.w!, o.x - o.way * (22 + t * 16), o.y - 4 + k * 3, 6, 1); }
-				// The cables, for as long as she's on them.
-				if (o.is === 'starts') for (const [nth, color] of [palette['!']!, palette.k!].entries()) { const to = spot('plugs', nth), far = Math.max(1, Math.abs(to.x - p.x) + Math.abs(to.y - p.y)); let n = 0; line(p.x, p.y - 9, to.x, to.y, (x, y) => { const t = n++ / far; block(g, color, x, y + Math.sin(Math.min(1, t) * Math.PI) * 8, 2, 2); }); if (Math.floor(time * 24) % 2) block(g, '#ffffff', to.x - 1, to.y - 3, 4, 4); }
-			}]);
-			const e = body(fight), flash = time - struck < FLASH;
-			if (now.is === 'gone') return all;
-			if (now.is === 'asleep' || !e) {
-				const { boss } = fight, wakes = boss?.wakes ?? null;
-				if (!boss) return all;
-				all.push([boss.y + 2, () => {
-					g.globalAlpha = 0.45; oval(g, palette.k!, boss.x, boss.y + 2, 62, 9); g.globalAlpha = 1;
-					const up = wakes === null ? 0 : clamp(1 - wakes / 2.4, 0, 1), shake = wakes !== null && !calm && wakes > 2.4 && Math.floor(time * 20) % 2 && Math.floor(time * 2) % 2 ? 1 : 0;
-					if (up > 0) puts(here, drawn(sheet, 'walks', 0)[0]!, boss.x, boss.y, { tall: mix(0.6, 1, up ** 0.6), lean: calm ? 0 : Math.sin(time * 9) * 5 * (1 - up) });
-					else {
-						puts(here, 'asleep', boss.x + shake, boss.y);
-						// It looks before it gets up.
-						if (wakes !== null && wakes < 4.4) for (const nth of [0, 1]) { const { x, y } = at(here, 'asleep', 'eyes', boss.x, boss.y, {}, nth), to = Math.sign(p.x - boss.x) * 2; block(g, palette.w!, x - 5, y - 4, 11, 8); block(g, palette.o!, x - 2 + to, y - 3, 6, 6); block(g, palette.k!, x + to, y - 1, 2, 3); }
-					}
+			const shade = (x: number, y: number, wide: number, deep: number, much = 0.45) => { g.globalAlpha = much; oval(g, palette.k!, x, y, wide, deep); g.globalAlpha = 1; };
+			now.polishers.forEach((o, i) => {
+				const before = (rows[i] ??= { is: o.is, back: o.back, at: -9 });
+				if (o.is === 'dead' && (before.back || before.is === 'starts')) before.at = time;
+				Object.assign(before, { is: o.is, back: o.back });
+				all.push([o.y - 3, () => {
+					const how = { left: o.way < 0 }, name = o.is === 'dead' ? (time - before.at < SPENT ? 'polisher-spent' : 'polisher-dead') : o.is === 'starts' ? `polisher-starts-${step(time, 0.07, 2)}` : `polisher-${o.back ? 'home' : 'goes'}-${step(time, 0.1, 2)}`, spot = (which: string, nth = 0) => at(here, name, which, o.x, o.y + 2, how, nth);
+					shade(o.x, o.y + 2, 24, 5, 0.4);
+					puts(here, name, o.x, o.y + 2, how);
+					if (o.is === 'dead' || o.back) return;
+					const lamp = spot('lamp'), far = lamp.x + o.way * 42;
+					g.globalAlpha = 0.35; fill(palette.w!, [[lamp.x, lamp.y - 3], [far, o.y - 9], [far, o.y + 9], [lamp.x, lamp.y + 4]]); g.globalAlpha = 1;
+					// The cables, for as long as she's on them.
+					if (o.is === 'starts') for (const [nth, color] of [palette['!']!, palette.k!].entries()) { const to = spot('plugs', nth * 2), far = Math.max(1, Math.abs(to.x - p.x) + Math.abs(to.y - p.y)); let n = 0; line(p.x, p.y - 9, to.x, to.y, (x, y) => { const t = n++ / far; block(g, color, x, y + Math.sin(Math.min(1, t) * Math.PI) * 8, 2, 2); }); }
 				}]);
+			});
+			// Whoever's had enough goes up the stairs while the rest are getting themselves together. There's no hitting that one, and it's not after her.
+			const gone = time - since, who = said > LAST ? 0 : said, from = { x: heaped.x + LEAVES.from[Math.max(0, who)]! * (turned(s, heaped.x) ? -1 : 1), y: heaped.y + 2 }, takes = Math.min(LEAVES.takes, Math.hypot(STAIRS.x - from.x, STAIRS.y - from.y) / LEAVES.pace), on = clamp((gone - LEAVES.thinks) / takes, 0, 1), climbs = (gone - LEAVES.thinks - takes) / STAIRS.takes;
+			if (who > 0 && gone >= 0 && climbs < 1) {
+				const x = mix(from.x, STAIRS.x, on), y = mix(from.y, STAIRS.y, on);
+				all.push([y, () => {
+					const up = clamp(climbs, 0, 1);
+					if (!up) shade(x, y + 1, 24, 4, 0.4);
+					g.globalAlpha = 1 - up;
+					puts(here, `leaves-${who - 1}-${gone < LEAVES.thinks ? 0 : 1 + step(gone, LEAVES.step, 2)}`, x, y - up * STAIRS.up, { left: STAIRS.x < from.x });
+					g.globalAlpha = 1;
+				}]);
+			}
+			const e = body(fight), flash = time - struck < FLASH;
+			if (now.is === 'gone') {
+				const t = time - ended, k = calm ? ENDS.length : ENDS.filter((to) => t >= to).length, name = `beaten-${k}`;
+				all.push([now.y + 2, () => { puts(here, name, now.x, now.y + 4); ticket(here, name, LAST, now.x, now.y + 4, {}); }]);
 				return all;
 			}
-			const last = now.price === LAST, heap = now.is === 'down' || now.is === 'marked', run = now.dangers.find((d) => d.do === 'run'), whirl = now.dangers.find((d) => d.do === 'whirl'), drag = now.dangers.find((d) => d.do === 'drag'), hits = blow(now), yank = now.dangers.find((d) => d.do === 'yank');
-			// Its eyes only swirl while there's hurting it.
-			const open = softens(s, here, e) > 0, size = now.is === 'marked' ? now.price - 1 : now.price, { name, faces, left } = posed(now, now.is === 'down' ? 'heap' : now.is === 'marked' || now.is === 'wobbles' ? now.is : now.is === 'dizzy' && open ? 'dizzy' : last ? 'alone' : run && !hits ? 'runs' : 'walks', size, time);
-			const pace = run && run.left <= 0 ? 22 : last ? 16 : 7, walks = now.is === 'walks' || now.is === 'turns', bob = walks && !calm ? Math.abs(Math.sin(time * pace)) * (last ? 3 : 2) : 0;
-			let lean = calm ? 0 : Math.sin(time * pace) * 3;
-			if (now.is === 'wobbles') lean = Math.sin(time * 26) * 20;
-			else if (now.is === 'dizzy') lean = Math.sin(time * 6) * 15;
-			else if (run) lean = run.left > 0 ? -run.way * 12 * (1 - run.left / run.of) : run.way * 24;
-			else if (whirl) lean = Math.sin(time * (whirl.left > 0 ? 8 : 18)) * 8;
-			else if (hits && hits.left > 0 && hits.left < 0.5) lean = -Math.sign(hits.x - now.x) * 10;
-			else if (yank) lean = Math.sign(now.x - now.coat.x || 1) * 10 * (1 - yank.left / yank.of);
-			if (faces) lean = 0;
-			// It's bent over until it's steady.
-			const rise = now.is === 'rises' && !run ? mix(0.35, 0.82, clamp(1 - now.left / RISES.warns, 0, 1) ** 1.6) + (calm ? 0 : Math.sin(time * 15) * 0.02) : 1;
-			// The bag: up over its head, down where it lands, along the floor, round and round, or hanging from its hand.
-			const how: Put = { lean, tall: rise, left }, y = now.y - bob, held = !last && !heap && now.is !== 'wobbles', high = held ? holds(here) : 0;
+			if (now.is === 'asleep' || !e) {
+				const { boss } = fight, { lair } = s.content.rooms[fight.room]!;
+				if (!boss) { if (lair && beaten(s.content, s.run)) all.push([lair.y + 2, () => { shade(lair.x, lair.y + 2, 35, 4); puts(here, 'sold', lair.x, lair.y); }]); return all; }
+				const wakes = boss.wakes ?? Infinity, name = wakes > WAKES.looks ? 'asleep' : wakes > WAKES.up ? 'wakes-0' : wakes > WAKES.step ? 'wakes-1' : 'wakes-2', shake = wakes < Infinity && wakes > WAKES.looks && !calm && Math.floor(time * 20) % 2 && Math.floor(time * 2) % 2 ? 1 : 0;
+				all.push([boss.y + 2, () => { shade(boss.x, boss.y + 2, wakes > WAKES.up ? 45 : 80, 6); puts(here, name, boss.x + shake, boss.y); }]);
+				// There's a lot of it, so it's painted a little at a time before it's wanted.
+				const next = Object.keys(CUSTOMER).find((n) => !ready.has(n)); if (next) { ready.add(next); image(here, next); }
+				return all;
+			}
+			if (Math.hypot(now.x - moved.x, now.y - moved.y) > 0.1) moved = { x: now.x, y: now.y, at: time };
+			const last = now.price === LAST, heap = now.is === 'down' || now.is === 'marked', run = now.dangers.find((d) => d.do === 'run'), whirl = now.dangers.find((d) => d.do === 'whirl'), drag = now.dangers.find((d) => d.do === 'drag'), next = blow(now), yank = now.dangers.find((d) => d.do === 'yank'), stomp = now.price === 0 ? now.dangers.find((d) => d.do === 'stomp') : undefined;
+			// It's got to have the bag back before that goes up again.
+			const hits = drag && next && next.left > 0 ? undefined : next;
+			/** Whether there's hurting it now. Its eyes swirl then, and never otherwise. */
+			const open = softens(s, here, e) > 0, walks = now.is === 'walks' || now.is === 'turns';
+			if (hits || drag) side = Math.sign((hits ?? drag)!.x - now.x) || side;
+			let name = `price-${now.price}`, left = side < 0, lean = 0, bob = 0;
+			/** Where its fist is going, with what, and whether it's there this moment and not on its way. */
+			let to: At = now, bag = 'bag', snap = false, depth = now.y + 3, how: { thick: number; bow: number; left?: boolean; sleeve?: string } = { thick: 9 - now.price, bow: 14, left, sleeve: 'sleeve-' };
+			const cuff = () => at(here, name, 'cuff', now.x, y, put), up = () => { const c = cuff(); return { x: c.x + 14 * side, y: c.y - 20 }; };
+			let y = now.y, put: Put = { left };
+			if (heap) { name = `heap-${now.price}`; left = turned(s, now.x); }
+			else if (now.is === 'wobbles') { if (last) { name = `small-trips-${now.left > 0.25 ? 0 : 1}`; left = now.way < 0; } else { name = `wobble-${now.price}`; lean = Math.sin(time * 26) * 20; } }
+			else if (last) {
+				left = now.way < 0;
+				if (next) { left = next.x < now.x; name = `small-slaps-${next.left > SLAPS ? 0 : 1}`; }
+				else if (yank) { left = now.x < now.coat.x; name = `small-hauls-${step(time, 0.09, 2)}`; }
+				else if (now.is === 'walks' && now.left > 0.35) name = `small-puffs-${step(time, 0.3, 2)}`;
+				else name = time - moved.at < 0.1 && now.is !== 'rises' ? `small-runs-${step(time, 0.08, 4)}` : 'small';
+			} else if (hits) { name += hits.left > FALLS ? '-up' : '-down'; }
+			else if (stomp) name = `price-0-stomp-${stomp.left > 0.25 ? 0 : stomp.left > 0 ? 1 : 2}`;
+			else if (drag) name += '-back';
+			else if (run) { left = run.way < 0; side = run.way; name = run.left <= 0 ? `price-2-runs-${step(time, 0.07, 4)}` : run.sure ? 'price-2-sure' : `price-2-aims-${step(time, 0.12, 2)}`; }
+			else if (now.is === 'dizzy') { if (open) name = `price-1-dizzy-${step(time, 0.35, 2)}`; else lean = calm ? 0 : Math.sin(time * 6) * 8; }
+			else if (walks && !calm) bob = time - moved.at < 0.1 ? Math.abs(Math.sin(time * 7)) * 2 : 0;
+			/** How far round the bag is, from its right and toward us. */
+			const round = whirl && !hits && !heap && !last ? time * (whirl.left > 0 ? 3 + 6 * (1 - whirl.left / whirl.of) : 11) : null, quarter = round === null ? 0 : Math.round(round / (Math.PI / 2)) % 4;
+			if (round !== null) { name = `price-1-spins-${quarter}`; left = false; }
+			// It gets up from nothing, and it sways until it's steady.
+			const rise = now.is === 'rises' && !run ? mix(0.35, 1, clamp(1 - now.left / RISES.warns, 0, 1) ** 1.6) : 1;
+			if (now.is === 'rises' && !run && round === null && !calm) lean = Math.sin(time * 9) * 5;
+			y = now.y - bob; put = { lean, tall: rise, left };
+			const held = !last && !heap && now.is !== 'wobbles';
 			if (held) {
-				const cuff = at(here, name, 'cuff', now.x, y, how), up = at(here, name, 'over', now.x, y, how);
-				let to = { x: cuff.x + 22, y: now.y - high + 2 }, snap = false, depth = now.y + 3;
+				const s2 = left ? -1 : 1;
+				to = { x: now.x + 118 * s2, y: now.y + 2 - high(here, 'bag') };
 				if (hits) {
-					const t = hits.left > 0 ? clamp(1 - hits.left / FALLS, 0, 1) ** 1.6 : 1;
-					to = { x: mix(up.x, hits.x, t), y: mix(up.y, hits.y - high + 6, t) };
-					snap = t > 0;
-					if (t > 0) depth = Math.max(depth, hits.y + 2);
-				} else if (drag) { const far = Math.hypot(drag.toX - drag.x, drag.toY - drag.y) || 1, t = drag.been / far; to = { x: mix(drag.x, drag.toX, t), y: mix(drag.y, drag.toY, t) - high + 6 }; snap = true; depth = Math.max(depth, to.y + high); }
-				else if (whirl) { const a = time * (whirl.left > 0 ? 3 + 6 * (1 - whirl.left / whirl.of) : 11), r = whirl.left > 0 ? mix(60, 122, 1 - whirl.left / whirl.of) : 122; to = { x: now.x + Math.cos(a) * r, y: now.y + Math.sin(a) * r * FLAT - high }; snap = true; depth = now.y + Math.sin(a) * r * FLAT; }
-				else if (run) to = { x: now.x - run.way * 96, y: now.y - high - (run.left > 0 ? 10 : 24) };
+					if (hits.left > FALLS) { to = up(); bag = 'bag-up'; how.bow = 8; }
+					else {
+						const t = hits.left > 0 ? clamp(1 - hits.left / FALLS, 0, 1) ** 1.6 : 1, from = up();
+						bag = hits.left > 0 ? 'bag-falls' : hits.left > -LANDS ? 'bag-lands' : 'bag-lies';
+						to = { x: mix(from.x, hits.x, t), y: mix(from.y, hits.y - high(here, bag), t) };
+						snap = true; depth = Math.max(depth, hits.y + 2); how.bow = 10;
+					}
+				} else if (stomp) { if (stomp.left > 0 && stomp.left <= 0.25) { to = up(); bag = 'bag-up'; how.bow = 8; } else to = { x: now.x + 108 * s2, y: now.y + 2 - high(here, 'bag') }; snap = true; }
+				else if (drag) {
+					// It's pulled by its handles, so those are in front of it.
+					const far = Math.hypot(drag.toX - drag.x, drag.toY - drag.y) || 1, t = drag.been / far, { foot, notes } = image(here, 'bag-drags'), x = mix(drag.x, drag.toX, t), floor = mix(drag.y, drag.toY, t);
+					bag = 'bag-drags'; how = { ...how, bow: 10, left: !left }; to = { x: x - (note(notes, 'hand', 0) - foot[0]) * s2, y: floor - high(here, bag) }; snap = true; depth = Math.max(depth, floor + 2);
+				} else if (round !== null) {
+					const sides = quarter % 2 === 0, floor = now.y + Math.sin(round) * ROUND.bag * FLAT;
+					bag = (['bag-out', 'bag-falls', 'bag-out', 'bag-up'] as const)[quarter]!;
+					to = { x: now.x + Math.cos(round) * (sides ? ROUND.fist : ROUND.bag), y: floor - (sides ? ROUND.high : high(here, bag)) };
+					how = { ...how, bow: 6, left: quarter === 2 }; snap = true; depth = quarter === 3 ? now.y : Math.max(now.y + 3, floor);
+				} else if (run) { bag = 'bag-drags'; to = { x: now.x - 76 * run.way, y: now.y - 24 }; how = { thick: 6, bow: 4, left }; snap = true; }
+				else if (now.is === 'dizzy') { to = { x: now.x + 92 * s2, y: now.y + 2 - high(here, 'bag-lies') }; bag = 'bag-lies'; how.bow = -6; }
 				hand = !hand || snap ? to : { x: mix(hand.x, to.x, Math.min(1, dt * 11)), y: mix(hand.y, to.y, Math.min(1, dt * 11)) };
-				const h = hand;
+				const h = hand, from = cuff();
 				all.push([depth, () => {
-					if (now.is === 'rises' && now.since < 0.6) return;
-					if (whirl && whirl.left <= 0 && !calm) for (let k = 1; k < 5; k++) { const a = time * 11 - k * 0.22; g.globalAlpha = 0.4 - k * 0.08; oval(g, palette.H!, now.x + Math.cos(a) * 122, now.y + Math.sin(a) * 122 * FLAT - 18, 18 - k * 2, 16 - k * 2); g.globalAlpha = 1; }
-					if (hits || drag || whirl) { g.globalAlpha = 0.4; oval(g, palette.k!, h.x, hits && hits.left > 0 ? hits.y : h.y + high, 22, 7); g.globalAlpha = 1; }
-					arm(cuff, { x: h.x, y: h.y - 2 }, 9 - now.price, hits || whirl ? 8 : 16);
-					bag(here, h.x, h.y);
-					oval(g, palette.k!, h.x, h.y, 7, 6); oval(g, palette.P!, h.x, h.y, 6, 5);
+					if (now.is === 'rises' && now.since < 0.6 && !hits) return;
+					if (hits || drag || round !== null) shade(round !== null ? now.x + Math.cos(round) * ROUND.bag : hits ? hits.x : h.x, round !== null ? now.y + Math.sin(round) * ROUND.bag * FLAT : hits ? hits.y : h.y + high(here, bag), 28, 7, 0.4);
+					arm(here, from, h, { ...how, bag });
 				}]);
 			} else hand = null;
-			// In a heap it's low enough for her to be in the thick of it, and she's drawn on top.
-			const low = heap ? now.y - 14 : now.y + 2, { image: its, foot } = image(here, name), wide = heap ? its.width * 0.4 : last ? its.width * 0.38 : its.width * 0.3, tall = foot[1] * 0.78;
-			// Somebody behind it is drawn on top, as bright as ever, and on its feet it's thin enough then to see the floor through.
-			const behind = [p, ...fight.growth.filter((o) => o !== e)].filter((o) => o.y < low && o.y > now.y - tall && Math.abs(o.x - now.x) < wide).map((o) => o.y - 0.1);
-			all.push([Math.min(low, ...behind), () => {
-				g.globalAlpha = 0.45; oval(g, palette.k!, now.x, now.y + 2, heap ? 130 : last ? 26 : 96, heap ? 14 : last ? 6 : 11);
-				g.globalAlpha = behind.length && !heap ? 0.55 : 1;
-				if (heap) {
-					const jolt = flash && !calm ? (Math.floor(time * 40) % 2 ? 2 : -2) : now.is === 'down' && now.left < 0.7 && !calm ? Math.floor(time * 24) % 2 : 0;
-					puts(here, name, now.x + jolt, now.y + 8, { left });
-					if (flash) { g.globalAlpha = 0.22; puts(here, name, now.x + jolt, now.y + 8, { left, white: true }); }
-				} else {
-					puts(here, name, now.x, y, how);
-					const ticket = `ticket-${now.price}`;
-					// It's the right way round whichever way that is.
-					if (sheet[ticket] && sheet[name]!.notes.ticket) { const { image: i } = image(here, ticket), spot = at(here, name, 'ticket', now.x, y, how); g.drawImage(i, Math.round(spot.x - i.width / 2), Math.round(spot.y - i.height / 2)); }
-				}
-				g.globalAlpha = 1;
-				if (now.is === 'dizzy' && open) for (let k = 0, over = at(here, name, 'stars', now.x, y, how); k < 5; k++) { const a = time * 5 + k / 5 * Math.PI * 2, x = over.x + Math.cos(a) * 30, y = over.y + Math.sin(a) * 8; block(g, palette.y!, x - 2, y, 5, 1); block(g, palette.y!, x, y - 2, 1, 5); }
+			// In a heap she can be in the thick of it.
+			const low = heap ? now.y - 14 : now.y + 2;
+			all.push([low, () => {
+				if (!heap) shade(now.x, now.y + 2, last ? 30 : run ? 85 : 95, last ? 5 : 8);
+				const jolt = heap && !calm ? (flash ? (Math.floor(time * 40) % 2 ? 2 : -2) : now.is === 'down' && now.left < 0.7 ? Math.floor(time * 24) % 2 : 0) : 0, x = now.x + jolt, foot = heap ? now.y + 8 : y;
+				puts(here, name, x, foot, put);
+				if (heap || name.startsWith('price-1-dizzy')) dazes(here, name, x, foot, put, open, time);
+				else if (rise === 1 && !last) watches(here, name, x, foot, put, hits ?? p);
+				ticket(here, name, now.price, x, foot, put);
+				if (heap && flash) { g.globalAlpha = 0.22; puts(here, name, x, foot, { ...put, white: true }); g.globalAlpha = 1; }
+				covers(s, here, name, now.x, low);
 			}]);
-			// Its own hands, once it has nothing to hold.
-			if (last && !heap) for (const d of now.dangers) if (d.do === 'slap') all.push([Math.max(d.y, now.y) + 3, () => {
-				const t = d.left > 0 ? clamp(1 - d.left / 0.14, 0, 1) ** 1.5 : 1, up = clamp(1 - d.left / d.of, 0, 1);
-				const from = [0, 1].map((nth) => at(here, name, 'arms', now.x, y, how, nth)).sort((a, b) => Math.abs(a.x - d.x) - Math.abs(b.x - d.x))[0]!;
-				arm(from, { x: mix(now.x + (d.x - now.x) * 0.5 * up, d.x, t), y: mix(now.y - 20 - 46 * up, d.y - 3, t) }, 6, 14);
-				if (t > 0.9) { oval(g, palette.k!, d.x, d.y - 3, 13, 8); oval(g, palette.p!, d.x, d.y - 4, 12, 7); }
+			// Its own hand, once it has nothing to hold.
+			if (last && !heap && now.is !== 'wobbles' && next) all.push([Math.max(next.y, now.y) + 3, () => {
+				const t = next.left > 0 ? clamp(1 - next.left / SLAPS, 0, 1) ** 1.5 : 1, from = cuff(), up = clamp((1 - next.left / next.of) * 4, 0, 1), back = { x: from.x - 14 * (left ? -1 : 1) * up, y: from.y - 60 * up };
+				arm(here, from, { x: mix(back.x, next.x, t), y: mix(back.y, next.y, t) }, { thick: 6, bow: t ? 10 : 4, end: t > 0.9 ? 'palm-1' : 'palm-0', sleeve: 'sleeve-small-' });
 			}]);
 			// It's marked down, and the ticket says so.
 			if (now.is === 'marked') all.push([now.y + 60, () => {
-				const t = 1.5 - now.left, spot = at(here, name, 'stamp', now.x, now.y + 8, { left }), k = calm ? 1 : t < 0.18 ? 1.8 - t / 0.18 * 0.8 : 1, [c, on] = blank(40, 22), text = SIGNS[now.price]!.split('% ');
-				block(on, palette['!']!, 0, 0, 40, 22); block(on, palette.w!, 2, 2, 36, 18);
-				const w = letter(on, text[0]!, 16, 4, palette['!']!); for (const [i, j] of [[0, 0], [2, 1], [1, 2], [0, 3], [2, 4]] as const) block(on, palette['!']!, 16 + w / 2 + 3 + i, 4 + j, 1, 1);
-				letter(on, text[1]!, 20, 12, palette['!']!);
-				const wide = Math.round(80 * k), tall = Math.round(44 * k);
-				g.drawImage(c, Math.round(spot.x - wide / 2), Math.round(spot.y - tall / 2), wide, tall);
+				const t = 1.5 - now.left, k = calm || t > 0.18 ? 1 : 1.8 - t / 0.18 * 0.8, { image: i, foot } = image(here, `marked-${OFF[now.price]}`);
+				g.drawImage(i, Math.round(now.x + 42 - foot[0] * k), Math.round(now.y - 70 - foot[1] * k), Math.round(i.width * k), Math.round(i.height * k));
 			}]);
 			return all;
 		},
@@ -287,7 +338,7 @@ export const draw: Draw<Doing> = ({ g, art, once, calm }) => {
 			}
 		},
 		lights(s, { now }) {
-			const all: [number, number, number][] = [[SIGN.x, SIGN.y + 10, 46], ...now.polishers.map(({ x, y, is }): [number, number, number] => [x, y - 10, is === 'dead' ? 30 : 48])];
+			const all: [number, number, number][] = [[SIGN.x, SIGN.y + SIGN.lights, 46], ...now.polishers.map(({ x, y, is }): [number, number, number] => [x, y - 10, is === 'dead' ? 30 : 48])];
 			if (now.is !== 'gone' && now.is !== 'asleep') all.push([now.x, now.y - 40, 130], [now.x, now.y, 110]);
 			else if (s.fight.boss) all.push([s.fight.boss.x, s.fight.boss.y - 50, s.fight.boss.wakes === null ? 40 : 90]);
 			for (const d of now.dangers) if ('x' in d) all.push([d.x, d.y, 50]);
