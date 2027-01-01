@@ -4,6 +4,8 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Jan 1, 2027 | How far a station is counts from the nearest platform of home she's won, and not only from State | The farther from home, the harder, and Downtown Crossing and Park Street are home too. Measured from State, every Red stop came out 4.7 minutes farther than the ride is, and nobody could reach the ends. It's the same for everybody who has the same platforms |
+| Jan 1, 2027 | What there is to read and to take home at Maverick is in the old loop, behind the boards | The owner said it shouldn't just sit on the platform. Every other station with a place to explore had it in there already |
 | Jan 1, 2027 | Out of the coat, the ones in the customer look like the growth she's been fighting all along: low and round, with feelers and no arms. Its scarf is knitted, in green and white | The owner said the ones that walk off looked too human, and picked the scarf |
 | Jan 1, 2027 | The switchboard's new rounds go in the game, and everything that goes in one cut counts together | The owner likes the new rules. Some powers took so long over theirs that it started a new count, and that could spoil what somebody was building up to |
 | Jan 1, 2027 | The Reading Express stays, and its middle stage gets an idea of its own | The owner played it. The last stage is fun once you get the rhythm, and the middle one is very like the first |
