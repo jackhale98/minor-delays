@@ -27,8 +27,6 @@ const SHAKES = 1.3;
 
 /** The place off a station, if the game has one there. */
 export function beyondAt({ beyond }: Pick<FightContent, 'beyond'>, station: string): Beyond | undefined { const place = beyond[station]; return place && !place.hidden ? place : undefined; }
-/** Whether what there is to read and take home at a station is in the place below it, and not on the platform. With something in the way of that place it's on the platform, unless one of the rooms has a spot for it. */
-export const downThere = (rooms: FightContent['rooms'], place: Beyond | undefined): boolean => !!place && (!place.by || Object.keys(place.rooms).some((id) => rooms[id]?.uses?.some((u) => u.does === 'read' || u.does === 'take')));
 /** What the door on a platform is called in a save, if something's in the way of it. */
 export const platformDoor = (station: string): string => `${station}/in`;
 /** What's still in the way of the place off a station, out on its platform, or nothing once she's had it open. */

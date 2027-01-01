@@ -78,8 +78,7 @@ It's there from the start, and she can read it once the lights are on. Nothing p
 3. In the room's file, move the `"role": "page"` spot, and the `read` in `uses` to about 12 in front of it, with a `reach` of 26. On a wall or against one, `y` is the room's `top`. On a column, it's the column's own spot, with 0.5 more on `y`. A sheet goes on any bit of floor with no nest near it. On a loose floor, such as Beachmont's pier, the `read` spot can't be on it. Where water comes in, it goes on the dry side.
 4. A platform with a fight of its own has two files, dark and lit, and the spot goes in both. One without shares `station.json` and `lit-platform.json`, which have a spot already, so give it a sheet.
 5. If the place's `kit.json` says what a `plaque` `looks` like, take that out.
-6. Behind a door that takes a tool, such as Maverick's boards, it can be on the platform or down there. Give one of the rooms down there both the `read` and the `take`, and take them off the platform, dark and lit. That platform can't have a `tool` spot then either.
-7. Look at it dark and lit (outdoors it's the hour that makes it dark, so add `&hour=night`), read it at 568 x 260, and run `npx vitest run --dir tests reading`.
+6. Look at it dark and lit (outdoors it's the hour that makes it dark, so add `&hour=night`), read it at 568 x 260, and run `npx vitest run --dir tests reading`.
 
 **One of the room's own things can be what she reads,** such as a road sign. In the room's file, give it `"role": "page"` where it had its `thing`, unless a part looks for it by name. Name it in `places.json`, and put a `reads` note in its drawing that says which page in `art/pages/` it is up close.
 

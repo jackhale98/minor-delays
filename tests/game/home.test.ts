@@ -122,7 +122,7 @@ describe('home', () => {
 			}
 		});
 		test('and so does somebody who was camping out on the line at the time', async () => {
-			const out = Object.values(stations).find((s) => s.id !== HOME && (beyondAt(fightContent, s.id)?.by ?? !beyondAt(fightContent, s.id)))!.id;
+			const out = Object.values(stations).find((s) => s.id !== HOME)!.id;
 			vi.stubGlobal('location', { ...location, search: '?test' });
 			const there = await open(NOON);
 			there.test.visit(out, []);

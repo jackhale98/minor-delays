@@ -1,4 +1,4 @@
-import { beyondAt, climbing, doorway as wayOut, explore, downThere, gaps, hold, inCase, knocks, stepping, toTake } from './beyond.ts';
+import { beyondAt, climbing, doorway as wayOut, explore, gaps, hold, inCase, knocks, stepping, toTake } from './beyond.ts';
 import { rid, underway } from './boss.ts';
 import { hammer, settleDown, stands, upNow } from './builds.ts';
 import { bring, live, spits, swell, wave } from './growth.ts';
@@ -54,10 +54,10 @@ export const troubleAt = (run: Run, id: string): Trouble[] => trouble(run, [id])
 /** Takes the trouble at a station away. What's at others too is still there. */
 export function fix(run: Run, id: string): void { run.alerts = run.alerts.flatMap((a) => { const stations = a.stations.filter((s) => s !== id); return a.stations.length && !stations.length ? [] : [{ ...a, stations }]; }); }
 
-/** Whether what there is to read at a station is in this room yet. It's been there all along, unless it `waits` for the lights. It can be down in the place to explore and not on the platform. */
+/** Whether what there is to read at a station is in this room yet. It's been there all along, unless it `waits` for the lights. Where there's a place to explore, it's down there and not on the platform. */
 function reads(content: FightContent, { kind }: Room, station: string, page: string, lights?: Fight['lights']): boolean {
 	const below = kind === 'beyond', dark = below ? lights === 'off' : kind === 'station';
-	return (below || !downThere(content.rooms, beyondAt(content, station))) && !(dark && content.things[page]!.waits);
+	return (below || !beyondAt(content, station)) && !(dark && content.things[page]!.waits);
 }
 
 /** Sets up a room. The place that station is in fills the roles in its layout. */

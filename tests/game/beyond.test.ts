@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from 'vitest';
 import { fightContent, lines, rails } from '../../src/content/index.ts';
 import { board } from '../../src/trains/board.ts';
-import { beyondAt, goIn as comeIn, turned, waysFrom } from '../../src/rules/beyond.ts';
+import { goIn as comeIn, turned, waysFrom } from '../../src/rules/beyond.ts';
 import { pieces } from '../../src/rules/builds.ts';
 import { worth } from '../../src/rules/boss.ts';
 import type { Art } from '../../src/art/check.ts';
@@ -881,8 +881,8 @@ describe('beyond a station', () => {
 
 	/** Every tool there is, on a platform and in a place below one, and the way in to that place. */
 	const TOOLS = Object.keys(fightContent.tools).flatMap((id) => [[id, 'on a platform'], [id, 'below one']] as const), LOOK = Object.values(fightContent.tools).find((t) => t.thing)!.thing!, IN = fightContent.beyond[BELOW]!.in;
-	/** A station with something for home still on its platform. */
-	const { at: ABOVE, thing: SPARE } = Object.values(fightContent.keeps).find((k) => k.at !== HOME && !k.hidden && (beyondAt(fightContent, k.at!)?.by ?? !beyondAt(fightContent, k.at!)) && stations.some((s) => s.id === k.at))! as { at: string; thing: string };
+	/** A station with something for home, and no platform of its own. What there is to explore there gets taken away, and then it's all on the platform. */
+	const { at: ABOVE, thing: SPARE } = Object.values(fightContent.keeps).find((k) => k.at !== HOME && !k.hidden && !Object.values(fightContent.rooms).some((r) => r.at === k.at) && stations.some((s) => s.id === k.at))! as { at: string; thing: string };
 	/** Leaves one tool at a station, and no others anywhere. One that hasn't been drawn yet gets a copy of another's drawing. */
 	const leave = (c: FightContent, art: Art, id: string, from: string) => {
 		const thing = c.tools[id]!.thing ?? `any-${id}`;
@@ -890,6 +890,7 @@ describe('beyond a station', () => {
 		Object.assign(c.tools[id]!, { from, thing });
 		c.things[thing] ??= c.things[LOOK]!;
 		art.things[thing] ??= art.things[LOOK]!;
+		if (from === ABOVE) delete c.beyond[from];
 		if (!c.beyond[from]) return;
 		for (const r of Object.keys(c.beyond[from].rooms)) c.rooms[r]!.uses = c.rooms[r]!.uses?.filter((u) => u.does !== 'tool');
 		c.rooms[IN]!.uses!.push({ does: 'tool', x: 200, y: 120, reach: 24 });
@@ -985,7 +986,7 @@ describe('beyond a station', () => {
 	test('any tool, on any line, lies in the same case and is held up the same way', async () => {
 		const { Scene } = await import('../../src/drawing/scene.ts'), { Sprites } = await import('../../src/drawing/sprites.ts'), { art } = await import('../../src/art/index.ts'), cased = vi.spyOn(Sprites.prototype, 'cased'), drawn = vi.spyOn(Sprites.prototype, 'still'), of = (thing: string) => drawn.mock.calls.filter(([, id]) => id === thing).length;
 		for (const folder of lines.values()) for (const [id, where] of TOOLS) {
-			const c = structuredClone(fightContent), { line } = folder, ids = line.stations.map((s) => s.id), here = ids.find((s) => s !== HOME && (beyondAt(c, s)?.by ?? !beyondAt(c, s)))!, on = `${id} ${where}, ${line.id}`;
+			const c = structuredClone(fightContent), { line } = folder, ids = line.stations.map((s) => s.id), here = ids.find((s) => s !== HOME && !Object.values(c.rooms).some((r) => r.at === s))!, on = `${id} ${where}, ${line.id}`;
 			delete c.beyond[here];
 			if (where === 'below one') c.beyond[here] = c.beyond[BELOW]!;
 			leave(c, art, id, here);

@@ -3,7 +3,7 @@ import { art } from '../src/art/index.ts';
 import { checkArt } from '../src/art/check.ts';
 import { contentProblems, fightContent, home, lines, published, rails } from '../src/content/index.ts';
 import { upClose } from '../src/drawing/pages.ts';
-import { beyondAt, downThere, goIn } from '../src/rules/beyond.ts';
+import { beyondAt, goIn } from '../src/rules/beyond.ts';
 import { Shift } from '../src/rules/shift.ts';
 import { placeAt, stand } from '../src/rules/track.ts';
 
@@ -12,7 +12,7 @@ import { placeAt, stand } from '../src/rules/track.ts';
 const ALL = [...lines.values()].flatMap((folder) => { const { stations, places } = rails(folder); return stations.filter((id) => id !== home.station).map((id) => ({ id, line: folder.line.id, page: placeAt(places, stations, stations.indexOf(id)).madeOf.page! })); });
 const THERE = ALL.filter(({ page }) => !fightContent.things[page]!.waits), LINES = Object.fromEntries([...lines].map(([id, folder]) => [id, rails(folder)]));
 /** The place with the page in it, if it isn't on the platform. */
-const down = (id: string) => { const place = beyondAt(fightContent, id); return downThere(fightContent.rooms, place) ? place : undefined; };
+const down = (id: string) => beyondAt(fightContent, id);
 /** In the room with the page in it, at a station that's dark or lit. */
 function inside({ id, line }: { id: string; line: string }, lit: boolean): Shift {
 	const s = Shift.start(fightContent, { seed: 1, weapon: Object.keys(fightContent.weapons)[0]!, kind: 'day', lines: LINES, line: home.line, home: home.station, lit: lit ? [home.station, id] : [home.station], has: [], owns: [], tools: [], tool: null }), below = down(id);
