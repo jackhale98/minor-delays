@@ -9,7 +9,7 @@ import { pressure } from './hose.ts';
 import { lurch } from './jolt.ts';
 import { turnKey } from './key.ts';
 import { land } from './fling.ts';
-import { always, begin, changed, fills, hushed, jolts, parts, warned } from './parts.ts';
+import { always, begin, changed, fills, hushed, jolts, paces, parts, warned } from './parts.ts';
 import { atDoorway, lastStop, stuck } from './parts/doors.ts';
 import { random } from './random.ts';
 import type { Fight, Input, Outcome, Player, Run, Sim, Trouble } from './state.ts';
@@ -106,6 +106,20 @@ export function step(s: Sim, input: Input): void {
 	you(s, { ...input, ...pressed }, push, dt);
 	pickUp(s);
 	for (const button of BUTTONS) pressed[button] = false;
+	const goes = paces(s);
+	for (let i = 0; i < goes; i++) moment(s, dt, push);
+	always(s, dt, true);
+	if (fight.braking > 0 && !stuck(fight) && (fight.braking -= dt) <= 0) brake(s);
+	if (fight.lurch > 0) fight.lurch -= dt;
+	if (fight.over) { fight.ending -= dt; if (fight.climbs) Object.assign(fight.player, climbing(fight)); if (fight.steps) Object.assign(fight.player, stepping(fight)); }
+	else ROOMS[fight.kind](s, input, dt);
+	if (!fight.over) walkThrough(s, input, dt);
+	for (let i = 0; i < goes && !fight.over; i++) parts(s, dt);
+	settles(s);
+}
+/** A moment for everything but her: the growth, what's in the air, and what's in the room. */
+function moment(s: Sim, dt: number, push: number): void {
+	const { fight } = s;
 	for (const e of [...fight.growth]) if (e.health > 0) live(s, e, dt, push);
 	shots(s, dt);
 	again(s, dt);
@@ -124,13 +138,6 @@ export function step(s: Sim, input: Input): void {
 	const up = frozen(fight) ? [] : fight.coming.filter((m) => (m.left -= dt) <= 0);
 	fight.coming = fight.coming.filter((m) => m.left > 0);
 	for (const m of up) bring(s, m.kind, m.x, m.y, { stun: atDoorway(s, m) ? 0 : 0.25, ...(m.after !== undefined && { after: m.after }), ...(m.got && { got: m.got }) }, m.more);
-	if (fight.braking > 0 && !stuck(fight) && (fight.braking -= dt) <= 0) brake(s);
-	if (fight.lurch > 0) fight.lurch -= dt;
-	if (fight.over) { fight.ending -= dt; if (fight.climbs) Object.assign(fight.player, climbing(fight)); if (fight.steps) Object.assign(fight.player, stepping(fight)); }
-	else ROOMS[fight.kind](s, input, dt);
-	if (!fight.over) walkThrough(s, input, dt);
-	if (!fight.over) parts(s, dt);
-	settles(s);
 }
 
 /** Where trains stop for you: a lit platform, or home with the lights off. */
