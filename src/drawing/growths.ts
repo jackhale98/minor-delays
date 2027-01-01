@@ -31,6 +31,7 @@ export class Growths {
 		if (behavior.do === 'lunge' && poised && !edge) { const set = e.timer < 0.3; for (let i = 8; i < 120; i += set ? 5 : 8) block(g, set ? '#ffffff' : palette.P!, e.x + e.ax * i, e.y - 3 + e.ay * i, 2, 2); }
 		const how = this.pic.parts.looks({ content: this.pic.content, fight }, e), held = typeof how === 'object' ? how : null, look = typeof how === 'object' ? how?.look : how;
 		const name = held && sheet.frames[held.as] ? held.as : this.pic.growing.frame(e, sheet, this.pic.parts.shut({ content: this.pic.content, fight }, e)), s = this.pic.sprites.growth(worn, name, this.pic.growing.left(e), edge ? edge : this.pic.effects.flash.has(e.id) ? 'struck' : look ?? 'plain'), usual = this.pic.sprites.growth(worn, 'move1').image;
+		const owes = this.pic.parts.owes({ content: this.pic.content, fight }, e);
 		// Stopped dead, all at once, and pale with it.
 		const froze = !e.asleep && e.stun > 0 && frozen(fight);
 		const jitter = this.pic.calm || e.asleep || froze || held ? 0 : e.stun > 0 ? Math.random() * 2 - 1 : poised ? Math.random() - 0.5 : this.pic.parts.shakes({ fight }, e), hop = this.pic.calm || froze || held || !/move|loot/.test(name) ? 0 : Math.abs(Math.sin(e.phase * 9)) * note(sheet.notes, 'hop', 0), down = this.pic.parts.sunk({ content: this.pic.content, fight }, e) * usual.height, top = y - Math.max(usual.height, s.image.height) + down;
@@ -42,6 +43,7 @@ export class Growths {
 			if (e.asleep) g.globalAlpha *= 0.6;
 			this.pic.put(s, x + jitter, y - hop + (rooted ? 2 : 0));
 			if (froze) { g.globalAlpha *= 0.6; this.pic.put(this.pic.sprites.growth(worn, name, this.pic.growing.left(e), 'struck'), x, y - hop + (rooted ? 2 : 0)); g.globalAlpha /= 0.6; }
+			if (owes > 0) this.pic.put(this.pic.sprites.growth(worn, name, this.pic.growing.left(e), 'rim'), x + jitter, y - hop + (rooted ? 2 : 0));
 			// One that's had its fill still has some of the light in it.
 			if (e.fed) this.pic.put(this.pic.sprites.growth(worn, name, this.pic.growing.left(e), 'lit'), x + jitter, y - hop);
 			if (this.pic.monsters.fed(fight, e)) this.pic.put(this.pic.sprites.growth(worn, name, this.pic.growing.left(e), 'fed'), x + jitter, y - hop);
@@ -56,12 +58,13 @@ export class Growths {
 		g.globalAlpha = 1;
 		this.pic.hose.soaked(e, x, y, size, s.image.height, fight.time);
 		if (e.asleep) { const z = (fight.time + e.phase) % 2; if (z < 1.3) block(g, '#cfe0d8', x + 4 + z * 2, y - s.image.height - 2 - z * 5, 2, 1); }
-		else if (!this.pic.parts.bare({ content: this.pic.content, fight }, e) && (e.nest || (e.health < e.full && e.full > 6))) {
+		else if (!this.pic.parts.bare({ content: this.pic.content, fight }, e) && (e.nest || ((e.health < e.full || owes > 0) && e.full > 6))) {
 			const w = e.nest ? 32 : 16, { player } = fight;
 			// It'd go right across her when she's just behind it.
 			if (e.nest && player.y < y && player.y > top - 6 && player.y - 30 < top && Math.abs(player.x - x) < w / 2 + 7) g.globalAlpha = 0.3;
 			block(g, '#04161b', x - w / 2 - 1, top - 6, w + 2, 4);
 			block(g, palette.P!, x - w / 2, top - 5, Math.ceil(w * clamp(e.health / e.full, 0, 1)), 2);
+			if (owes > 0) { const has = Math.ceil(w * clamp(e.health / e.full, 0, 1)), goes = Math.min(has, Math.max(1, Math.round(w * owes / e.full))); block(g, '#ffffff', x - w / 2 + has - goes, top - 5, goes, 2); }
 			this.#lost(e, x - w / 2, top - 5, w);
 			this.#gained(e, x - w / 2, top - 5, w);
 			g.globalAlpha = 1;

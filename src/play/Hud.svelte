@@ -54,7 +54,7 @@
 	{#if game.switchboard.switchable}<button class="skip board-out" onclick={() => game.switchboard.takeOut()}>Switchboard</button>{/if}
 	<div class={['pads', game.sweeping && 'clear']}>
 		{#each pads as { button, name, wait, ...more } (button)}
-			<button class={['pad', button, !wait && 'ready', button === 'use' && !game.safe && 'above', button === 'use' && (game.early ? 'early' : game.quiet && 'quiet')]} onpointerdown={(e) => press(e, button)}><i style:height="{wait * 100}%"></i><span>{name}{#if 'at' in more && more.at}<em>{more.at}</em>{/if}{#if button === 'dash' && game.dashes.most > 1}<small>{#each { length: game.dashes.most }, i}<b class={{ left: i < game.dashes.now }}></b>{/each}</small>{/if}</span></button>
+			<button class={['pad', button, !wait && 'ready', wait > 0 && game.halted && 'halted', button === 'use' && !game.safe && 'above', button === 'use' && (game.early ? 'early' : game.quiet && 'quiet')]} onpointerdown={(e) => press(e, button)}><i style:height="{wait * 100}%"></i><span>{name}{#if 'at' in more && more.at}<em>{more.at}</em>{/if}{#if button === 'dash' && game.dashes.most > 1}<small>{#each { length: game.dashes.most }, i}<b class={{ left: i < game.dashes.now }}></b>{/each}</small>{/if}</span></button>
 		{/each}
 	</div>
 </div>
@@ -138,6 +138,7 @@
 	/* App.svelte keeps you clear of these, so change BUTTONS and STACK there if they reach farther. */
 	.pads{position:absolute;right:1.1em;bottom:1em;width:12.2em;height:10.4em}
 	.pad{position:absolute;border-radius:50%;background:#0d3540c4;border:3px solid #4d7f86;display:grid;place-items:center;overflow:hidden;font-weight:700;line-height:1;touch-action:none}
+	.halted span{opacity:.4}
 	.pad i{position:absolute;inset:auto 0 0;background:#04161bb8}
 	.pad span{position:relative}
 	/* What's running along the floor shows through. */

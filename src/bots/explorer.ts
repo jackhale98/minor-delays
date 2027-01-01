@@ -11,6 +11,12 @@ import type { Bot } from './bot.ts';
 
 const apart = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 
+/** Whether a bot presses what the room has for her here. One that uses what a room gives it does if that'd do any good, and one that doesn't only does if there's no other way. */
+export function presses(s: Sim, uses: boolean): boolean {
+	const must = helps(s).filter((h) => h.must), button = (uses || must.length > 0) && offered(s);
+	return !!button && (worth(s, button.here) || (!uses && must.some((h) => h.early)));
+}
+
 /** How many steps she takes back out of a corner, and then toward the middle. */
 const BACK = 45;
 /** How many steps it takes her to get anywhere in a room, and then some. Any longer and she's going back and forth. */
@@ -57,8 +63,7 @@ export class Explorer {
 	input(shift: Shift): Input & { use?: boolean } {
 		const { run, content } = shift, f = run.fight!, p = f.player, s: Sim = { content, run, fight: f };
 		this.been.add(f.room);
-		const button = shift.near?.does === 'press' && (this.bot.uses || helps(s).some((h) => h.must)) ? offered(s) : undefined;
-		if (button && worth(s, button.here)) return { x: 0, y: 0, use: true };
+		if (shift.near?.does === 'press' && presses(s, this.bot.uses)) return { x: 0, y: 0, use: true };
 		// On the platform of a station whose nests are in a room off it, there's whoever's on it, and then the way there.
 		const down = f.kind === 'station' && !f.nests ? content.rooms[f.room]!.uses?.find((u) => u.does === 'down') : undefined;
 		if (down && (f.growth.length || f.coming.length)) return this.bot.input(shift);
