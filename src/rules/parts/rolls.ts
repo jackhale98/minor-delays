@@ -15,10 +15,10 @@ type At = { x: number; y: number };
  * in front of the wall is on the floor. She shoves one from beside it and it goes away from her at `speed`, out of the room, round behind the wall `behind` times as fast, and in again on the
  * other side. If there's another in the way, that's knocked along ahead of it, and goes round as well. Nobody can shove another until they're all back, and one with nothing left on it doesn't come back.
  *
- * Each nest has its door shut, and nothing gets in: what hits it bounces off. One at a time one `swells`: `every` so many seconds the next does, and `for` so many seconds after that it lets out `many`. If it's sent
+ * Each nest has its door shut, and nothing gets in: what hits it bounces off. One at a time one `swells`: `every` so many seconds the next does, and `for` so many seconds after that it lets out `many`. If she sends it
  * round while it's straining like that, nothing else does until it's back, and it comes back with its door open for `opens` seconds. Whatever hits it hurts it up to `weak` times over,
  * less and less until it's shut again, so it's worth being there when it comes in. Whatever hits it gets whoever's still in there as well, one for every `each` of its health. Then
- * the rest of them climb off, and the last of them's always `brings`, if it says. One that goes round at any other time only goes for a ride. With nobody else about, one of them's shaken off as it goes by the middle way through.
+ * the rest of them climb off, and the last of them's always `brings`, if it says. One that goes round at any other time, or only gets knocked along, just goes for a ride. With nobody else about, one of them's shaken off as it goes by the middle way through.
  *
  * They never hurt anybody. They push whoever's in the way aside.
  */
@@ -96,8 +96,8 @@ export const flatOf = ({ now }: Doing, e: Pick<Growth, 'id'>): Flat | undefined 
 /** One stand along from here. */
 const along = (part: Rolls, top: number, at: number, way: number): number => { const each = track(part, top).floor / part.many; return stand(part, top, clamp(Math.round(at / each - 0.5) + way, 0, part.many - 1)); };
 
-/** It holds on to whoever was about to get out while it's moving, and it's what shakes its door open. */
-const holding = (part: Rolls, f: Flat): Partial<Flat> => (f.swell > 0 ? { swell: 0, many: part.swells.many, ready: true } : {});
+/** It holds on to whoever was about to get out while it's moving. If it's the one she shoved, that's what shakes its door open. One that's only knocked along comes in shut, with all of them still on it. */
+const holding = (part: Rolls, f: Flat, ready = true): Partial<Flat> => (f.swell > 0 ? { swell: 0, many: part.swells.many, ready } : {});
 /** With nobody else about there'd be nothing to do until it's in, so one of them's shaken off through the middle way. */
 function sheds(s: Sim, part: Rolls, f: Flat): void {
 	const { fight } = s, { enemies } = s.content;
@@ -128,11 +128,11 @@ function rolls(s: Sim, { part, now }: Doing, f: Flat, dt: number): void {
 	const into = now.flats.find((o) => o !== f && !o.gone && (o.at - f.at) * f.way > 0 && (o.at - f.at) * f.way < part.long + GAP);
 	if (into && !into.way) {
 		noise(s, part.sounds?.over, spot(part, top, into.at));
-		Object.assign(into, { way: f.way, sent: f.sent, to: along(part, top, into.at, f.way), ...(f.sent && holding(part, into)) });
+		Object.assign(into, { way: f.way, sent: f.sent, to: along(part, top, into.at, f.way), ...(f.sent && holding(part, into, false)) });
 	}
 	if (!f.sent && (f.to - f.at) * f.way <= 0) Object.assign(f, { at: f.to, way: 0 });
 }
-/** Whoever's on or against one goes to one side: out of its way if it's coming, and to the nearest side if it isn't. */
+/** Whoever's on or against one goes to one side: out of its way if it's coming, and to the nearest side if it isn't. Growth comes round it on the side she's on, or it'd stand behind it leaning. */
 function aside({ fight }: Sim, part: Rolls, f: Flat, who: At, size: number, dt: number, grows = false): void {
 	const c = spot(part, fight.top, f.at), dx = who.x - c.x, dy = who.y - c.y, wide = part.long / 2 + size, deep = (part.wide / 2 + size) / TILT, inX = wide - Math.abs(dx), inY = deep - Math.abs(dy);
 	if (inX <= 0 || inY <= 0) return;
@@ -140,9 +140,10 @@ function aside({ fight }: Sim, part: Rolls, f: Flat, who: At, size: number, dt: 
 	/** Which side there's floor on. */
 	const side = (d: number, reach: number, at: number, low: number, high: number) => { const way = d < 0 ? -1 : 1; return at + way * reach < low || at + way * reach > high ? -way : way; };
 	const wayX = side(dx, wide, c.x, WALL, fight.width - WALL), wayY = side(dy, deep, c.y, fight.top + 4, fight.bottom - 1);
+	const p = fight.player, roundX = grows ? side(p.x - c.x, wide, c.x, WALL, fight.width - WALL) : wayX, roundY = grows ? side(p.y - c.y, deep, c.y, fight.top + 4, fight.bottom - 1) : wayY;
 	// Up against the end of one that's standing still, it's easy to get round.
-	if (f.way ? upright : inX < inY * TILT) { who.x += wayX * Math.min(step, wide - dx * wayX); if (!f.way) who.y += wayY * SLIPS * dt; }
-	else { who.y += wayY * Math.min(step, deep - dy * wayY); if (grows) who.x += (dx < 0 ? -1 : 1) * SLIPS * dt; }
+	if (f.way ? upright : inX < inY * TILT) { who.x += wayX * Math.min(step, wide - dx * wayX); if (!f.way) who.y += roundY * SLIPS * dt; }
+	else { who.y += wayY * Math.min(step, deep - dy * wayY); if (grows) who.x += roundX * SLIPS * dt; }
 }
 /** What she could pick up goes far enough to the front of one to be seen, and to be got at from beside it. */
 const FRONT = 12;

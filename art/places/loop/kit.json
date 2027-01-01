@@ -64,10 +64,5 @@
 				"y": 8
 			}
 		]
-	},
-	"buried-loop": {
-		"width": 372,
-		"floor": ["floor"],
-		"bays": [["arch-1"], ["arch-2"], ["arch-3"], ["arch-4"]]
 	}
 }

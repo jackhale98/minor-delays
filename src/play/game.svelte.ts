@@ -218,7 +218,7 @@ export class Game extends Made {
 	/** Where she'd be walking to, and when a train goes that way instead. */
 	walk = $state<{ way: 0 | 1; to: string; homeward: boolean; when: string } | null>(null);
 	#settling: ReturnType<typeof setTimeout> | undefined;
-	#message = 0; #newsLeft = 0; #voiceLeft = 0;
+	#message = 0; #newsLeft = 0; #voiceLeft = 0; #tape: { fight: Fight; left: number } | null = null;
 	#switches: Switches | null = null;
 	#before = 0; #owed = 0;
 	/** Milliseconds added to the platform's time by skipping the wait, and to the real time when trying another hour. */
@@ -262,7 +262,7 @@ export class Game extends Made {
 	readonly map = new WallMap(this.#lines, this.home);
 	dots = $state<OnMap[]>([]); ways = $state<{ to: string; when: string }[]>([]);
 	/** What's on screen during a fight. */
-	title = $state(''); /** What the train has to say. */ voice = $state(''); progress = $state(0); /** Something's holding the doors, so it's not getting any nearer, and this is what the train has to say about it. */ stuck = $state(''); /** Trouble at this station, or on the whole line, for the sign. */ warning = $state(''); message = $state(''); hint = $state(''); /** What she's just found, where there's no other screen to say it on. */ news = $state(''); board = $state<BoardLine[]>([]); /** The two cars at the doorways, or the ones to choose from at a stop, from left to right. */ cars = $state<Car[]>([]); closed = $state(false); first = $state('');
+	title = $state(''); /** What the train has to say. */ voice = $state(''); /** A recording that's playing. It has the sign to itself, trains and all, until it's over or she's gone. */ aloud = $state(''); progress = $state(0); /** Something's holding the doors, so it's not getting any nearer, and this is what the train has to say about it. */ stuck = $state(''); /** Trouble at this station, or on the whole line, for the sign. */ warning = $state(''); message = $state(''); hint = $state(''); /** What she's just found, where there's no other screen to say it on. */ news = $state(''); board = $state<BoardLine[]>([]); /** The two cars at the doorways, or the ones to choose from at a stop, from left to right. */ cars = $state<Car[]>([]); closed = $state(false); first = $state('');
 	/** Whether the title is a boss's name, and whether what's about to hit runs all along the floor, which the buttons would be in the way of. */
 	boss = $state(false); sweeping = $state(false);
 	/** Whether there's one up at the windows, or there was. Its name goes along the bottom so they can be seen, and so does whatever the train says. */
@@ -955,6 +955,7 @@ export class Game extends Made {
 		if (this.#message > 0 && (this.#message -= STEP) <= 0) this.message = '';
 		if (this.#newsLeft > 0 && (this.#newsLeft -= STEP) <= 0) this.news = '';
 		if (this.#voiceLeft > 0 && (this.#voiceLeft -= STEP) <= 0) this.voice = '';
+		if (this.#tape && ((this.#tape.left -= STEP) <= 0 || this.#tape.fight !== run.fight)) { this.#tape = null; this.aloud = ''; }
 		shift.step(input);
 		this.#trial?.step(STEP);
 		const fight = run.fight!;
@@ -967,7 +968,8 @@ export class Game extends Made {
 			// In the yard the lamps say it, and there's a line on the deck for what's going to roll.
 			if (h.type === 'warning') { this.#music.makeRoom(BRAKES); if (!fight.boss?.riding) this.#say(`Brakes! ${run.direction ? '›››' : '‹‹‹'}`, 1.4); }
 			// A boss has said it by the time it has a name, so that's got somewhere to go.
-			if (h.type === 'voice') { this.voice = h.says; this.#voiceLeft = nameless(fight) || 3; }
+			if (h.type === 'voice' && h.for) { this.aloud = h.says; this.#tape = { fight, left: h.for }; }
+			else if (h.type === 'voice') { this.voice = h.says; this.#voiceLeft = nameless(fight) || 3; }
 			// It's said once each time she's there, until it's done what it says for her.
 			if (h.type === 'hint' && !this.#shown && (h.again || h.also || this.#hinted?.fight !== fight)) { this.#hinted = { fight, as: `room ${h.of}`, once: h.once }; this.#teach(this.#hinted.as, h.says, h.again); }
 			if (h.type === 'got' && this.#shown === `room ${h.of}`) { this.#knows(this.#shown); this.#forget(); }
@@ -1460,7 +1462,7 @@ export class Game extends Made {
 		this.#rowsAt = -Infinity;
 		this.#rest = this.#sinks = 0;
 		this.#exits = { down: false, up: false };
-		Object.assign(this, { board: [], buses: [], shuttle: '', cars: [], beside: '', closed: false, first: '', title: '', voice: '', doors: [], message: '', news: '', skippable: [], progress: 0, stuck: '', sided: false });
+		Object.assign(this, { board: [], buses: [], shuttle: '', cars: [], beside: '', closed: false, first: '', title: '', voice: '', aloud: '', doors: [], message: '', news: '', skippable: [], progress: 0, stuck: '', sided: false });
 		this.#forget();
 	}
 	#forget(): void { this.hint = ''; this.#shown = null; }

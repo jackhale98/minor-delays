@@ -35,7 +35,9 @@
 <svelte:window onpointerup={lift} onpointercancel={lift} />
 
 <div class={['hud', game.low && 'low', game.off && 'off', game.boss && !game.atWindows && 'faces']} style:--sign="{wide}px">
-	{#if game.closed}
+	{#if game.aloud}
+		<div class="board"><p class="wide aloud" aria-live="polite">{game.aloud}</p></div>
+	{:else if game.closed}
 		<div class="board"><p class="wide">Last train gone.{game.first ? ` First train ${game.first}` : ''}</p></div>
 	{:else if game.board.length || game.shuttle}
 		<div class="board" bind:offsetHeight={board} bind:offsetWidth={wide}><p class={['wide source', prizes.length && 'two']}><span>{#if prizes.length}<b class="won">{#each prizes as p (p.mark)}<b role="img" aria-label={p.says}>{#if p.growth}<i></i>{/if}{p.mark}</b>{/each}</b>{/if}{game.source}</span><Strip {game} /></p>{#each game.board as row (row.trip)}<p class={{ later: !row.here }}><b class="to"><b class={['track', row.right ? 'below' : 'above']}><i class={{ way: true, right: row.right }}></i></b>{row.to}{#if row.homeward}<Dots rows={KETTLE} label="Toward home" />{/if}</b><span>{row.when}</span><span>{row.here ? (row.number ? `Train ${row.number}` : '') : row.load}</span><span>{row.cargo}</span></p>{#if row.trip === game.beside}<p class="wide cars">{#each game.cars as car (car.at)}<span><b>{car.name}</b> {car.load}</span>{/each}</p>{/if}{/each}{#if game.shuttle}<p class="wide trouble">{game.shuttle}</p>{/if}{#if game.safe && game.warning}<p class="wide trouble">{game.warning}</p>{/if}</div>
@@ -85,6 +87,8 @@
 	.off .board{left:auto;right:calc(1.2em + 44px);transform:none}
 	.board p{display:contents}
 	.board .wide{display:block;grid-column:1/-1}
+	/* It's read out in full, on as many lines as it needs. */
+	.board .aloud{width:17.5em;white-space:normal;text-wrap:balance}
 	.board .later>*{color:#a27727}
 	.board .cars{display:flex;justify-content:space-between;gap:1.6em}
 	/* It's as wide as the trains above it, on two lines if it has to be, so "Skip the wait" is never over the end of it. */

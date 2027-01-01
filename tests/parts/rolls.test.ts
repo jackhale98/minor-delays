@@ -3,6 +3,7 @@ import { fightContent } from '../../src/content/index.ts';
 import { hit, nearest } from '../../src/rules/hits.ts';
 import { wrong } from '../../src/rules/parts.ts';
 import { type Doing, type Flat, near, NEAR, type Rolling, type Rolls, softens, spot, stand, track } from '../../src/rules/parts/rolls.ts';
+import { clearOf } from '../../src/rules/surroundings.ts';
 import { goIn } from '../../src/rules/beyond.ts';
 import { getOffAt } from '../../src/play/trial.ts';
 import type { Shift } from '../../src/rules/shift.ts';
@@ -117,7 +118,7 @@ describe('the trucks', () => {
 		expect(many).toBe(PART.swells.many);
 		expect([loose(s).length, last.many]).toEqual([Math.round(many), 0]);
 	});
-	test('one that was swelling when it went comes back open, sent or knocked along, and any other\'s only been for a ride', () => {
+	test('one that was swelling when it went comes back open if it\'s the one she shoved, and any other\'s only been for a ride', () => {
 		const open = (all: There) => { const seen = new Set<Flat>(); pass(all, 9, STILL, () => { quiet(all); for (const x of all.here.now.flats) if (x.open > 0) seen.add(x); }); expect(all.here.now.flats.every((x) => !x.gone && !x.way && !x.ready)).toBe(true); return [...seen]; };
 		// Whichever way it goes, through however many others.
 		for (let i = 0; i < 3; i++) for (const way of [1, -1] as const) { const all = stopped(), x = all.here.now.flats[i]!; swell(all, x); shove(all, i, way); expect(open(all)).toEqual([x]); }
@@ -125,13 +126,14 @@ describe('the trucks', () => {
 		shove(all, 2, 1);
 		expect(open(all)).toEqual([]);
 		expect(loose(all.s)).toEqual([]);
-		// The one that was swelling gets knocked along, and that shakes its door open as well.
+		// The one that was swelling only gets knocked along. It comes in shut, with everybody still on it, and then they get off.
 		const other = stopped(), [, b] = other.here.now.flats as [Flat, Flat];
 		swell(other, b);
 		shove(other, 0, 1);
 		for (let t = 0; t < 3 && !b.way; t += 1 / 60) { pass(other, 1 / 60); quiet(other); }
-		expect([b.way, b.sent, b.swell, b.many]).toEqual([1, true, 0, PART.swells.many]);
-		expect(open(other)).toEqual([b]);
+		expect([b.way, b.sent, b.ready, b.swell, b.many]).toEqual([1, true, false, 0, PART.swells.many]);
+		expect(open(other)).toEqual([]);
+		expect(loose(other.s).length).toBeGreaterThanOrEqual(PART.swells.many);
 	});
 	test('whatever\'s standing about where that comes in is staggered for as long, and nothing anywhere else is', () => {
 		for (const ready of [true, false]) {
@@ -261,5 +263,37 @@ describe('the trucks', () => {
 		expect(why({ around: [98, 6, 366, 156] })).not.toBe('');
 		expect(why({ brings: 'nobody' })).toContain('nobody');
 		expect(wrong(fightContent, PART, null)).not.toEqual([]);
+	});
+	test('nothing gets stuck between what stands in there and the rails, wherever she is and wherever the trucks are', () => {
+		const late: unknown[] = [];
+		for (const kind of Object.keys(fightContent.enemies).filter((id) => { const { rooted, hidden, behavior } = fightContent.enemies[id]!; return !rooted && !hidden && behavior.do === 'chase'; })) for (const her of [[20, ROOM.top + 14], [80, ROOM.bottom - 6], [80, 150], [ROOM.width - 24, ROOM.bottom - 6], [185, 110]] as const) {
+			const all = stopped(), { s } = all;
+			for (let x = 16; x < ROOM.width; x += 62) for (let y = ROOM.top + 8; y < ROOM.bottom; y += 30) {
+				Object.assign(f(s), { growth: f(s).growth.filter((e) => e.nest), spits: [] });
+				place(s, her[0], her[1]);
+				const e = put(s, kind, x, y, { stun: 0, timer: 1, second: 3 }), sim = { content: s.content, run: s.run, fight: f(s) };
+				clearOf(sim, f(s).player, 6);
+				clearOf(sim, e, fightContent.enemies[kind]!.size);
+				let t = 0;
+				for (; t < 20 && apart(e, f(s).player) > fightContent.enemies[kind]!.size + 14; t += 1 / 60) { quiet(all); all.here.now.rest = 1e6; f(s).player.safe = 9; s.step(STILL); }
+				if (t >= 20) late.push([kind, x, y, her, Math.round(e.x), Math.round(e.y)]);
+			}
+		}
+		expect(late).toEqual([]);
+	});
+	test('she\'s never pinned between the stairs, a truck and the rails, and she can always walk out', () => {
+		const [stairs] = ROOM.things.filter((t) => t.box), [, , right, bottom] = stairs!.box!, [, up] = stairs!.box!, wrongs: unknown[] = [];
+		for (let x = 10; x < right + 90; x += 14) for (let y = ROOM.top + 6; y < ROOM.bottom; y += 12) for (const way of [1, -1] as const) {
+			if (x < right + 6 && y > up - 3 && y < bottom) continue;
+			const all = stopped(undefined, { x, y }), { s, here } = all, p = f(s).player, inside = () => p.x < right && p.y > up && p.y < bottom;
+			f(s).growth = f(s).growth.filter((e) => e.nest);
+			Object.assign(here.now.flats[way > 0 ? 2 : 0]!, { way, sent: true });
+			let was = { x: p.x, y: p.y }, most = 0;
+			pass(all, 4, STILL, () => { here.now.rest = 1e6; most = Math.max(most, apart(p, was), +inside() * 99); was = { x: p.x, y: p.y }; });
+			// To the right along the front, with nothing else in the way.
+			pass(all, 8, { x: 1, y: 1 }, () => { here.now.rest = 1e6; });
+			if (most > 5 || p.x < ROOM.width - 40) wrongs.push([x, y, way, Math.round(most), Math.round(p.x), Math.round(p.y)]);
+		}
+		expect(wrongs).toEqual([]);
 	});
 });
