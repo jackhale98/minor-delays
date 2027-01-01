@@ -10,10 +10,10 @@ import type { Behavior } from '../src/rules/content.ts';
 import { hurt } from '../src/rules/hits.ts';
 import { archways } from '../src/rules/home.ts';
 import { nailed } from '../src/rules/parts/glazes.ts';
-import { Shift } from '../src/rules/shift.ts';
+import { MEANS, Shift } from '../src/rules/shift.ts';
 import type { Input } from '../src/rules/state.ts';
 import { LINES, ways } from './bosses.ts';
-import { f, run, STILL } from './rules.ts';
+import { f, run, settle, STILL } from './rules.ts';
 
 // A boss getting up. It's the same for all of them: three bars, on the beat, and nothing counts until it's up.
 
@@ -118,10 +118,11 @@ describe.each(ways)('%s, getting up', (_, there) => {
 		if (nailed(f(woken))) {
 			const { x, y } = fightContent.rooms[room]!.uses!.find((u) => u.does === 'up')!;
 			Object.assign(f(woken).player, { x, y });
+			run(woken, MEANS);
 			woken.press();
 			run(woken, 0.5);
 			expect([nailed(f(woken)), boss(woken).id]).toEqual([false, null]);
-			woken.goUp();
+			settle(woken).goUp();
 			expect(f(woken).room).not.toBe(room);
 			const down = fightContent.rooms[f(woken).room]!.uses!.find((u) => u.does === 'down')!;
 			Object.assign(f(woken).player, { x: down.x, y: down.y });

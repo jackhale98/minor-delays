@@ -32,7 +32,7 @@ export interface Glazes {
 	falls: number; damage: number;
 	/** The windows with boards on, how many are on each, and how many things one stops. */
 	boards: number[]; planks: number; wears: number;
-	/** The way out, for whatever lives up there to nail up, and what the button by it says. */
+	/** The middle of what's over the way out, for whatever lives up there to nail boards across, and what the button there says till they're off. */
 	out?: [x: number, y: number]; pries?: string;
 	/** With nothing living up there, it's shaken every so many seconds, and she has this long. */
 	shakes?: { every: number; warns: number };
@@ -82,8 +82,6 @@ export const NAILS = 4;
 const TELLS = 1;
 /** How long what she's fired still gets to the glass after she's stepped out of its light. */
 const LATE = 0.6;
-/** How near the way out she has to be to pry it open. */
-const OUT = 26;
 
 export function wrong(c: FightContent, part: Glazes, r: Room | null): string[] {
 	const all: string[] = [], { bays, boards, pane, out, pries, light: [along, down, wide, deep] } = part;
@@ -253,30 +251,33 @@ export function ducks({ fight }: Sim, { part, now }: Doing, e: Growth): boolean 
 	return e.id === fight.boss?.id && !!perched(fight);
 }
 
-const byOut = ({ player: p }: Fight, { part }: Doing): boolean => !!part.out && Math.hypot(p.x - part.out[0], p.y - part.out[1]) < OUT;
 const boarded = ({ fight: { player: p, top } }: Sim, { part, now }: Doing): number => part.boards.findIndex((x, i) => now.planks[i]! > 0 && Math.abs(x - p.x) < PULLS.near && p.y < top + PULLS.deep);
-/** The way out to pry open, the board she has to hold up, or one she could pull off. */
+/** The board she has to hold up, or one she could pull off. */
 export function offers(s: Sim, here: Doing): At | null {
 	const { fight } = s, { part, now } = here;
-	// She can have them off while it's still waking, too. Once it's open, the button there is for leaving.
-	if (byOut(fight, here)) return now.nailed ? { x: part.out![0], y: part.out![1] } : null;
 	if (!going(fight)) return null;
 	if (now.board) return { x: fight.player.x, y: fight.player.y };
 	const i = nothing(fight, here) ? -1 : boarded(s, here);
 	return i < 0 ? null : { x: part.boards[i]!, y: fight.top };
 }
-export const label = (here: Doing, fight: Fight): string => (byOut(fight, here) ? here.part.pries! : here.now.board ? here.part.holds : here.part.button);
+export const label = ({ part, now }: Doing): string => (now.board ? part.holds : part.button);
 export function pressed(s: Sim, here: Doing): void {
 	const { part, now } = here, { player: p } = s.fight;
-	if (byOut(s.fight, here)) { Object.assign(now, { nailed: 0, pried: true }); noise(s, part.sounds?.pries, p); say(s, { type: 'break', x: part.out![0], y: part.out![1] - 10, size: 12 }); return; }
 	const i = now.board ? -1 : boarded(s, here);
 	if (i < 0) return;
 	now.planks[i]!--;
 	now.board = part.wears;
 	noise(s, part.sounds?.pulls, p);
 }
-/** Whether she'd do well to press it, which she does to get a board and not to walk out. */
-export const worth = ({ fight }: Sim, here: Doing): boolean => !here.now.board && !byOut(fight, here);
+/** Everything nailed over the way out comes off. She can do that while it's still waking, too. */
+export function pry(s: Sim): void {
+	const { part, now } = roofOf(s.fight)!;
+	Object.assign(now, { nailed: 0, pried: true });
+	noise(s, part.sounds?.pries, s.fight.player);
+	say(s, { type: 'break', x: part.out![0], y: part.out![1] - 10, size: 12 });
+}
+/** Whether she'd do well to press it, which she does to get a board. */
+export const worth = (_: Sim, { now }: Doing): boolean => !now.board;
 /** Whether now's the time to have it up: something's about to land on her, and there isn't the time to shoot first. */
 export const raises = (s: Sim, here: Doing, at = s.fight.player): boolean => here.now.board > 0 && Math.min(soon(s, here, at), struck(s.fight, at, 2)) < 0.45;
 /** In the light under it while it's hanging there, or by a window while she hasn't a board. */

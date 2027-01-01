@@ -11,7 +11,7 @@ import { bossMark, seen, vigor } from '../src/rules/boss.ts';
 import type { Way } from '../src/rules/content.ts';
 import type { Shift } from '../src/rules/shift.ts';
 import { at, tuned, ways } from './bosses.ts';
-import { beat, f, run } from './rules.ts';
+import { beat, f, run, settle } from './rules.ts';
 
 // The music on the way in to a boss, and on the way out of anywhere she's done with. The game's own rules say what happens, and what's checked is what
 // would be played.
@@ -106,7 +106,7 @@ describe('on the way out', () => {
 	const place = Object.keys(beyond).find((id) => tuned(beyond[id]!.boss) && Object.keys(beyond[id]!.rooms).length > 4)!;
 	/** The way back to the platform from the end of it, a room at a time. */
 	const back = (): Way[] => { const all = beyond[place]!.rooms, far = new Map<string, Way[]>([[beyond[place]!.in, []]]); for (const [room, way] of far) for (const [from, doors] of Object.entries(all)) for (const [w, d] of Object.entries(doors)) if (d.to === room && !far.has(from)) far.set(from, [w as Way, ...way]); return far.get(Object.keys(all).find((r) => rooms[r]!.lair)!)!; };
-	const up = (s: Shift) => { const { x, y } = rooms[f(s).room]!.uses!.find((u) => u.does === 'up')!; Object.assign(f(s).player, { x, y }); s.goUp(); expect(f(s).kind).toBe('stop'); };
+	const up = (s: Shift) => { const { x, y } = rooms[f(s).room]!.uses!.find((u) => u.does === 'up')!; Object.assign(f(s).player, { x, y }); settle(s).goUp(); expect(f(s).kind).toBe('stop'); };
 	/** The most who come in, in any four beats, who weren't there in the eight before or any time since. */
 	const most = (beats: Beat[]) => { const who = (b: Beat) => b.notes.map((n) => n.part).filter((p) => p !== 'trains'), met = new Set(beats.slice(0, 8).flatMap(who)); let all = 0; for (let i = 8; i + 4 <= beats.length; i += 4) { const more = new Set(beats.slice(i, i + 4).flatMap(who).filter((p) => !met.has(p))); all = Math.max(all, more.size); for (const p of more) met.add(p); } return all; };
 	test.each([['a train a long way off', 100], ['a train nearly in', 12], ['no train', null]] as const)('from a dead boss to the platform with %s, it\'s never a fight and nobody jumps in', async (_, doors) => {

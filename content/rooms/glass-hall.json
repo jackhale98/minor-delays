@@ -48,7 +48,7 @@
       "planks": 3,
       "wears": 3,
       "out": [
-        90,
+        52,
         154
       ],
       "pries": "Pry it open",
@@ -62,7 +62,7 @@
         "pries": "boards-fall"
       },
       "tells": [
-        "Stand in the light to shoot the glass above it.",
+        "Stand in the light to break the glass above it.",
         "Hold the board up. It stops what comes down."
       ]
     }
@@ -70,9 +70,9 @@
   "uses": [
     {
       "does": "up",
-      "x": 90,
+      "x": 85,
       "y": 154,
-      "reach": 20
+      "reach": 5
     },
     {
       "does": "read",

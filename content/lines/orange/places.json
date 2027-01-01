@@ -27,7 +27,7 @@
     "to": "place-haecl",
     "open": false,
     "madeOf": { "seats": "seat-orange", "screen": "screen", "loose": "suitcase", "page": "plaque" },
-    "but": { "place-tumnl": { "page": "loose-sheet" }, "place-bbsta": { "page": "notice-board-small" }, "place-haecl": { "page": "journal-crate" } },
+    "but": { "place-tumnl": { "page": "loose-sheet" }, "place-bbsta": { "page": "notice-board-small" }, "place-haecl": { "page": "journal-crate" }, "place-dwnxg": { "page": "notice-board-small" }, "place-chncl": { "page": "journal-crate" } },
     "twists": { "live": 0.2, "roommates": 0.15 },
     "does": [
       { "do": "doors", "first": 4, "every": 7, "warns": 1.6, "open": 2.8, "comes": 0.95, "inside": 1, "joins": [{ "enemy": "door-holder", "share": 6, "minutes": 1 }], "says": "The doors will open on the left.", "held": "Please don't block the doors.", "sounds": { "warns": "doors-chime", "comes": "doors-open", "over": "doors-shut" } }
