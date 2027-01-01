@@ -134,7 +134,7 @@ export class Switchboard extends Part {
 		if (!s) return;
 		s.mine = service;
 		this.#picked = true;
-		this.#await();
+		this.#await(false, true);
 		this.#keepWait();
 	}
 	/** Says which way she's going, when it asks. */
@@ -149,19 +149,25 @@ export class Switchboard extends Part {
 	#picked = false;
 	/** Everywhere trains still go from here tonight, from left to right on the board, and which trains get her there or some of the way. The first of the morning doesn't count until it's within the hour, unless there's nothing else. */
 	#waysOut(rows: readonly BoardRow[], now = this.game.trains.platformNow): (Going & { rows: BoardRow[] })[] {
-		const { run } = this.game.shift!, { stations } = this.game, ends = new Map<string, Going>(), past = ({ way, by }: Going) => ahead(trackOf(run), run.at.station, way, by);
+		const { stations } = this.game, ends = new Map<string, Going>(), past = ({ way, by }: Going) => this.#past(way, by);
 		const all = rows.map((row) => { const way = row.direction, by = stations[this.game.trains.ends(row)]!, name = `${way} ${by}`, going = ends.get(name) ?? { way, by }; ends.set(name, going); return { row, going }; });
 		// One that stops short of another is on the way there.
 		const far = [...ends.values()].filter((e) => ![...ends.values()].some((o) => o.way === e.way && o !== e && past(o).includes(e.by))).sort((a, b) => a.way - b.way || stations.indexOf(a.by) - stations.indexOf(b.by));
 		const ways = far.map((f) => { const some = new Set([...ends.values()].filter((e) => e.way === f.way && (e === f || past(f).includes(e.by)))); return { ...f, rows: all.filter((o) => some.has(o.going)).map((o) => o.row) }; }), tonight = ways.filter(({ rows: [r] }) => !r!.first || r!.at - now < HOUR);
 		return tonight.length ? tonight : ways;
 	}
-	/** Which of those is hers, if there's no doubt. Trains can stop short of where they went when she said, and then it's as far that way as there is. */
+	/** Which of those is hers, if there's no doubt. Before she's said, that's the only one there is. Once she has, it's none of them when nothing more goes there. */
 	#hers<W extends Going>(ways: W[]): W | undefined {
-		if (ways.length < 2) return ways[0];
-		const { way, by } = this.switches ?? {}, same = ways.filter((w) => w.way === way), { run } = this.game.shift!;
-		return same.find((w) => w.by === by) ?? (same.length < 2 ? same[0] : by ? same.find((w) => ahead(trackOf(run), run.at.station, w.way, by).includes(w.by)) : undefined);
+		const all = ways.filter((w) => this.#fits(w));
+		return all.find((w) => w.by === this.switches?.by) ?? (all.length < 2 ? all[0] : undefined);
 	}
+	/** Whether trains that end there are any use to her, going by what she's said. Ones that stop short get her some of the way, and trains can stop short of where they went when she said. */
+	#fits({ way, by }: Going): boolean {
+		const { way: said = null, by: to = null } = this.switches ?? {}, past = (a: string, b: string) => this.#past(way, a).includes(b);
+		return said === null || (way === said && (to === null || by === to || past(to, by) || past(by, to)));
+	}
+	/** The stations from here to there. */
+	#past(way: 0 | 1, to: string): string[] { const { run } = this.game.shift!; return ahead(trackOf(run), run.at.station, way, to); }
 	/** What she'd get in a car this full on a train, for what she's done to it so far. */
 	prize(row: BoardRow, load: string, cleared = this.switches?.cleared(row)): Prize | null {
 		if (cleared === undefined) return null;
@@ -172,22 +178,23 @@ export class Switchboard extends Part {
 	/** How long before a train's doors open the board's put away for it, in seconds. */
 	#early(r: BoardRow): number { return this.game.trains.sideOf(r.direction).trains.takes(r) + SEES + ENDS; }
 	awaitedAt = -Infinity;
-	/** The next few trains here, in the order they'll pull in, and where they all are. One's still to come until its doors open, and `opened` is for the moment they have. */
-	#await(opened = false): void {
+	/** The next few trains here, in the order they'll pull in, and where they all are. One's still to come until its doors open, and `opened` is for the moment they have. `tapped` is for when she's just said which is hers. */
+	#await(opened = false, tapped = false): void {
 		const s = this.switches!, now = this.game.trains.platformNow, due = this.game.trains.due(now);
 		this.awaitedAt = now;
 		// One that's coming in, or held outside, has its own time, whatever the feed says now.
 		const here = this.game.trains.sides.flatMap(({ trains }) => [...(trains.coming || (opened && trains.open) ? [trains.row!] : []), ...trains.waiting].map((r) => ({ row: due.find((d) => d.service === r.service) ?? r, left: trains.until(r, now), when: this.game.trains.when(r, now) })));
 		const all = [...here, ...due.filter((r) => !this.game.trains.came(r)).map((r) => ({ row: r, left: (r.at - now) / 1e3, when: this.game.trains.when(r, now) }))].sort((a, b) => a.left - b.left), rows = all.map((a) => a.row), of = (r: BoardRow) => all.find((a) => a.row === r)!;
-		const { job } = s.state, ways = this.game.closed ? [] : this.#waysOut(rows), picked = this.#picked ? rows.find((r) => r.service === s.mine) : undefined;
+		const { job } = s.state, ways = this.game.closed ? [] : this.#waysOut(rows), going = (r: BoardRow): Going => ({ way: r.direction, by: this.game.stations[this.game.trains.ends(r)]! }), one = (service: string | null | undefined) => rows.find((r) => r.service === service);
 		// A train she's tapped says where she's going, unless it stops before the line forks and she hadn't said.
-		if (picked) { const all = ways.filter((w) => w.rows.includes(picked)); if (all.length && !(s.way === picked.direction && all.some((w) => w.by === s.by))) { s.way = picked.direction; s.by = all.length > 1 ? null : all[0]!.by; } }
+		const told = tapped ? one(s.mine) : undefined;
+		if (told && !(s.way === told.direction && s.by !== null && (going(told).by === s.by || this.#past(s.way, s.by).includes(going(told).by)))) { const all = ways.filter((w) => w.rows.includes(told)); s.way = told.direction; s.by = all.length > 1 ? null : (all[0] ?? going(told)).by; }
 		// With trains only one way there's nothing to ask. Otherwise nothing starts until she's said, and nothing that has is stopped to ask her.
 		if (ways.length === 1 && s.way === null) { s.way = ways[0]!.way; s.by = ways[0]!.by; }
-		const way = this.#hers(ways), asks = !way && !picked && ways.length > 1 && !job;
+		const mine = (service?: string | null) => { const r = one(service); return r && this.#fits(going(r)) ? r : undefined; }, picked = this.#picked ? mine(s.mine) : undefined, way = this.#hers(ways), asks = !way && !picked && ways.length > 1 && !job;
 		this.asking = asks ? ways.map(({ way, by, rows: [next] }) => ({ way, by, to: this.game.name(by), when: of(next!).when })) : [];
-		// The one she's tapped, for as long as it's still to come, and then the next one that gets her there. The one she's been asked to see in is hers, though another may turn out to be a moment sooner. With no more that go there it's none of them, and she's asked again once the round's over.
-		const hers = !ways.length || asks ? undefined : picked ?? ((job?.last && rows.find((r) => r.service === job.trains[0]!.train)) || way?.rows[0] || rows.find((r) => r.service === s.mine));
+		// The one she's tapped, for as long as it's still to come and still goes there, and then the next one that does. The one she's been asked to see in is hers, though another may turn out to be a moment sooner. With no more that go there it's none of them. She's asked again once the round's over, if there's more than one other way to go, and otherwise the board's hers until she puts it away.
+		const hers = !ways.length || asks ? undefined : picked ?? mine(job?.last ? job.trains[0]!.train : null) ?? way?.rows[0];
 		if (hers?.service !== s.mine) this.#picked = false;
 		s.mine = hers?.service ?? null;
 		const next = soonest(this.game.line, this.game.at, rows, s.mine).sort((a, b) => of(a).left - of(b).left);

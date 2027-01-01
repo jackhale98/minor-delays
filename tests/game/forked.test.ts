@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { lines } from '../../src/content/index.ts';
+import { board } from '../../src/trains/board.ts';
 import type { Game } from '../../src/play/game.svelte.ts';
 import shuttles from '../recorded/alerts-blue-shuttles.json' with { type: 'json' };
 import { heard, HOME, NOON, open, pretend, until, wait } from './pretend.ts';
@@ -12,15 +13,15 @@ describe.each([...lines.values()].filter(({ line }) => line.runs).map((l) => [l.
 	beforeEach(() => { vi.stubGlobal('location', { ...location, search: '?test' }); });
 	type To = [to: string, minutes: number];
 	/** The MBTA has these trains coming in here, and nothing else. */
-	const coming = (from: string, trains: To[], alerts: object[] = []) => {
-		const t0 = Date.parse(NOON), row = (trip: string, stop: string, direction_id: number, minutes: number) => { const time = new Date(t0 + minutes * 6e4).toISOString(); return { id: `${trip} ${stop}`, attributes: { direction_id, arrival_time: time, departure_time: time }, relationships: { route: { data: { id: line.id } }, trip: { data: { id: trip } }, stop: { data: { id: line.stations.find((s) => s.id === stop)!.platforms[0]! } } } }; };
+	const coming = (from: string, trains: To[], alerts: object[] = [], at = NOON) => {
+		const t0 = Date.parse(at), row = (trip: string, stop: string, direction_id: number, minutes: number) => { const time = new Date(t0 + minutes * 6e4).toISOString(); return { id: `${trip} ${stop}`, attributes: { direction_id, arrival_time: time, departure_time: time }, relationships: { route: { data: { id: line.id } }, trip: { data: { id: trip } }, stop: { data: { id: line.stations.find((s) => s.id === stop)!.platforms[0]! } } } }; };
 		const way = (to: string) => (ids.indexOf(to) > ids.indexOf(from) ? 1 : 0);
 		pretend.feed = (url) => (url.includes('/alerts') ? { data: alerts } : url.includes('/predictions') ? { data: trains.flatMap(([to, minutes], i) => [row(`ADDED-${i}`, from, way(to), minutes), row(`ADDED-${i}`, to, way(to), minutes + 30)]) } : { data: [] });
 	};
 	/** On the platform there with the board out. */
-	const there = async (from: string, trains?: To[], alerts: object[] = []) => {
-		if (trains) coming(from, trains, alerts); else if (alerts.length) pretend.feed = (url) => { if (url.includes('/alerts')) return { data: alerts }; throw new Error('No trains'); };
-		const game = await open(NOON);
+	const there = async (from: string, trains?: To[], alerts: object[] = [], at = NOON) => {
+		if (trains) coming(from, trains, alerts, at); else if (alerts.length) pretend.feed = (url) => { if (url.includes('/alerts')) return { data: alerts }; throw new Error('No trains'); };
+		const game = await open(at);
 		game.test.visit(from, [], false, 0, false, line.id);
 		await wait(70);
 		heard(game);
@@ -35,6 +36,8 @@ describe.each([...lines.values()].filter(({ line }) => line.runs).map((l) => [l.
 	const goes = (game: Game, to: string) => game.switchboard.goes(game.switchboard.asking.find((a) => a.by === to)!), said = (game: Game) => { const { way, by } = game.switchboard.switches!; return [way, by]; };
 	/** Keeps her board going, whatever it asks for between rounds. */
 	const still = (game: Game) => { if (game.switchboard.choices.length || game.switchboard.switches?.state.roads.length) game.switchboard.take(0); };
+	/** A time late enough that the timetable has nothing more that night from a quarter of an hour after it, whichever branch. */
+	const night = () => { const rows = board(line, lines.get(line.id)!.timetable, ids.indexOf(trunk), Date.parse('2026-12-30T05:00:00Z'), null, 3); return new Date(Math.max(...rows.filter((r) => r.direction === out).map((r) => r.at)) - 14 * 6e4).toISOString(); };
 	/** From left to right, as the board has them. */
 	const three = start ? [...ends].sort((a, b) => ids.indexOf(a) - ids.indexOf(b)).concat(far) : [far, ...[...ends].sort((a, b) => ids.indexOf(a) - ids.indexOf(b))];
 
@@ -91,6 +94,32 @@ describe.each([...lines.values()].filter(({ line }) => line.runs).map((l) => [l.
 		await until(() => { still(game); return mine(game)?.to === name(fork); }, 30);
 		expect([game.screen, asks(game), mine(game)!.direction]).toEqual(['switchboard', [], out]);
 	});
+	test('a train of hers that turns off to the other branch isn\'t hers any more, in the last round or one she\'s tapped', async () => {
+		const [one, two] = ends as [string, string], trains = (to: string): To[] => [[to, 4], [far, 5], [one, 7], [two, 10]];
+		for (const tapped of [false, true]) {
+			const game = await there(trunk, trains(two));
+			if (tapped) game.switchboard.awaits(game.switchboard.awaited.find((a) => a.to === name(two))!.service); else goes(game, two);
+			const { service } = mine(game)!;
+			if (!tapped) await until(() => { still(game); return !!game.switchboard.switches!.state.job?.last; }, 200);
+			coming(trunk, trains(one));
+			await until(() => { still(game); return game.switchboard.awaited.find((a) => a.service === service)?.to === name(one); }, 60);
+			expect([said(game), mine(game)?.to, mine(game)?.service === service, game.screen], `${tapped}`).toEqual([[out, two], name(two), false, 'switchboard']);
+			expect(game.switchboard.switches!.state.job?.last ?? false).toBe(false);
+		}
+	});
+	test('with no more tonight to her branch, she\'s asked again, and not given one to the other', async () => {
+		for (const [r, hers] of ends.entries()) {
+			const other = ends[1 - r]!, at = night(), rest: To[] = [[far, 14], [other, 15]], game = await there(trunk, [...rest, [hers, 4]], [], at);
+			goes(game, hers);
+			const { service, to } = mine(game)!;
+			expect(to).toBe(name(hers));
+			coming(trunk, rest, [], at);
+			await until(() => { still(game); return !game.switchboard.awaited.some((a) => a.service === service); }, 90);
+			expect([said(game), mine(game)], hers).toEqual([[out, hers], undefined]);
+			await until(() => { still(game); return asks(game).length > 0; }, 200);
+			expect([game.screen, asks(game)], hers).toEqual(['switchboard', three.filter((id) => id !== hers).map(name)]);
+		}
+	});
 	test('which branch is kept with the wait. One that was kept before there was any asking opens, and asks', async () => {
 		let game = await there(trunk);
 		goes(game, ends[1]!);
@@ -121,6 +150,30 @@ describe.each([...lines.values()].filter(({ line }) => line.runs).map((l) => [l.
 		goes(game, far);
 		expect([asks(game), said(game), mine(game)!.to]).toEqual([[], [back, far], name(far)]);
 	});
+});
+
+test.each([...lines.values()].map(({ line, timetable }) => [line.name, line, timetable] as const))('after the last train her way on the %s, the board stays out for the ones the other way', async (_, line, timetable) => {
+	vi.stubGlobal('location', { ...location, search: '?test' });
+	// Wherever there's longest between the last train one way and the last the other.
+	const lasts = line.stations.slice(1, -1).map(({ id }, i) => { const rows = board(line, timetable, i + 1, Date.parse('2026-12-30T05:00:00Z'), null, 3), [a, b] = ([0, 1] as const).map((way) => Math.max(...rows.filter((r) => r.direction === way).map((r) => r.at))) as [number, number]; return { id, way: a < b ? 0 as const : 1 as const, at: Math.min(a, b), apart: Math.abs(a - b) }; }).filter((l) => Number.isFinite(l.apart)).sort((a, b) => b.apart - a.apart)[0]!;
+	expect(lasts.apart).toBeGreaterThan(15 * 6e4);
+	const game = await open(new Date(lasts.at - 3 * 6e4).toISOString()), { switchboard } = game, tick = () => { heard(game); if (switchboard.choices.length || switchboard.switches?.state.roads.length) switchboard.take(0); };
+	game.test.visit(lasts.id, [], false, 0, false, line.id);
+	await until(() => { tick(); return switchboard.switchable; }, 60);
+	switchboard.takeOut();
+	await until(() => game.settled, 2);
+	switchboard.goes(switchboard.asking.find((a) => a.way === lasts.way)!);
+	await until(() => { tick(); return game.screen === 'play'; }, 300);
+	// She lets it go.
+	await until(() => { tick(); return switchboard.switchable && !game.trains.in.length; }, 120);
+	switchboard.takeOut();
+	await until(() => game.settled, 2);
+	const other = 1 - lasts.way;
+	expect([switchboard.awaited.some((a) => a.mine), switchboard.awaited[0]!.direction, switchboard.asking.length]).toEqual([false, other, 0]);
+	let came = 0, was = false;
+	await until(() => { tick(); const now = game.trains.sides[other]!.trains.open; if (now && !was) came++; was = now; expect([game.screen, switchboard.switches!.mine]).toEqual(['switchboard', null]); return came > 0 && !now; }, 900);
+	// And one she taps is hers.
+	if (switchboard.awaited.length) { switchboard.awaits(switchboard.awaited[0]!.service); expect([switchboard.switches!.way, switchboard.awaited.find((a) => a.mine)?.n]).toEqual([other, 1]); }
 });
 
 test('a wait the game kept before it asked which way opens at home with everything she\'d won, and no more picks than it holds now', async () => {
