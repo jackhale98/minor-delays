@@ -1,9 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import { art } from '../src/art/index.ts';
-import { compose, deal, type Kit, type Layout } from '../src/art/places.ts';
+import { compose, deal, type Kit, type Layout, plainOf } from '../src/art/places.ts';
 import { busiest, outfits, pieces } from '../src/art/trains.ts';
 import { fightContent, home, lines } from '../src/content/index.ts';
-import { dress } from '../src/drawing/dress.ts';
+import { dress, plain } from '../src/drawing/dress.ts';
+import { letter } from '../src/drawing/paint.ts';
 import { upClose } from '../src/drawing/pages.ts';
 import { Trains } from '../src/drawing/trains.ts';
 import { placeAt } from '../src/rules/track.ts';
@@ -124,6 +125,40 @@ test('a layout is only used for the plan it was drawn for', () => {
 	const { run } = start(), layout = art.rooms['place-state']!.platform as Layout, here = (width: number) => dress(art, { kind: 'platform', width } as Where, Object.assign(run, { at: stand('place-state') }));
 	expect(here(layout.width)!.layout).toBe(layout);
 	expect(here(layout.width + 40)).toBe(null);
+});
+
+describe('a line\'s own plain platform', () => {
+	// Some station's drawings, as if they were the whole line's. Its sign's only as long as the one on the line that has it needs.
+	const { width } = fightContent.rooms.station!, whose = Object.keys(art.rooms).find((id) => art.places[id]!.sign && (art.rooms[id]!.station as Layout | undefined)?.width === width)!;
+	const station = art.rooms[whose]!.station as Layout, platform = { ...station, looks: {} }, sheet = art.places[whose]!, { line, places } = lines.get(home.line)!, folder = plainOf(line.id), ids = line.stations.map((s) => s.id);
+	const having = { ...art, rooms: { ...art.rooms, [folder]: { platform, station } }, places: { ...art.places, [folder]: sheet } }, open = (id: string) => placeAt(places, ids, ids.indexOf(id)).open, bare = ids.filter((id) => !art.rooms[id]);
+	const at = (from: typeof art, on: string, id: string, kind: string, wide = width, outside = false) => { const { run } = start(); run.at = { line: on, station: id, platform: 'both' }; run.home = home.station; return dress(from, { kind, width: wide, open: outside, name: 'Somewhere' } as Where, run); };
+	test('is what its stations in a tunnel have, if they\'ve none of their own', () => {
+		const tunnel = bare.filter((id) => !open(id));
+		expect(tunnel.length).toBeGreaterThan(0);
+		for (const id of tunnel) {
+			expect(at(having, line.id, id, 'station')!.layout).toEqual(station);
+			expect(at(having, line.id, id, 'stop')).toMatchObject({ layout: platform, bright: true });
+			for (const kind of ['station', 'stop']) expect(at(art, line.id, id, kind)).toBe(null);
+			expect(at(having, line.id, id, 'station', width + 40)).toBe(null);
+		}
+	});
+	test('isn\'t for one in the open, one with its own or another line\'s', () => {
+		expect(at(having, line.id, bare.find(open)!, 'station', width, true)).toBe(null);
+		const own = ids.find((id) => id !== home.station && art.rooms[id]?.station)!, its = art.rooms[own]!.station as Layout;
+		expect(at(having, line.id, own, 'station', its.width)!.layout).toBe(its);
+		const other = [...lines.values()].find((l) => l.line.id !== line.id)!.line;
+		expect(at(having, other.id, other.stations.find((s) => !art.rooms[s.id])!.id, 'station')).toBe(null);
+	});
+	test('has a sign that every one of their names fits on', () => {
+		const fits = (sign: { rows: string[] }, name: string) => letter(null, name, 0, 0, '') + 10 <= sign.rows[0]!.length;
+		expect([fits(sheet.sign!, 'State'), fits(sheet.sign!, 'A'.repeat(40))]).toEqual([true, false]);
+		for (const { line, places } of lines.values()) for (const [i, { id, name }] of line.stations.entries()) {
+			const its = art.rooms[id] ? null : plain(art, line.id, placeAt(places, line.stations.map((s) => s.id), i).open);
+			if (its?.sheet.sign) expect(fits(its.sheet.sign, name), `${name} on ${plainOf(line.id)}`).toBe(true);
+		}
+	});
+
 });
 
 describe('home before anyone lived there', () => {

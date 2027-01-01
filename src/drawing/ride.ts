@@ -1,11 +1,12 @@
 import type { Art } from '../art/check.ts';
-import { carOf, compose, type Layout } from '../art/places.ts';
+import { carOf, compose, type Layout, type Rooms } from '../art/places.ts';
 import { type Look, lookOf, type Ride as Inside, STRETCH } from '../art/ride.ts';
 import type { Beside, Hour, Windows } from '../art/views.ts';
 import { carsOf } from '../rules/cars.ts';
 import type { FightContent } from '../rules/content.ts';
 import type { Run } from '../rules/state.ts';
 import { trackOf } from '../rules/track.ts';
+import { plain } from './dress.ts';
 import { block, type Canvas, letter } from './paint.ts';
 import { paintRoom, picture, stripe } from './rooms.ts';
 import { FULL, type Platform, power, Route } from './route.ts';
@@ -124,10 +125,10 @@ export class Ride {
 	#station(p: Platform, name: (station: string) => string): Station {
 		const made = this.#stations.get(p.station);
 		if (made) return made;
-		const { art } = this, { palette, shades } = art, id = p.station, kinds = art.rooms[id], room = (kinds?.stop ?? kinds?.platform) as Layout | undefined, sheet = art.places[id], sign = name(id);
+		const { art } = this, { palette, shades } = art, id = p.station, sign = name(id), from = (kinds?: Rooms) => (kinds?.stop ?? kinds?.platform) as Layout | undefined, own = from(art.rooms[id]), line = own ? null : plain(art, this.run.at.line, p.open), room = own ?? from(line?.kinds), sheet = line?.sheet ?? art.places[id];
 		let view: Station;
 		if (room?.bays && sheet) {
-			const { past: _, ...plain } = room, far = room.across !== undefined, [image, g] = picture(compose(sheet, plain, palette, shades, p.lit, far ? TRACK + 2 : 74, 66)), at = sheet.sign?.notes.name;
+			const { past: _, ...rest } = room, far = room.across !== undefined, [image, g] = picture(compose(sheet, rest, palette, shades, p.lit, far ? TRACK + 2 : 74, 66)), at = sheet.sign?.notes.name;
 			if (at) for (const s of room.also ?? []) if (s.draw === 'sign') letter(g, sign, s.x + Number(at[0]), s.y + Number(at[1]), palette[p.lit ? 'w' : 'M']!);
 			view = { image, y: far ? ACROSS : BESIDE, near: !far };
 		} else if (p.open) {
@@ -141,8 +142,8 @@ export class Ride {
 			}
 			view = { image, y: 0, near: false };
 		} else {
-			const plain = paintRoom({ kind: p.lit ? 'stop' : 'platform', width: STRETCH, top: 66, bottom: 168, open: false, name: sign, color: this.color, colors: this.colors, doors: [] }, palette), [image, g] = blank(STRETCH, 74);
-			g.drawImage(plain.image, plain.from, 0);
+			const made = paintRoom({ kind: p.lit ? 'stop' : 'platform', width: STRETCH, top: 66, bottom: 168, open: false, name: sign, color: this.color, colors: this.colors, doors: [] }, palette), [image, g] = blank(STRETCH, 74);
+			g.drawImage(made.image, made.from, 0);
 			view = { image, y: BESIDE, near: true };
 		}
 		this.#stations.set(p.station, view);
