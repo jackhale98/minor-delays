@@ -73,6 +73,14 @@ export class TestPage extends Part {
 		this.game.second();
 	}
 
+	/** The lines that aren't hers, and one of them up close on the map. */
+	get uncharted(): { id: string; name: string }[] { return [...this.game.world.lines.values()].filter(({ line }) => !this.game.hers.includes(line.id)).map(({ line: { id, name } }) => ({ id, name })); }
+	chart(id: string): void {
+		this.game.also = id;
+		this.game.unfold();
+		this.game.map.near(id);
+	}
+
 	/** The stations with a fight of their own, on the platform or in a place off it, the line home's on first. One that isn't in the game yet says so. */
 	readonly places = [...new Map([this.game.line, ...[...this.game.world.lines.values()].map((l) => l.line)].flatMap(({ stations }) => stations.map((s) => [s.id, s.name] as const)))].filter(([id]) => id in this.game.content.beyond || Object.values(this.game.content.rooms).some((r) => r.kind === 'station' && r.at === id)).map(([id, name]) => ({ id, name: `${name}${this.game.world.content.beyond[id]?.hidden ? ' (rough)' : ''}`, place: this.game.content.beyond[id]?.name, boss: !!bossOf(this.game.content, id) }));
 	/** Every tool there's a way to get. */

@@ -37,6 +37,8 @@ export interface BoardRow extends Departure {
 export interface LiveTrip {
 	trip: string;
 	direction: Direction;
+	/** Which way along the line it goes, if the platform it's coming to says. */
+	run?: number;
 	stops: {
 		station: number;
 		/** When it gets there. */

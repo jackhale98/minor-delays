@@ -122,7 +122,8 @@
 	<!-- It's always here, or a screen reader wouldn't notice what's put in it. -->
 	<div class="tags" aria-live="polite">{#if sign}<span class="enamel tag" style="{colors(sign.id)};left:{Math.round(sign.x * screen.dot)}px;top:{Math.round(sign.y * screen.dot)}px">{sign.name}</span>{/if}</div>
 	<div class="top"><button class="steel" bind:offsetWidth={button.width} bind:offsetHeight={button.height} onclick={back}>{map.up ? 'Whole map' : 'Close'}</button>
-		{#if testing}<Tests {game} />{/if}</div>
+		<!-- They'd be on top of the line they've just opened. -->
+		{#if testing && !(map.up && map.up === game.also)}<Tests {game} />{/if}</div>
 	{#if (map.up && (game.closed || game.ways.length)) || game.feed !== 'live'}
 		<div class={['board', !map.up && 'far']} bind:offsetHeight={board}>
 			{#if game.feed !== 'live'}<p class="wide source">On the timetable</p>{/if}

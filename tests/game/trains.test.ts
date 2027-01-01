@@ -2,9 +2,10 @@ import { describe, expect, test, vi } from 'vitest';
 import { fightContent, lines } from '../../src/content/index.ts';
 import { board } from '../../src/trains/board.ts';
 import { nextTime } from '../../src/play/words.ts';
+import shuttles from '../recorded/alerts-blue-shuttles.json' with { type: 'json' };
 import late from '../recorded/predictions-blue-late.json' with { type: 'json' };
 import vehicles from '../recorded/vehicles.json' with { type: 'json' };
-import { along, type Answer, at, EVENING, finish, front, goTo, heal, here, HOME, hurry, LINE, live, NIGHT, NOON, onto, open, peek, pretend, reads, ride, stand, stations, tend, until, wait, withCars, without } from './pretend.ts';
+import { along, type Answer, at, EVENING, finish, front, goTo, heal, heard, here, HOME, hurry, LINE, live, NIGHT, NOON, onto, open, peek, pretend, reads, ride, stand, stations, tend, until, wait, withCars, without } from './pretend.ts';
 
 describe('real trains', () => {
 	test.each([['she\'s told about the screens for a few seconds', false], ['she isn\'t told to put one out in front of an audience', true]])('%s', async (_, audience) => {
@@ -343,6 +344,52 @@ describe('real trains', () => {
 		game.resume();
 		await wait(1);
 		expect([game.screen, peek(game).fight!.over]).toEqual(['play', null]);
+	});
+});
+
+describe.each([...lines.values()].filter(({ line }) => line.runs).map((l) => [l.line.name, l.line] as const))('where the %s forks', (_, line) => {
+	const ids = line.stations.map((s) => s.id), runs = line.runs!, all = ids.filter((id) => runs.every((run) => run.includes(id))), start = new Set(runs.map((run) => run[0])).size > 1, fork = start ? all[0]! : all.at(-1)!, far = start ? all.at(-1)! : all[0]!, out: 0 | 1 = start ? 0 : 1, back: 0 | 1 = start ? 1 : 0, ends = runs.map((run) => (start ? run[0]! : run.at(-1)!)), name = (id: string) => line.stations.find((s) => s.id === id)!.name;
+	/** On the platform there, with trains to these places in so many minutes. */
+	const there = async (trains: [to: string, minutes: number][], alerts: object[] = []) => {
+		vi.stubGlobal('location', { ...location, search: '?test' });
+		const t0 = Date.parse(NOON), row = (trip: string, stop: string, direction_id: number, minutes: number) => { const time = new Date(t0 + minutes * 6e4).toISOString(); return { id: `${trip} ${stop}`, attributes: { direction_id, arrival_time: time, departure_time: time }, relationships: { route: { data: { id: line.id } }, trip: { data: { id: trip } }, stop: { data: { id: line.stations.find((s) => s.id === stop)!.platforms[0]! } } } }; };
+		pretend.feed = (url) => (url.includes('/alerts') ? { data: alerts } : url.includes('/predictions') ? { data: trains.flatMap(([to, minutes], i) => [row(`ADDED-${i}`, fork, to === far ? back : out, minutes), row(`ADDED-${i}`, to, to === far ? back : out, minutes + 30)]) } : { data: [] });
+		const game = await open(NOON);
+		game.test.visit(fork, [], false, 0, false, line.id);
+		await wait(70);
+		heard(game);
+		await wait(2);
+		return game;
+	};
+	test('every way on that has a train coming is on the sign, however many come the other way first', async () => {
+		const game = await there([[far, 4], [far, 5], [far, 6], [far, 7], [ends[0]!, 9], [ends[1]!, 11]]);
+		expect(game.trains.board.map((r) => r.to)).toEqual([far, ends[0]!, ends[1]!].map(name));
+		expect((await there([[ends[0]!, 4], [ends[0]!, 5], [far, 6], [ends[0]!, 7], [ends[1]!, 11]])).trains.board.map((r) => r.to)).toEqual([ends[0]!, far, ends[1]!].map(name));
+	});
+	test('buses on both branches are said to go to the end of each', async () => {
+		const posted = (from: string) => { const [one] = shuttles.data, entity = one!.attributes.informed_entity[0]!; return { ...one, attributes: { ...one!.attributes, active_period: [], informed_entity: [from, ...ends].map((stop) => ({ ...entity, route: line.id, stop })) } }; }, other = all.at(start ? 2 : -3)!;
+		for (const from of [fork, other]) {
+			const game = await there([[far, 4]], [posted(from)]);
+			expect(game.alerts.shuttle, from).toBe(`Shuttle buses replace trains and some riders between ${name(from)} and both ${name(ends[0]!)} and ${name(ends[1]!)}.`);
+		}
+	});
+	test('the test page has it up close on the map at home, and nobody else can open it', async () => {
+		vi.stubGlobal('location', { ...location, search: '?test' });
+		const game = await open(NOON);
+		await goTo(game, 'map');
+		game.use();
+		expect(game.screen).toBe('map');
+		if (!game.hers.includes(line.id)) { game.map.choose(ends[0]!); expect(game.map.up).toBeNull(); }
+		game.test.chart(line.id);
+		await wait(2);
+		expect([game.map.up, game.map.reading]).toEqual([line.id, false]);
+		expect(new Set(game.dots.map((d) => game.map.system.runs[d.run]!.line.id))).toEqual(new Set([line.id]));
+		const up = await reads('WallMap', game);
+		expect(up).toContain(name(ends[0]!));
+		expect(up).not.toContain('Any station or room');
+		game.stepBack();
+		expect(await reads('WallMap', game)).toContain('Any station or room');
+		expect(game.hers.includes(line.id)).toBe((await open(NOON)).hers.includes(line.id));
 	});
 });
 

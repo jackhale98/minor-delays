@@ -227,9 +227,13 @@ export class Game extends Made {
 	#everywhere(): Subway { return new Subway(this.#lines.runs.map((r) => ({ id: r.route, stations: r.stations })), this.#feed); }
 	/** The lines she can ride: home's own, and any she has a room for. */
 	get hers(): string[] { return [...new Set([this.world.home.line, ...this.#won.flatMap((id) => this.content.rooms[id]?.line ?? [])])]; }
+	/** For testing: a line that's open on the map as well. */
+	also: string | null = null;
+	/** The lines that are open on the map. */
+	get charted(): string[] { return [...new Set([...this.hers, ...(this.also ? [this.also] : [])])]; }
 	/** She's at the map. A line she's brought home since the last time is open on it now. */
 	unfold(): void {
-		const hers = this.hers, open = new Set(this.#lines.runs.flatMap((r) => (r.open ? [r.line.id] : [])));
+		const hers = this.charted, open = new Set(this.#lines.runs.flatMap((r) => (r.open ? [r.line.id] : [])));
 		if (open.size !== hers.length || hers.some((id) => !open.has(id))) { this.#lines = mapOf(this.world, hers); this.#subway = this.#everywhere(); }
 		this.map.open(this.#lines, this.line.id);
 	}
