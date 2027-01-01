@@ -1,6 +1,6 @@
 {
 	"pier": {
-		"width": 567,
+		"width": 567, "ends": { "wall-left": "end-left" },
 		"sky": "open",
 		"floor": ["floor"],
 		"bays": [["back"]],

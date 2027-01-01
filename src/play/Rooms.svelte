@@ -4,7 +4,7 @@
 	import { say } from './trial.ts';
 	// For looking at rooms: which one, and how. The page's address follows along, so it can be sent to somebody.
 	let { game }: { game: Game } = $props();
-	const look = $derived(game.looking!), stations = $derived(game.stationsOf(look.room));
+	const look = $derived(game.test.looking!), stations = $derived(game.test.stationsOf(look.room));
 	// Which powers "The usual" came to, since it doesn't say.
 	const usual = $derived(look.power === USUAL ? game.bag.powers.map((p) => p.name).join(', ') : '');
 </script>
@@ -15,13 +15,13 @@
 
 <div class="over" inert={!game.settled}>
 	<section>
-		<label><span>Station</span><select value={game.spot} onchange={(e) => game.goLook(e.currentTarget.value)}>{#each game.spots as { name, all } (name)}<optgroup label={name}>{#each all as { id, name } (id)}<option value={id}>{name}</option>{/each}</optgroup>{/each}</select></label>
-		{@render pick('Room', look.room, game.roomsOf(game.spot), (room) => game.lookAt({ room }))}
-		{#if stations.length && (game.spot === WAY || game.spot === SPARE)}{@render pick('After', look.at, stations, (at) => game.lookAt({ at }))}{/if}
-		{@render pick('Sky', look.hour, [{ id: '', name: 'As it is now' }, ...HOURS.map((id) => ({ id, name: say(id) }))], (hour) => game.lookAt({ hour: hour as typeof look.hour }))}
-		{@render pick('Weapon', look.weapon || game.save.weapon, Object.entries(game.content.weapons).map(([id, { name }]) => ({ id, name })), (weapon) => game.lookAt({ weapon }))}
-		{@render pick('Growth', look.growth, [{ id: '', name: 'As in the game' }, { id: NONE, name: 'None' }, ...game.kinds], (growth) => game.lookAt({ growth }))}
-		{@render pick('Power', look.power ?? '', [{ id: USUAL, name: 'The usual' }, { id: '', name: 'None' }, ...powersIn(game.content)], (power) => game.lookAt({ power }))}
+		<label><span>Station</span><select value={game.test.spot} onchange={(e) => game.test.goLook(e.currentTarget.value)}>{#each game.test.spots as { name, all } (name)}<optgroup label={name}>{#each all as { id, name } (id)}<option value={id}>{name}</option>{/each}</optgroup>{/each}</select></label>
+		{@render pick('Room', look.room, game.test.roomsOf(game.test.spot), (room) => game.test.lookAt({ room }))}
+		{#if stations.length && (game.test.spot === WAY || game.test.spot === SPARE)}{@render pick('After', look.at, stations, (at) => game.test.lookAt({ at }))}{/if}
+		{@render pick('Sky', look.hour, [{ id: '', name: 'As it is now' }, ...HOURS.map((id) => ({ id, name: say(id) }))], (hour) => game.test.lookAt({ hour: hour as typeof look.hour }))}
+		{@render pick('Weapon', look.weapon || game.save.weapon, Object.entries(game.content.weapons).map(([id, { name }]) => ({ id, name })), (weapon) => game.test.lookAt({ weapon }))}
+		{@render pick('Growth', look.growth, [{ id: '', name: 'As in the game' }, { id: NONE, name: 'None' }, ...game.test.kinds], (growth) => game.test.lookAt({ growth }))}
+		{@render pick('Power', look.power ?? '', [{ id: USUAL, name: 'The usual' }, { id: '', name: 'None' }, ...powersIn(game.content)], (power) => game.test.lookAt({ power }))}
 		<div class="row">{#if usual}<p>{usual}</p>{:else if look.power && look.power !== USUAL}<p>{game.power(look.power, 1).text}</p>{/if}<button class="go" onclick={() => game.resume()}>Look</button></div>
 	</section>
 </div>

@@ -7,7 +7,7 @@
   "bottom": 170,
   "dark": 0.3,
   "start": {
-    "x": 66,
+    "x": 114,
     "y": 140
   },
   "lair": {
@@ -48,8 +48,8 @@
       "planks": 3,
       "wears": 3,
       "out": [
-        44,
-        150
+        52,
+        154
       ],
       "pries": "Pry it open",
       "button": "Pull it off",
@@ -62,7 +62,7 @@
         "pries": "boards-fall"
       },
       "tells": [
-        "Stand in the light to shoot the glass above it.",
+        "Stand in the light to break the glass above it.",
         "Hold the board up. It stops what comes down."
       ]
     }
@@ -70,9 +70,9 @@
   "uses": [
     {
       "does": "up",
-      "x": 44,
-      "y": 150,
-      "reach": 24
+      "x": 85,
+      "y": 154,
+      "reach": 5
     },
     {
       "does": "read",
@@ -89,16 +89,16 @@
     {
       "does": "take",
       "x": 28,
-      "y": 105,
-      "reach": 26
+      "y": 112,
+      "reach": 18
     }
   ],
   "things": [
     {
       "thing": "stairs-down",
-      "x": 44,
-      "y": 168
-    },
+      "x": 42,
+      "y": 162, "box": [0, 124, 80, 170]},
+    { "role": "keep", "x": 28, "y": 104 },
     {
       "role": "page",
       "x": 446,

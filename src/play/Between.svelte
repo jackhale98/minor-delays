@@ -3,7 +3,9 @@
 	import Dots from './Dots.svelte';
 	import Drawing from './Drawing.svelte';
 	import Tabs from './Tabs.svelte';
-	import type { Game, Ware } from './game.svelte.ts';
+	import { LATE } from './downloads.svelte.ts';
+	import type { Game } from './game.svelte.ts';
+	import type { Ware } from './house.svelte.ts';
 	import { count, list, money } from './words.ts';
 	let { game }: { game: Game } = $props();
 	const KETTLE = $derived(game.art.map.home!.frames.far!.rows.slice(0, 12));
@@ -11,25 +13,25 @@
 	/** The powers on offer, with the voice each one comes from. */
 	const offers = $derived(game.offers.map((id) => game.power(id, game.level(id) + 1)));
 	/** Whether staying on could mean stopping at the very next station. A car that only goes farther says so on its own button. */
-	const stopsNext = $derived(!game.cars.length || game.cars.some((car) => !car.to));
+	const stopsNext = $derived(!game.trains.cars.length || game.trains.cars.some((car) => !car.to));
 	/** What a weapon costs, until it's hers. The card stays the same one, so buying it doesn't lose anybody's place. */
-	const unpaid = (id: string) => (game.hers(id) ? undefined : game.wares.find((w) => w.id === id));
+	const unpaid = (id: string) => (game.house.hers(id) ? undefined : game.house.wares.find((w) => w.id === id));
 	const dark = $derived(game.line.stations.length - game.lit.length);
 	const bag = $derived(game.screen === 'paused' ? game.bag : { powers: [], found: [], gear: [] });
 	/** The drawings for the bench. A weapon's is the one with its own id, level as she aims it, with the line round it that it has in her hands. */
 	const armDrawing = (id: string) => { const rows = game.art.weapons[id]?.frames.level?.rows; return rows && { rows, outline: 'k' }; };
 	const toolDrawing = (id: string | null) => { const rows = game.art.things[game.content.tools[id ?? '']?.thing ?? '']?.frames.whole?.rows; return rows && { rows }; };
 	/** The weapon under the row of them: the one she's pressed, or else the one she's carrying. */
-	const shown = $derived(game.weapons.find(([id]) => id === (game.eyed || game.save.weapon)) ?? game.weapons[0]!);
-	const upgrades = $derived(game.wares.filter((w) => w.weapon === shown[0]));
+	const shown = $derived(game.house.weapons.find(([id]) => id === (game.house.eyed || game.save.weapon)) ?? game.house.weapons[0]!);
+	const upgrades = $derived(game.house.wares.filter((w) => w.weapon === shown[0]));
 	const uid = $props.id();
 	/** Brings the tile that's up into sight, when the row is too long for the screen. */
 	function inSight(row: HTMLElement) { const tile = row.querySelector<HTMLElement>('[aria-current]'); if (tile) row.scrollLeft = tile.offsetLeft - (row.clientWidth - tile.offsetWidth) / 2; }
 	/** Buys the one that's up. Its button goes, so whoever pressed it is left on its tile. */
 	async function take(id: string, button: HTMLElement) {
 		const tile = button.closest('.arms')!.querySelector<HTMLElement>('[aria-current]');
-		game.buy(id);
-		if (!game.hers(id)) return;
+		game.house.buy(id);
+		if (!game.house.hers(id)) return;
 		await tick();
 		tile?.focus();
 	}
@@ -37,8 +39,8 @@
 	let bench = $state('weapons');
 	/** Each wears what she's carrying, so both can be seen from either. One with nothing in it isn't there. */
 	const benches = $derived([
-		{ id: 'weapons', label: 'Weapons', drawing: armDrawing(game.save.weapon), some: game.weapons.length },
-		{ id: 'tools', label: 'Tools', drawing: toolDrawing(game.save.tool), some: game.tools.length }
+		{ id: 'weapons', label: 'Weapons', drawing: armDrawing(game.save.weapon), some: game.house.weapons.length },
+		{ id: 'tools', label: 'Tools', drawing: toolDrawing(game.save.tool), some: game.house.tools.length }
 	].filter((t) => t.some));
 </script>
 
@@ -48,7 +50,7 @@
 <!-- They stay in reach when there's nothing to press, so buying one doesn't leave a keyboard or a controller nowhere. -->
 {#snippet wares(some: Ware[], locked = false)}
 	{#each some as w (w.id)}
-		<button class={['ware', locked && 'locked']} aria-label={w.says} aria-disabled={locked || w.hers || !w.enough} onclick={() => game.buy(w.id)}><h3>{w.name}</h3>{w.text}{@render price(w)}</button>
+		<button class={['ware', locked && 'locked']} aria-label={w.says} aria-disabled={locked || w.hers || !w.enough} onclick={() => game.house.buy(w.id)}><h3>{w.name}</h3>{w.text}{@render price(w)}</button>
 	{/each}
 {/snippet}
 
@@ -60,9 +62,9 @@
 {#snippet arms()}
 	<div class="arms">
 		<div class="tiles" role="group" aria-label="Weapons" {@attach inSight}>
-			{#each game.weapons as [id, w] (id)}
+			{#each game.house.weapons as [id, w] (id)}
 				{const drawing = $derived(armDrawing(id))}
-				<button class="tile" aria-current={id === shown[0] ? 'true' : undefined} aria-pressed={game.hers(id) ? game.save.weapon === id : undefined} aria-label={unpaid(id)?.says} aria-controls="{uid}-arm" onclick={() => game.eye(id)}><span class="art" aria-hidden="true">{#if drawing}<Drawing {...drawing} small />{/if}</span><span class="name">{w.name}</span></button>
+				<button class="tile" aria-current={id === shown[0] ? 'true' : undefined} aria-pressed={game.house.hers(id) ? game.save.weapon === id : undefined} aria-label={unpaid(id)?.says} aria-controls="{uid}-arm" onclick={() => game.house.eye(id)}><span class="art" aria-hidden="true">{#if drawing}<Drawing {...drawing} small />{/if}</span><span class="name">{w.name}</span></button>
 			{/each}
 		</div>
 		<div class="chosen" id="{uid}-arm" role="region" aria-labelledby="{uid}-name">
@@ -73,7 +75,7 @@
 					<button class="go buy" aria-label={`Buy. ${sale.says}`} aria-disabled={!sale.enough} onclick={(e) => take(shown[0], e.currentTarget)}>Buy {@render price(sale)}</button>
 				{/if}
 			</div>
-			{#if upgrades.length}<div class="cards">{@render wares(upgrades, !game.hers(shown[0]))}</div>{/if}
+			{#if upgrades.length}<div class="cards">{@render wares(upgrades, !game.house.hers(shown[0]))}</div>{/if}
 		</div>
 	</div>
 {/snippet}
@@ -81,15 +83,15 @@
 <div class="over" inert={!game.settled}>
 	{#if game.screen === 'weapons'}
 		<section class="tabbed">
-			<header><h2>Workbench</h2><b>{game.cash}</b><button class="go alt" onclick={() => game.resume()}>Back</button></header>
+			<header><h2>Workbench</h2><b>{game.house.cash}</b><button class="go alt" onclick={() => game.resume()}>Back</button></header>
 			<Tabs tabs={benches} on={bench} pick={(id) => (bench = id)} label="Workbench">
 				{#snippet panel(part)}
 					{#if part === 'weapons'}
 						{@render arms()}
 					{:else if part === 'tools'}
 						<div class="cards two">
-							{#each game.tools as [id, t] (id)}
-								<button class="ware carry" aria-pressed={game.save.tool === id} onclick={() => game.bring(id)}>{@render art(toolDrawing(id))}<h3>{t.name}</h3><span>{t.text}</span></button>
+							{#each game.house.tools as [id, t] (id)}
+								<button class="ware carry" aria-pressed={game.save.tool === id} onclick={() => game.house.bring(id)}>{@render art(toolDrawing(id))}<h3>{t.name}</h3><span>{t.text}</span></button>
 							{/each}
 						</div>
 					{/if}
@@ -98,8 +100,8 @@
 		</section>
 	{:else if game.screen === 'machine'}
 		<section>
-			<header><h2>Fare machine</h2><p class="stubs">{#each game.tickets as [zone, n] (zone)}<span aria-label={`${count(n, 'ticket')}, zone ${zone}`}><i class="stub">{zone}</i>{#if n > 1} ×{n}{/if}</span>{:else}No tickets{/each}</p><button class="go alt" onclick={() => game.resume()}>Back</button></header>
-			<div class="cards four">{@render wares(game.wares.filter((w) => w.price.tickets))}</div>
+			<header><h2>Fare machine</h2><p class="stubs">{#each game.house.tickets as [zone, n] (zone)}<span aria-label={`${count(n, 'ticket')}, zone ${zone}`}><i class="stub">{zone}</i>{#if n > 1} ×{n}{/if}</span>{:else}No tickets{/each}</p><button class="go alt" onclick={() => game.resume()}>Back</button></header>
+			<div class="cards four">{@render wares(game.house.wares.filter((w) => w.price.tickets))}</div>
 		</section>
 	{:else if game.screen === 'paused'}
 		<section>
@@ -109,12 +111,12 @@
 				{#if game.begun}<button class="go alt" onclick={() => (game.away ? game.giveUp() : game.quit())}>{game.away ? 'Give up, go home' : 'Try again'}</button>{/if}
 				{#if game.save.lit.length}<button class="go alt" onclick={() => game.askAnew()}>New game</button>{/if}
 			</header>
-			{#if game.onPlatform}<p>The next train will wait two minutes.</p>{/if}
+			{#if game.trains.onPlatform}<p>The next train will wait two minutes.</p>{/if}
 			<div class="bag">
 				<div>
 					<div class="money">
 						{#if game.away}<div><h3>Found this trip</h3><ul>{#each bag.found as thing (thing)}<li>{thing}</li>{:else}<li>Nothing yet</li>{/each}</ul></div>{/if}
-						<div><h3>{game.away ? 'Safe at home' : 'Yours to spend'}</h3><ul><li>{game.cash}</li>{#if game.tickets.length}<li class="stubs">{#each game.tickets as [zone, n] (zone)}<span aria-label={`${count(n, 'ticket')}, zone ${zone}`}><i class="stub">{zone}</i>{#if n > 1} ×{n}{/if}</span>{/each}</li>{/if}</ul></div>
+						<div><h3>{game.away ? 'Safe at home' : 'Yours to spend'}</h3><ul><li>{game.house.cash}</li>{#if game.house.tickets.length}<li class="stubs">{#each game.house.tickets as [zone, n] (zone)}<span aria-label={`${count(n, 'ticket')}, zone ${zone}`}><i class="stub">{zone}</i>{#if n > 1} ×{n}{/if}</span>{/each}</li>{/if}</ul></div>
 					</div>
 					{#if bag.powers.length || game.away}<h3>Powers</h3><ul>{#each bag.powers as { id, name, text, voice } (id)}<li style:--v={voice.color}><b>{name}</b> {text}</li>{:else}<li>None yet</li>{/each}</ul>{/if}
 				</div>
@@ -149,7 +151,7 @@
 			{#if game.pockets.length}<p>{game.hereHome ? `Get off and you keep it all: ${list(game.pockets)}.` : `On you: ${list(game.pockets)}.`}</p>{/if}
 			<div class="row">
 				<button class={['go', game.hereLit && !game.hereHome && 'alt']} onclick={() => game.getOff()}>{game.aboard ? 'Get off' : 'Climb up'}{game.hereLit ? '' : ' and fight'}{game.hereHome ? ', home' : ''}</button>
-				{#each game.cars as car (car.at)}<button class={['go', 'car', (!game.hereLit || game.hereHome) && 'alt']} onclick={() => game.onward(car.at)}>{#if car.picture}<img src={car.picture.src} alt="" style:width="{car.picture.width}px">{/if}<span>{car.name}<small>{car.load}</small></span>{#if car.finds || car.to}<span><small>{car.finds ?? ''}</small>{#if car.to}<small>To {car.to}</small>{/if}</span>{/if}</button>
+				{#each game.trains.cars as car (car.at)}<button class={['go', 'car', (!game.hereLit || game.hereHome) && 'alt']} onclick={() => game.onward(car.at)}>{#if car.picture}<img src={car.picture.src} alt="" style:width="{car.picture.width}px">{/if}<span>{car.name}<small>{car.load}</small></span>{#if car.finds || car.to}<span><small>{car.finds ?? ''}</small>{#if car.to}<small>To {car.to}</small>{/if}</span>{/if}</button>
 				{:else}{#if game.next}<button class={['go', (!game.hereLit || game.hereHome) && 'alt']} onclick={() => game.onward()}>Walk on to {game.next}</button>{/if}{/each}
 			</div>
 		</section>
@@ -163,10 +165,10 @@
 	{:else if game.screen === 'books'}
 		<section class="tabbed">
 			<header><h2>Books</h2><button class="go alt" onclick={() => game.resume()}>Back</button></header>
-			<Tabs tabs={game.shelf.map(({ id, name, colors }) => ({ id, label: name, colors }))} on={game.shelfOn} pick={(id) => (game.shelfOn = id)} label="Lines">
+			<Tabs tabs={game.house.shelf.map(({ id, name, colors }) => ({ id, label: name, colors }))} on={game.house.shelfOn} pick={(id) => (game.house.shelfOn = id)} label="Lines">
 				{#snippet panel(line)}
 					<div class="books">
-						{#each game.shelf.find((l) => l.id === line)!.books as { id, name } (id)}<button class="go alt" onclick={() => game.open(id)}>{name}</button>{/each}
+						{#each game.house.shelf.find((l) => l.id === line)!.books as { id, name } (id)}<button class="go alt" onclick={() => game.house.open(id)}>{name}</button>{/each}
 					</div>
 				{/snippet}
 			</Tabs>
@@ -174,9 +176,9 @@
 	{:else if game.screen === 'skip'}
 		<section>
 			<h2>Skip the wait</h2>
-			<p>{game.skips} left.</p>
+			<p>{game.trains.skips} left.</p>
 			<div class="row">
-				{#each game.skippable as t (t.trip)}<button class="go" onclick={() => game.skipTo(t.trip)}>{t.to}, {t.when}{#if t.homeward} <Dots rows={KETTLE} label="Toward home" />{/if}</button>{/each}
+				{#each game.trains.skippable as t (t.trip)}<button class="go" onclick={() => game.trains.skipTo(t.trip)}>{t.to}, {t.when}{#if t.homeward} <Dots rows={KETTLE} label="Toward home" />{/if}</button>{/each}
 				<button class="go alt" onclick={() => game.resume()}>Back</button>
 			</div>
 		</section>
@@ -195,7 +197,7 @@
 	{:else if game.screen === 'bus'}
 		<section>
 			<h2>Shuttle bus</h2>
-			<div class="row"><button class="go alt" onclick={() => game.resume()}>Stay</button>{#each game.buses as { way, to, homeward } (way)}<button class="go" onclick={() => game.catch(way)}>{to}{#if homeward} <Dots rows={KETTLE} label="Toward home" />{/if}</button>{/each}</div>
+			<div class="row"><button class="go alt" onclick={() => game.resume()}>Stay</button>{#each game.alerts.buses as { way, to, homeward } (way)}<button class="go" onclick={() => game.catch(way)}>{to}{#if homeward} <Dots rows={KETTLE} label="Toward home" />{/if}</button>{/each}</div>
 		</section>
 	{:else if game.screen === 'camp'}
 		<section>
@@ -206,7 +208,12 @@
 	{:else if game.screen === 'version'}
 		<section>
 			<h2>New version</h2>
-			<div class="row"><button class="go" disabled={game.reloading} onclick={() => game.reload()}>Reload</button><button class="go alt" onclick={() => game.later()}>Later</button></div>
+			<div class="row"><button class="go" disabled={game.downloads.reloading} onclick={() => game.downloads.reload()}>Reload</button><button class="go alt" onclick={() => game.downloads.later()}>Later</button></div>
+		</section>
+	{:else if game.screen === 'late' && game.downloads.late}
+		<section>
+			<h2>{LATE}</h2>
+			{#if game.downloads.back || game.downloads.late === 'failed'}<div class="row">{#if game.downloads.late === 'failed'}<button class="go" disabled={game.downloads.asking || game.downloads.reloading} onclick={() => game.downloads.tryAgain()}>Try again</button>{/if}{#if game.downloads.back}<button class="go alt" onclick={game.downloads.back}>Back</button>{/if}</div>{/if}
 		</section>
 	{:else if game.screen === 'end'}
 		<section>

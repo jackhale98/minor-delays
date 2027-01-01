@@ -8,7 +8,7 @@
 	"dark": 0.42,
 	"back": 300,
 	"without": ["eel", "lamp-eater"],
-	"start": {"x": 90, "y": 190},
+	"start": {"x": 114, "y": 176},
 	"nests": {"enemy": "junk-nest", "from": [0, 0, 0], "every": 3, "perMinute": 2.5, "at": [{"x": 121, "y": 110}, {"x": 218, "y": 113}, {"x": 288, "y": 171}]},
 	"does": [
 		{
@@ -17,13 +17,13 @@
 		}
 	],
 	"uses": [
-		{"does": "up", "x": 50, "y": 190, "reach": 28},
+		{"does": "up", "x": 90, "y": 190, "reach": 20},
 		{"does": "read", "x": 236, "y": 162, "reach": 26},
 		{"does": "take", "x": 404, "y": 108, "reach": 18},
 		{"does": "tool", "x": 330, "y": 190, "reach": 24}
 	],
 	"things": [
-		{"thing": "stairs-down", "x": 50, "y": 206},
+		{"thing": "stairs-down", "x": 42, "y": 198, "box": [0, 160, 80, 212]},
 		{"role": "page", "x": 236, "y": 150},
 		{"role": "keep", "x": 404, "y": 112},
 		{"thing": "heap-shiny", "x": 128, "y": 154, "box": [105, 138, 151, 154]},

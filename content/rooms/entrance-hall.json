@@ -6,7 +6,7 @@
 	"top": 96,
 	"bottom": 170,
 	"dark": 0.5,
-	"start": { "x": 82, "y": 140 },
+	"start": { "x": 114, "y": 162 },
 	"nests": {
 		"enemy": "nest",
 		"from": [0, 0, 0],
@@ -21,7 +21,7 @@
 	"does": [
 		{
 			"do": "shines",
-			"at": [[130, 136], [268, 130], [404, 140]],
+			"at": [[142, 136], [268, 130], [404, 140]],
 			"long": 96,
 			"deep": 42,
 			"slant": 1.2,
@@ -39,13 +39,13 @@
 		}
 	],
 	"uses": [
-		{ "does": "up", "x": 42, "y": 124, "reach": 32 },
+		{ "does": "up", "x": 90, "y": 154, "reach": 20 },
 		{ "does": "read", "x": 300, "y": 108, "reach": 26 },
 		{ "does": "take", "x": 83, "y": 108, "reach": 18 },
 		{ "does": "tool", "x": 180, "y": 150, "reach": 24 }
 	],
 	"things": [
-		{ "thing": "stairs-down", "x": 42, "y": 124 },
+		{ "thing": "stairs-down", "x": 42, "y": 162, "box": [0, 124, 80, 170]},
 		{ "thing": "turnstile", "x": 420, "y": 106 },
 		{ "thing": "turnstile", "x": 450, "y": 106 },
 		{ "thing": "turnstile-last", "x": 480, "y": 106 },

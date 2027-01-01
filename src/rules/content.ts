@@ -356,6 +356,8 @@ export interface Thing {
 	size: number;
 	/** Nobody can walk through it. */
 	solid?: boolean;
+	/** Stairs she takes. On a platform, walking into the way in is taking them. In a room, the button for them is offered all the way across the open end. */
+	stairs?: boolean;
 	/** Something to read that only turns up with the lights. Anything else there is to read has been there all along. */
 	waits?: boolean;
 	/** A dash goes over it, and so does anything that's thrown. It has to have a `box`. */
@@ -422,7 +424,7 @@ export type Spot = { x: number; y: number; size?: number; /** A wall: the floor 
 /** `home` is the platform you set off from with its lights on, and `stop` is any other platform with its lights on. Nothing grows in either, or in a `passage`, which goes from one of home's platforms to another. `beyond` is one of the rooms of a place off a station, such as under it. A `bus` is what runs in place of the trains, up on the street. */
 export type RoomKind = 'car' | 'platform' | 'tunnel' | 'station' | 'home' | 'passage' | 'stop' | 'beyond' | 'bus';
 /** Something to do, and where to stand to do it. `down` and `up` are the way to a place off this station and back, `lamps` is the board of a lamp for each station, `bus` is the way up to the street while there's a bus there, `open` is any door that isn't yet, `lock` is something the key would lock, `press` is anything the room does that she can have a hand in, `board` and `alight` are on and off a train that's going round, `unbar` is the door with what she hasn't seen to behind it, and `swap` is a cabinet with a weapon in it. `reach` is how near is near enough. */
-export interface Use { does: 'map' | 'weapons' | 'machine' | 'lights' | 'camp' | 'read' | 'books' | 'lamps' | 'take' | 'tool' | 'down' | 'up' | 'open' | 'build' | 'fix' | 'bus' | 'lock' | 'unbar' | 'press' | 'board' | 'alight' | 'swap'; x: number; y: number; reach: number; /** For `bus`, what shows the way, from things/, and where it stands. It's only there while the bus is. With no box, it's past the end of the room. */ way?: { thing: string; x: number; y: number; box?: Box }; /** For `build`, which piece. */ build?: string; /** For `open` at home, which passage. */ passage?: string; /** For `bus`, if some stairs at home go up to it as well as to a room of their own: that room. There's no button for it, because walking onto them asks her which. */ shares?: string; /** For `board` and `alight`, the steps to the train: each spot she walks through from the foot of them. */ steps?: [number, number][] }
+export interface Use { does: 'map' | 'weapons' | 'machine' | 'lights' | 'camp' | 'read' | 'books' | 'lamps' | 'take' | 'tool' | 'down' | 'up' | 'open' | 'build' | 'fix' | 'bus' | 'lock' | 'unbar' | 'press' | 'board' | 'alight' | 'swap'; x: number; y: number; reach: number; /** For `bus`, what shows the way, from things/, and where it stands. It's only there while the bus is. With no box, it's past the end of the room. */ way?: { thing: string; x: number; y: number; box?: Box; /** What hangs beside it, which comes and goes with it. */ sign?: { thing: string; x: number; y: number; box: Box } }; /** For `build`, which piece. */ build?: string; /** For `open` at home, which passage. */ passage?: string; /** For `bus`, if some stairs at home go up to it as well as to a room of their own: that room. There's no button for it, because walking onto them asks her which. */ shares?: string; /** For `board` and `alight`, the steps to the train: each spot she walks through from the foot of them. */ steps?: [number, number][] }
 export interface Room {
 	kind: RoomKind;
 	name?: string;
@@ -605,6 +607,8 @@ export interface Beyond {
 	door: string;
 	/** The floor that takes up, if it's a building and not only a doorway. She goes in from in front of it. */
 	box?: Box;
+	/** The sign on its pole beside the way in, which stands on its own so that she passes in front of it. */
+	sign?: { thing: string; x: number; y: number; box: Box };
 	/** The nests in its first room keep the whole station dark. She clears whatever's on the platform and goes in, and until they're gone that's the only room that's open. Without this, the fight for the station is on its platform. */
 	lights?: boolean;
 	/** Who's on the platform until then, and where, if it isn't the usual. */

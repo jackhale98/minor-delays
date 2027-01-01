@@ -13,7 +13,7 @@
 	// green, and so are its way, its flag and its line at the top. The next trains to where she's standing are on the sign that stands
 	// there, and each has the same number on the line. Every other train is only a shape.
 	let { game }: { game: Game } = $props();
-	const { board, stations, here, lit, dot, wears, art } = untrack(() => ({ board: game.switches!, stations: game.line.stations, here: game.line.stations.findIndex((s) => s.id === game.run!.at.station), lit: new Set(game.save.lit), dot: Math.max(1, game.dot), wears: game.world.lines.get(game.line.id)!.places[0]?.wears ?? {}, art: game.art }));
+	const { board, stations, here, lit, dot, wears, art } = untrack(() => ({ board: game.switchboard.switches!, stations: game.line.stations, here: game.line.stations.findIndex((s) => s.id === game.run!.at.station), lit: new Set(game.save.lit), dot: Math.max(1, game.dot), wears: game.world.lines.get(game.line.id)!.places[0]?.wears ?? {}, art: game.art }));
 	const count = board.line.length, C = art.palette, KETTLE = art.map.home!.frames.far!.rows.slice(0, 12), CARD = art.things['fare-card']!.frames.whole!.rows.slice(1).map((r) => r.slice(0, 12)), house = stations.findIndex((s) => s.id === game.home), wardrobe = new Wardrobe(art), sprites = new Sprites(art), JOB = '#5fe08c', WAY = '#2c8a55', EMPTY = { k: '#2b5560', u: '#0b2b34', w: '#0b2b34', o: '#0b2b34' };
 	/** What's asked of her now: which trains, where each is going and how long that takes. */
 	interface Goal { trains: { n: number; /** What's painted on its front, or nothing if nobody's said. */ name: string; to: number }[]; left: number; last: boolean; worth: number }
@@ -21,18 +21,18 @@
 
 	/** Everything's measured in the game's own pixels, which are `dot` of the page's. */
 	const wide = $derived(box.w / count), middle = $derived(box.y + 34), low = $derived(Math.round(box.y + box.h - 14));
-	const LANE = 13, asks = $derived(game.asking.length), asked = $derived(asks || game.choices.length || roads.length), one = $derived(goal?.trains.length === 1 ? goal.trains[0]! : null);
+	const LANE = 13, asks = $derived(game.switchboard.asking.length), asked = $derived(asks || game.switchboard.choices.length || roads.length), one = $derived(goal?.trains.length === 1 ? goal.trains[0]! : null);
 
 	function press(on: number) { if (game.settled && !asked) board.cut(on); }
-	const turn = () => { const i = game.awaited.findIndex((a) => a.mine), other = game.awaited[(i + 1) % game.awaited.length]; if (other) game.awaits(other.service); };
+	const turn = () => { const i = game.switchboard.awaited.findIndex((a) => a.mine), other = game.switchboard.awaited[(i + 1) % game.switchboard.awaited.length]; if (other) game.switchboard.awaits(other.service); };
 	/** Which way she's going, if that's what it asks, and otherwise one of the two. What's been tapped before they were on screen for long enough to see isn't a choice. */
 	let shown = 0;
 	$effect(() => { if (asks || asked) { shown = performance.now(); which = 0; } });
-	const take = (n: number) => { if (performance.now() - shown < 450) return; if (asks) game.goes(game.asking[n]!.way); else game.take(n); };
+	const take = (n: number) => { if (performance.now() - shown < 450) return; if (asks) game.switchboard.goes(game.switchboard.asking[n]!.way); else game.switchboard.take(n); };
 	export function menu(choice: Choice) {
 		if (choice === 'use') return;
 		keys = true;
-		if (choice === 'back') game.putDown();
+		if (choice === 'back') game.switchboard.putDown();
 		else if (asked) { if (choice === 'choose') take(which); else which = (which + (choice === 'right' || choice === 'down' ? 1 : -1) + asked) % asked; }
 		else if (choice === 'choose') press(at);
 		else if (choice === 'left' || choice === 'right') at = Math.min(count - 1, Math.max(0, at + (choice === 'right' ? 1 : -1)));
@@ -50,9 +50,9 @@
 	/** What she's being told, until she's done it. */
 	let tip = $state<'turn' | 'rider' | null>(null), tipped = 0;
 	/** What the train she's on earns if it's clean, if it's one that comes here. */
-	const earns = $derived((one && game.awaited.find((a) => a.n === one!.n)?.worth?.says) ?? '');
+	const earns = $derived((one && game.switchboard.awaited.find((a) => a.n === one!.n)?.worth?.says) ?? '');
 	/** How the round that's just ended went, while it's being said. */
-	const how = $derived(game.result ? (game.result.clean ? 'kept' : 'missed') : over);
+	const how = $derived(game.switchboard.result ? (game.switchboard.result.clean ? 'kept' : 'missed') : over);
 	/** Which way back from a switch that's shut. */
 	const BACK = ['0111100', '0000010', '0000010', '0100010', '1111100', '0100000'];
 	/** The jump something makes when its switch is thrown, to the right. */
@@ -75,7 +75,7 @@
 	const LEFT = 10;
 
 	function paint(g: CanvasRenderingContext2D, t: number, dt: number) {
-		const { state, lamps } = board, off = !lamps.some((l) => !l.parked), calm = game.map.calm, beat = calm ? 0 : Math.floor(t * 5) % 2, { job } = state, number = new Map(game.awaited.map((a) => [a.service, a.n]));
+		const { state, lamps } = board, off = !lamps.some((l) => !l.parked), calm = game.map.calm, beat = calm ? 0 : Math.floor(t * 5) % 2, { job } = state, number = new Map(game.switchboard.awaited.map((a) => [a.service, a.n]));
 		const block = (color: string, x: number, y: number, w: number, h: number) => { g.fillStyle = color; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
 		const digits = (n: number, color: string, x: number, y: number, big = 1) => [...String(n)].forEach((d, j) => [...DIGITS[Number(d)]!].forEach((on, i) => { if (on === '1') block(color, x + (j * 4 + (i % 3)) * big, y + Math.floor(i / 3) * big, big, big); }));
 		const held = spot(slots), post = spot(sign), slot = (n: number): [number, number] => [held.left + n * LEFT, held.top];
@@ -136,7 +136,7 @@
 		const yard = lamps.filter((l) => l.parked).sort((a, b) => (number.get(a.id) ?? 9) - (number.get(b.id) ?? 9)), queue = (l: Lamp) => yard.filter((o) => o.direction === l.direction).indexOf(l) * 11 + (starts(l) === house ? 19 : 6);
 		for (const l of yard) for (const r of [-3, 3]) block('#3b5a62', place(starts(l), 0) + (l.direction ? 0 : -queue(l) - 6), middle + 28 + r, queue(l) + 6, 1);
 		const plows = state.picks.some((id) => board.board.picks[id]!.does.do === 'plow');
-		const grows = (x: number, y: number, big = 1) => { block(C.k!, x - 1, y - 1, 5 * big + 2, 5 * big + 2); block(C.P!, x, y, 5 * big, 5 * big); for (const eye of [1, 3]) block(C.k!, x + eye * big, y + big, big, big); }, hers = game.awaited.find((a) => a.mine)?.service, seats = new Map<string, [number, number]>();
+		const grows = (x: number, y: number, big = 1) => { block(C.k!, x - 1, y - 1, 5 * big + 2, 5 * big + 2); block(C.P!, x, y, 5 * big, 5 * big); for (const eye of [1, 3]) block(C.k!, x + eye * big, y + big, big, big); }, hers = game.switchboard.awaited.find((a) => a.mine)?.service, seats = new Map<string, [number, number]>();
 		for (const l of lamps.toSorted((a, b) => +ways.some((j) => j.train === a.id) - +ways.some((j) => j.train === b.id) || +!!number.get(a.id) - +!!number.get(b.id))) {
 			const x = Math.round(l.parked ? place(starts(l), 0) + (l.direction ? 1 : -1) * queue(l) : train(l)), y = l.parked ? middle + 28 : lane(l), its = ways.some((j) => j.train === l.id), n = number.get(l.id), a = state.trains[l.id], out = off || state.dark[l.on]! > 0, way = l.direction ? 1 : -1, long = its ? body : l.parked ? 4 : n ? body - 2 : 5, hit = (flash.get(l.id) ?? 0) > 0;
 			if (its) block(hit ? C.P! : JOB, x - long - 2, y - 7, long * 2 + 4, 14);
@@ -153,7 +153,7 @@
 		}
 		for (const d of drops) {
 			// With her train off this board, it comes off the sign, under what hers is worth.
-			if (d.held > 0) { const seat = seats.get(d.train); [d.x, d.y] = seat ?? [post.right - 12, post.bottom + 2]; if (!seat) d.vy = 0; if ((d.held -= dt) <= 0) { game.fell(); burst(d.x + 2, d.y + 2, 8, C.p!, 40); } else if (!calm) d.x += Math.floor(t * 20) % 2; } else { d.left -= dt; d.x += d.vx * dt; d.y += d.vy * dt; d.vy += 220 * dt; }
+			if (d.held > 0) { const seat = seats.get(d.train); [d.x, d.y] = seat ?? [post.right - 12, post.bottom + 2]; if (!seat) d.vy = 0; if ((d.held -= dt) <= 0) { game.switchboard.fell(); burst(d.x + 2, d.y + 2, 8, C.p!, 40); } else if (!calm) d.x += Math.floor(t * 20) % 2; } else { d.left -= dt; d.x += d.vx * dt; d.y += d.vy * dt; d.vy += 220 * dt; }
 			if (d.left > 0.25 || beat || calm) grows(d.x, d.y, d.held > 0 ? 1 : 2);
 		}
 		drops = drops.filter((d) => d.left > 0);
@@ -217,7 +217,7 @@
 		if (Math.floor(state.fuses) !== fuses) fuses = Math.floor(state.fuses);
 		if (state.dark.some((d, i) => d > 0 !== !!dark[i])) dark = state.dark.map((d) => d > 0);
 		// Hers ticks along with the sign.
-		const left = job ? Math.max(0, Math.ceil((job.last && game.awaited.find((a) => a.mine)?.left) || job.left)) : 0, now = job && { trains: job.trains.filter((t) => !t.in).map((t) => ({ n: number.get(t.train) ?? 0, name: board.numbers[t.train] ?? '', to: job.last ? here : t.to })), left, last: job.last, worth: job.worth }, same = (a: { n: number; name: string; to: number }, b?: typeof a) => a.n === b?.n && a.name === b.name && a.to === b.to;
+		const left = job ? Math.max(0, Math.ceil((job.last && game.switchboard.awaited.find((a) => a.mine)?.left) || job.left)) : 0, now = job && { trains: job.trains.filter((t) => !t.in).map((t) => ({ n: number.get(t.train) ?? 0, name: board.numbers[t.train] ?? '', to: job.last ? here : t.to })), left, last: job.last, worth: job.worth }, same = (a: { n: number; name: string; to: number }, b?: typeof a) => a.n === b?.n && a.name === b.name && a.to === b.to;
 		if (!now ? goal : goal?.left !== left || goal.last !== now.last || goal.trains.length !== now.trains.length || !now.trains.every((t, i) => same(t, goal!.trains[i]))) goal = now;
 		if (state.roads.length !== roads.length || state.roads.some((j, i) => Math.ceil(j.left) !== roads[i]!.left)) roads = state.roads.map((j) => ({ trains: j.trains.map((t) => ({ n: number.get(t.train) ?? 0, to: t.to })), left: Math.ceil(j.left), worth: j.worth }));
 	}
@@ -253,12 +253,12 @@
 		<button class="stretch" aria-label="{stations[i]!.name} to {stations[i + 1]!.name}{dark[i] ? ', dark' : ''}" tabindex="-1" style:left="{(box.x + i * wide) * dot}px" style:width="{wide * dot}px" style:top="{(middle - 26) * dot}px" onpointerdown={(e) => { e.preventDefault(); keys = false; at = i; press(i); }} onclick={(e) => { if (!e.detail) press(i); }}></button>
 	{/each}{/if}
 	<div class={['top', here * 2 > count && 'turned']}>
-		<button class="close" onclick={() => game.putDown()}>Close</button>
+		<button class="close" onclick={() => game.switchboard.putDown()}>Close</button>
 		<div class="sign" bind:this={sign}>
-			<p class="where"><b>{stations[here]!.name}</b><span>{game.source}</span></p>
+			<p class="where"><b>{stations[here]!.name}</b><span>{game.trains.source}</span></p>
 			{#if game.closed}<p>Last train gone.{game.first ? ` First train ${game.first}` : ''}</p>{/if}
-			{#each game.awaited as a (a.service)}
-				<button class={['train', a.mine && 'mine', a.mine && game.warned && !game.result && 'soon']} aria-pressed={a.mine} onclick={() => game.awaits(a.service)}><i class={['n', goal?.trains.some((t) => t.n === a.n) && 'now']}>{a.n}</i><span class="to"><i class={{ way: true, right: a.direction }}></i>{a.to}{#if a.homeward}<Dots rows={KETTLE.slice(0, 11)} label="Toward home" />{/if}</span><span>{a.when}</span><small class={{ all: a.prize }}>{(a.prize ?? (a.mine && game.result ? null : a.worth))?.mark}</small></button>
+			{#each game.switchboard.awaited as a (a.service)}
+				<button class={['train', a.mine && 'mine', a.mine && game.switchboard.warned && !game.switchboard.result && 'soon']} aria-pressed={a.mine} onclick={() => game.switchboard.awaits(a.service)}><i class={['n', goal?.trains.some((t) => t.n === a.n) && 'now']}>{a.n}</i><span class="to"><i class={{ way: true, right: a.direction }}></i>{a.to}{#if a.homeward}<Dots rows={KETTLE.slice(0, 11)} label="Toward home" />{/if}</span><span>{a.when}</span><small class={{ all: a.prize }}>{(a.prize ?? (a.mine && game.switchboard.result ? null : a.worth))?.mark}</small></button>
 			{/each}
 		</div>
 		<div class={['job', !goal && how, !goal && !how && (asks || !asked) && 'none']}>
@@ -266,21 +266,21 @@
 				<p>{one ? keepClean({ ...one, last: goal.last }) : 'Keep both trains clean'}</p>
 				<p class="big">{#if one}<b>{stations[one.to]!.name}</b>{/if}<span class={{ nearly: goal.last && goal.left <= 10 }}>{clock(goal.left)}</span></p>
 				<p class={{ tip }}>{tip ? game.tip(tip) : earns}</p>
-			{:else if game.result}<p class="big"><b>{stations[here]!.name}</b><span class="nearly">{clock(0)}</span></p>
+			{:else if game.switchboard.result}<p class="big"><b>{stations[here]!.name}</b><span class="nearly">{clock(0)}</span></p>
 			{:else if how}<p class="big"><b>{how === 'kept' ? 'Clean' : 'Not clean'}</b></p>{#if game.news}<p>{game.news}</p>{/if}
-			{:else if asked && !asks}<p class="big"><b>{game.choices.length > 2 ? 'Leave one out' : 'Pick one'}</b></p>{/if}
+			{:else if asked && !asks}<p class="big"><b>{game.switchboard.choices.length > 2 ? 'Leave one out' : 'Pick one'}</b></p>{/if}
 		</div>
 		<div class="right">
 			<div class="fuses" bind:this={slots} role="img" aria-label="{fuses} of {RULES.most} ready" style:width="{RULES.most * LEFT * dot}px" style:height="{13 * dot}px"></div>
-			{#if game.marks}<div class={['cards', game.marks.won && 'won']} role="img" aria-label="{game.marks.on} of {game.marks.of}">{#each { length: game.marks.of }, i}<span class="card" style:width="{12 * dot}px" style:height="{8 * dot}px"><Dots rows={CARD} paint={i < game.marks.on ? {} : EMPTY} /></span>{/each}</div>{/if}
-			<p class={['row', over]}><b>{game.clean.now}</b> in a row</p>
-			{#if game.clean.best}<p class="row">Best {game.clean.best}</p>{/if}
+			{#if game.switchboard.marks}<div class={['cards', game.switchboard.marks.won && 'won']} role="img" aria-label="{game.switchboard.marks.on} of {game.switchboard.marks.of}">{#each { length: game.switchboard.marks.of }, i}<span class="card" style:width="{12 * dot}px" style:height="{8 * dot}px"><Dots rows={CARD} paint={i < game.switchboard.marks.on ? {} : EMPTY} /></span>{/each}</div>{/if}
+			<p class={['row', over]}><b>{game.switchboard.clean.now}</b> in a row</p>
+			{#if game.switchboard.clean.best}<p class="row">Best {game.switchboard.clean.best}</p>{/if}
 		</div>
 	</div>
-	{#if game.result}
-		<div class={['result', !game.result.clean && 'not']} role="status"><p>{game.result.clean ? 'Clean' : 'Not clean'}</p>{#if game.result.says}<span>{game.result.says}</span>{/if}{#if game.news}<span>{game.news}</span>{/if}</div>
+	{#if game.switchboard.result}
+		<div class={['result', !game.switchboard.result.clean && 'not']} role="status"><p>{game.switchboard.result.clean ? 'Clean' : 'Not clean'}</p>{#if game.switchboard.result.says}<span>{game.switchboard.result.says}</span>{/if}{#if game.news}<span>{game.news}</span>{/if}</div>
 	{:else if asked}
-		<div class="picks">{#if asks}{#each game.asking as a, i (a.way)}<button class={['pick', 'bound', keys && which === i && 'at']} onclick={() => take(i)}><i class={{ way: true, right: a.way }}></i><b>{a.to}</b><span>{a.when}</span></button>{/each}{:else}{#each game.choices as c, i (c.name)}<button class={['pick', keys && which === i && 'at']} onclick={() => take(i)}><b>{c.name}</b><span>{c.text}</span></button>{:else}{#each roads as r, i (i)}<button class={['pick', keys && which === i && 'at']} onclick={() => take(i)}><b class="road">{r.trains.length > 1 ? 'Both trains' : `${r.trains[0]!.n ? `Train ${r.trains[0]!.n}` : 'Train'} to ${stations[r.trains[0]!.to]!.name}`}<i>{clock(r.left)}</i></b><span>Counts as {r.worth}.</span></button>{/each}{/each}{/if}</div>
+		<div class="picks">{#if asks}{#each game.switchboard.asking as a, i (a.way)}<button class={['pick', 'bound', keys && which === i && 'at']} onclick={() => take(i)}><i class={{ way: true, right: a.way }}></i><b>{a.to}</b><span>{a.when}</span></button>{/each}{:else}{#each game.switchboard.choices as c, i (c.name)}<button class={['pick', keys && which === i && 'at']} onclick={() => take(i)}><b>{c.name}</b><span>{c.text}</span></button>{:else}{#each roads as r, i (i)}<button class={['pick', keys && which === i && 'at']} onclick={() => take(i)}><b class="road">{r.trains.length > 1 ? 'Both trains' : `${r.trains[0]!.n ? `Train ${r.trains[0]!.n}` : 'Train'} to ${stations[r.trains[0]!.to]!.name}`}<i>{clock(r.left)}</i></b><span>Counts as {r.worth}.</span></button>{/each}{/each}{/if}</div>
 	{/if}
 </div>
 

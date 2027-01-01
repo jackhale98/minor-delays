@@ -7,7 +7,7 @@
   "bottom": 212,
   "dark": 0.42,
   "without": ["eel", "lamp-eater", "door-holder"],
-  "start": {"x": 90, "y": 190},
+  "start": {"x": 114, "y": 190},
   "nests": {"enemy": "nest", "from": [0, 0, 0], "every": 3, "perMinute": 5, "at": [{"x": 312, "y": 196}, {"x": 404, "y": 190}, {"x": 516, "y": 152}]},
   "does": [
     {
@@ -36,13 +36,13 @@
     }
   ],
   "uses": [
-    {"does": "up", "x": 50, "y": 190, "reach": 28},
+    {"does": "up", "x": 90, "y": 190, "reach": 20},
     {"does": "read", "x": 118, "y": 98, "reach": 26},
     {"does": "take", "x": 163, "y": 100, "reach": 18},
     {"does": "tool", "x": 330, "y": 160, "reach": 24}
   ],
   "things": [
-    {"thing": "stairs-down", "x": 50, "y": 206},
+    {"thing": "stairs-down", "x": 42, "y": 198, "box": [0, 160, 80, 212]},
     {"role": "page", "x": 118, "y": 86},
     {"thing": "parts-rack", "x": 163, "y": 86},
     {"role": "keep", "x": 163, "y": 86.5},

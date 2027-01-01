@@ -49,7 +49,7 @@ async function open(at = NOON): Promise<Game> {
 const heal = (game: Game) => { if (game.run) game.run.health = game.run.full; };
 const until = async (game: Game, what: () => boolean, seconds = 400) => { for (let t = 0; t < seconds && !what(); t += 0.25) { heal(game); if (game.screen === 'choose') { game.settled = true; game.choose(game.offers[0]!); } await wait(0.25); } expect(what()).toBe(true); };
 /** The key that walks her onto the train whose cars are on the sign. */
-const onto = (game: Game) => (game.board.find((r) => r.trip === game.beside)?.right ? 'KeyS' : 'KeyW');
+const onto = (game: Game) => (game.trains.board.find((r) => r.trip === game.trains.beside)?.right ? 'KeyS' : 'KeyW');
 async function board(game: Game): Promise<void> {
 	await until(game, () => game.message.endsWith(' train'));
 	const { player, room } = game.run!.fight!;
@@ -190,11 +190,11 @@ describe('when the sound goes wrong', () => {
 		for (let i = 0; i < 5; i++) game.touched();
 		await arrives();
 		expect(sent).toBe(1);
-		game.hush(); game.browse(); await arrives();
+		game.hush(); game.house.browse(); await arrives();
 		expect(sent).toBe(1);
 		game.hush(); await arrives();
 		expect([sent, heard.length]).toEqual([2, 0]);
-		game.resume(); game.browse(); await arrives();
+		game.resume(); game.house.browse(); await arrives();
 		expect([sent, heard.length]).toEqual([3, 0]);
 		game.resume(); await arrives();
 		signal = true;
@@ -256,8 +256,8 @@ describe('what the music follows', () => {
 			const { player, room, bottom } = game.run!.fight!, says = [`${stations.at(-1)!.name} train`, 'Trains both ways'];
 			// On the side they come in at, or the cars she's shown could be the other train's.
 			player.y = bottom - 8;
-			await until(game, () => says.includes(game.message) && game.board.some((r) => r.right && r.trip === game.beside) && game.cars.some((c) => c.load === quiet), 1800);
-			player.x = game.content.rooms[room]!.doors![game.cars.findIndex((c) => c.load === quiet)]!;
+			await until(game, () => says.includes(game.message) && game.trains.board.some((r) => r.right && r.trip === game.trains.beside) && game.trains.cars.some((c) => c.load === quiet), 1800);
+			player.x = game.content.rooms[room]!.doors![game.trains.cars.findIndex((c) => c.load === quiet)]!;
 			const key = onto(game);
 			game.controls.key(key, true);
 			await until(game, () => game.run!.fight!.kind === 'car', 30);
@@ -308,11 +308,11 @@ describe('what the music follows', () => {
 		game.touched();
 		await wait(1);
 		const opens: [string, () => void, () => void][] = [
-			['read', () => game.open(id), () => game.putBack()],
-			['books', () => game.browse(), () => game.resume()],
-			['read', () => { game.browse(); game.open(id); }, () => { game.putBack(); game.resume(); }],
+			['read', () => game.house.open(id), () => game.house.putBack()],
+			['books', () => game.house.browse(), () => game.resume()],
+			['read', () => { game.house.browse(); game.house.open(id); }, () => { game.house.putBack(); game.resume(); }],
 			['map', () => { game.near = 'Map'; game.screen = 'map'; }, () => { game.settled = true; game.stepBack(); }],
-			['version', () => { game.screen = 'version'; }, () => game.later()]
+			['version', () => { game.screen = 'version'; }, () => game.downloads.later()]
 		];
 		for (const [screen, up, back] of opens) {
 			await until(game, () => now().where === 'platform' && now().lands! - Phone.made[0]!.currentTime > 12);
@@ -373,7 +373,7 @@ describe('a boss with a tune of its own', () => {
 		game.touched();
 		await wait(1);
 		expect(tuned.at(-1)).toBeUndefined();
-		game.visit(place, game.gifts, true);
+		game.test.visit(place, game.test.gifts, true);
 		await wait(1);
 		expect([now().where, now().boss, now().lands, tuned.at(-1)]).toEqual(['boss', { kind: boss, stage: 0, dead: false, waits: false }, undefined, tune]);
 		const fight = () => game.run!.fight!, it = () => fight().growth.find((e) => e.id === fight().boss?.id);
@@ -402,7 +402,7 @@ describe('a boss with a tune of its own', () => {
 		const game = await open();
 		game.touched();
 		await wait(1);
-		game.visit(place, game.gifts, true);
+		game.test.visit(place, game.test.gifts, true);
 		await wait(1);
 		const fight = () => game.run!.fight!;
 		fight().growth = fight().growth.filter((e) => e.nest);

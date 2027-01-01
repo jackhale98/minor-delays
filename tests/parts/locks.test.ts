@@ -6,7 +6,7 @@ import { type Locks, locks, NEAR } from '../../src/rules/parts/locks.ts';
 import { wrong } from '../../src/rules/parts.ts';
 import type { Shift } from '../../src/rules/shift.ts';
 import { REACH } from '../../src/rules/key.ts';
-import { f, light, put, run, STILL } from '../rules.ts';
+import { f, light, put, run, settle, STILL } from '../rules.ts';
 import { everywhere } from './everywhere.ts';
 import { apart, arrive, CRAWLER, partOf, place } from './there.ts';
 
@@ -18,7 +18,7 @@ const use = (does: string) => ROOM.uses!.find((u) => u.does === does)!, ways = (
 const inside = (content: FightContent = fightContent) => { const s = arrive(ID, content); for (const e of f(s).growth) Object.assign(e, { timer: 1e6, second: 1e6 }); f(s).nextWave = 1e6; s.run.health = s.run.full = 1e6; return s; };
 /** The same, with the lights on. */
 const lit = (): Shift => { const s = inside(); light(s); s.run.health = s.run.full = 5; return s; };
-const go = (s: Shift, does: string) => { const { x, y } = use(does); place(s, x, y); expect(s.near?.does).toBe(does); };
+const go = (s: Shift, does: string) => { const { x, y } = use(does); place(s, x, y); if (does === 'up') settle(s); expect(s.near?.does).toBe(does); };
 /** The door in the back of it, and back in through that, from wherever the key is. */
 const [BACK] = Object.entries(fightContent.beyond[ID]!.rooms[fightContent.beyond[ID]!.in]!).find(([, d]) => d.to)! as [Way, unknown];
 const comes = (s: Shift, ...tools: string[]) => { s.run.tools.push(...tools); goIn(s.content, s.run, f(s).room, BACK); return s; };

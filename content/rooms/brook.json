@@ -21,7 +21,6 @@
       ],
       "wide": 40,
       "button": "Kick it",
-      "hint": "Kick the board to turn the brook.",
       "sounds": { "warns": "board-kicked", "comes": "brook-backs-up" },
       "fills": 13,
       "rushes": 260,
@@ -34,14 +33,15 @@
     }
   ],
   "uses": [
-    { "does": "up", "x": 520, "y": 172, "reach": 28 },
-    { "does": "read", "x": 72, "y": 184, "reach": 22 },
-    { "does": "take", "x": 200, "y": 162, "reach": 26 },
+    { "does": "up", "x": 484, "y": 176, "reach": 22 },
+    { "does": "read", "x": 36, "y": 184, "reach": 22 },
+    { "does": "take", "x": 440, "y": 84, "reach": 18 },
     { "does": "tool", "x": 108, "y": 180, "reach": 24 }
   ],
   "things": [
-    { "thing": "stairs-up", "x": 520, "y": 186 },
-    { "thing": "brook-log", "x": 36, "y": 186 },
-    { "role": "page", "x": 74, "y": 184 }
+    { "thing": "stairs-up", "x": 520, "y": 186, "box": [492, 60, 572, 189] },
+    { "thing": "stairs-sign", "x": 488, "y": 164, "box": [483, 161, 491, 167] },
+    { "role": "keep", "x": 440, "y": 76 },
+    { "role": "page", "x": 36, "y": 186 }
   ]
 }

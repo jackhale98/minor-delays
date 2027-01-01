@@ -1,7 +1,7 @@
 import { fightContent, lines, rails } from '../src/content/index.ts';
 import type { Box, FightContent } from '../src/rules/content.ts';
 import { STEP } from '../src/rules/fight.ts';
-import { type Boarding, Shift } from '../src/rules/shift.ts';
+import { type Boarding, MEANS, Shift } from '../src/rules/shift.ts';
 import type { Fight, Growth, Happened, Input, Position } from '../src/rules/state.ts';
 
 // These start from Maverick wherever the game's home is, to have a few stations each way.
@@ -54,6 +54,8 @@ export function thing(s: Shift, kind: string, x: number, y: number, size?: numbe
 	const t = s.content.things[kind]!;
 	f(s).things.push({ id: s.run.ids++, kind, x, y, size: size ?? t.size, health: t.health ?? null, left: null, live: null, spent: 0, ...(box && { box }) });
 }
+/** She's been standing there a moment with nothing else to press, so the way out's hers to take. */
+export const settle = (s: Shift): Shift => { f(s).time += MEANS; return s; };
 /** Runs for some seconds and collects everything that happened. */
 export function run(s: Shift, seconds: number, input: Input | ((t: number) => Input) = STILL): Happened[] {
 	const all: Happened[] = [];

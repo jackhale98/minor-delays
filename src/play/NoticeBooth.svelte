@@ -4,14 +4,14 @@
 	import { parts } from './notice.ts';
 	/** Somebody in the booth at home reads out what she hasn't heard yet. Until there's a booth, with somebody in it, it's only a loudspeaker. */
 	let { game }: { game: Game } = $props();
-	const { art, line, fresh: { rows, more, kept } } = $derived(game);
+	const { art, line, alerts: { fresh: { rows, more, kept } } } = $derived(game);
 	const signs = $derived(art.things['alert-signs']!.frames), card = $derived(art.things['pay-card']!.frames.whole!.rows), who = $derived(kept ? art.things['keeper-close']!.frames.talk!.rows : art.things.loudspeaker!.frames.whole!.rows);
 </script>
 
 <div class={{ over: true, strip: true, booth: kept }} style:--px="{game.dot}px" inert={!game.settled}>
 	<div class={kept ? 'window' : 'speaker'}><Dots rows={who} /></div>
 	<section>
-		<h2>Attention, passenger.{#if game.recorded}<small>Recorded {game.recorded}</small>{/if}</h2>
+		<h2>Attention, passenger.{#if game.alerts.recorded}<small>Recorded {game.alerts.recorded}</small>{/if}</h2>
 		<ul>{#each rows as p (p.id)}<li><span class="sign"><Dots rows={signs[p.sign]!.rows} /></span><p>{#each parts(p, line.name) as { words, strong } (words)}{#if strong}<b>{words}</b>{:else}{words}{/if}{/each}</p>{#if p.pays}<span class="pay"><Dots rows={card} /><b>{p.pays}</b></span>{/if}</li>{/each}</ul>
 		{#if more}<p class="more">{more} more on the map.</p>{/if}
 	</section>

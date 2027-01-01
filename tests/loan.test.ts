@@ -8,7 +8,7 @@ import { stillThere, yours } from '../src/rules/loan.ts';
 import { Shift } from '../src/rules/shift.ts';
 import type { Happened } from '../src/rules/state.ts';
 import { ALL, goOn, hereOf, near, place } from './parts/there.ts';
-import { did, f, light, RIVET, run, start, STILL } from './rules.ts';
+import { did, f, light, RIVET, run, settle, start, STILL } from './rules.ts';
 import { getOffAt } from '../src/play/trial.ts';
 
 // What she takes that starts a fight is hers once she's won it, and it's back where it was if she doesn't.
@@ -26,7 +26,7 @@ function by({ id, at, does, room }: It, brings = all.find((t) => t !== id)!): Sh
 	getOffAt(s, at, false);
 	goOn(s);
 	light(s);
-	if (f(s).kind === 'beyond') { place(s, rooms[f(s).room]!.uses!.find((u) => u.does === 'up')!.x, rooms[f(s).room]!.uses!.find((u) => u.does === 'up')!.y); s.goUp(); }
+	if (f(s).kind === 'beyond') { place(s, rooms[f(s).room]!.uses!.find((u) => u.does === 'up')!.x, rooms[f(s).room]!.uses!.find((u) => u.does === 'up')!.y); settle(s).goUp(); }
 	s.run.phase = 'fight';
 	place(s, rooms[f(s).room]!.uses!.find((u) => u.does === 'down')!.x, rooms[f(s).room]!.uses!.find((u) => u.does === 'down')!.y);
 	s.goDown();
@@ -49,7 +49,7 @@ function up(s: Shift, { at }: It): string | undefined {
 	goIn(s.content, s.run, first, null);
 	Object.assign(f(s), { growth: [], coming: [] });
 	place(s, use.x, use.y);
-	return s.goUp();
+	return settle(s).goUp();
 }
 function kill(s: Shift): void { Object.assign(f(s).player, { safe: 0 }); s.run.health = 0.1; hurt(sim(s), { x: 0, y: 0 }, 'crawler'); }
 /** Everything that has to go before it's won, a step from gone. */

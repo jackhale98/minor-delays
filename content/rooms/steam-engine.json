@@ -25,7 +25,8 @@
     { "thing": "steam-engine", "x": 286, "y": 150, "box": [203, 88, 357, 150] },
     { "thing": "column", "x": 150, "y": 116 },
     { "thing": "column", "x": 410, "y": 116 },
-    { "role": "page", "x": 116, "y": 156 },
+    { "role": "page", "x": 116, "y": 150 },
+    { "role": "keep", "x": 374, "y": 140 },
     { "role": "panel", "x": 450, "y": 92 },
     { "role": "low-spot", "x": 470, "y": 152, "size": 24 }
   ]

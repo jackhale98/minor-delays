@@ -8,7 +8,7 @@ import { worth } from '../src/rules/boss.ts';
 import type { Way } from '../src/rules/content.ts';
 import type { Shift } from '../src/rules/shift.ts';
 import type { Sim } from '../src/rules/state.ts';
-import { f, light, run, WEAPONS } from './rules.ts';
+import { f, light, run, settle, WEAPONS } from './rules.ts';
 import { arrive, place } from './parts/there.ts';
 
 // A station with its nests in one room off it, and a locked door at the back of that to somewhere with nests of its own.
@@ -22,7 +22,7 @@ const give = (s: Shift) => { s.run.tools = [KEY]; s.run.tool = KEY; return s; };
 /** In the first room, with its nests gone and the lights on. */
 const lit = (): Shift => { const s = arrive(ID); light(s); return s; };
 /** To the stairs or whatever goes the other way, and through. */
-const use = (s: Shift, does: 'up' | 'down') => { const { x, y } = rooms[f(s).room]!.uses!.find((u) => u.does === does)!; place(s, x, y + 14); if (does === 'up') s.goUp(); else s.goDown(); return s; };
+const use = (s: Shift, does: 'up' | 'down') => { const { x, y } = rooms[f(s).room]!.uses!.find((u) => u.does === does)!; place(s, x, y + 14); if (does === 'up') settle(s).goUp(); else s.goDown(); return s; };
 /** Through the door, with whatever's in there. */
 const through = (): Shift => { const s = give(lit()); at(s); s.open(); for (let i = 0; i < 300 && f(s).room !== END; i++) s.step({ x: 0, y: -1 }); expect(f(s).room).toBe(END); s.run.health = s.run.full = 1e6; return s; };
 

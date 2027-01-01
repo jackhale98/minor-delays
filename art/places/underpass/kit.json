@@ -1,6 +1,6 @@
 {
   "underpass": {
-    "width": 540,
+    "width": 540, "ends": { "wall-left": "end-left", "wall-right": "end-right" },
     "sky": "open",
     "floor": [
       "lot"
