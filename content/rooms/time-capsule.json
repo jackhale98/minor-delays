@@ -1,0 +1,19 @@
+{
+  "kind": "station",
+  "at": "place-andrw",
+  "width": 460,
+  "top": 66,
+  "bottom": 174,
+  "dark": 0.45,
+  "start": { "x": 156, "y": 150 },
+  "without": ["eel", "feeder", "lamp-eater", "small-fry"],
+  "nests": { "enemy": "nest", "from": [0, 0, 0], "every": 1.1, "perMinute": 12, "at": [{ "x": 62, "y": 112 }, { "x": 232, "y": 150 }, { "x": 300, "y": 116 }] },
+  "does": [
+    { "do": "clacks", "x": 116, "many": 7, "wide": 32, "climbs": 1.6, "opens": 9, "settles": 2, "dazes": 2.6, "times": 2, "minds": 34, "hears": 110, "first": { "enemy": "crawler", "up": 3, "floor": 6 }, "button": "Push" }
+  ],
+  "things": [
+    { "thing": "column", "x": 103, "y": 76 },
+    { "thing": "column", "x": 353, "y": 76 },
+    { "role": "page", "x": 24, "y": 76 }
+  ]
+}

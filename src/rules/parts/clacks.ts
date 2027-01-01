@@ -1,0 +1,115 @@
+import { fields, maybe, more, number, sounds, whole, word } from '../../content/shape.ts';
+import type { FightContent, Room } from '../content.ts';
+import { bring } from '../growth.ts';
+import { noise } from '../hits.ts';
+import { type Always, type Help, type Noises, rests } from '../parts.ts';
+import type { Growth, Sim } from '../state.ts';
+
+type At = { x: number; y: number };
+/**
+ * A row of `many` boxes hung side by side over the track, each `wide` across, from `x` on, with a post at each end. Growth wants the lids off and isn't after her at all. It goes up the nearer post, which takes `climbs` seconds,
+ * walks along the tops to the nearest box that's shut and has nobody on it, and has the lid off in `opens`. Nothing of hers gets to it up there. Then it comes down, and it's after her.
+ * She can push the row, toward whichever end she's nearer, from anywhere under it. Every lid drops shut, everybody up there slides one box along, and whoever was on the last one is thrown off onto the platform. They're down for `dazes` seconds,
+ * and everything hurts them `times` over till they're up. It's `settles` seconds before she can push it again.
+ * Whoever's hurt is after her from then on, and so is anybody on the floor within `minds` of them. If it's a nest, it's anybody within `hears`.
+ */
+export interface Clacks { do: 'clacks'; x: number; many: number; wide: number; climbs: number; opens: number; settles: number; dazes: number; times: number; minds: number; hears: number; /** Who's there as she comes in: so many at the lids and so many on the floor. */ first: { enemy: string; up: number; floor: number }; button: string; hint?: string; sounds?: Noises }
+export interface Row {
+	/** How far up each lid is, from 0 to 1. At 1 it's off. */ lids: number[];
+	/** Who's up there: on which box or on their way to it, how far along, and how much of the climb is left. */ up: { id: number; box: number; x: number; climb: number }[];
+	/** Whoever's after her. */ cross: number[]; /** What everybody had a moment ago. */ had: [number, number][];
+	/** How many seconds until it hangs still, which way it went, and how many she's thrown off. */ left: number; way: -1 | 1; thrown: number; /** Whether the ones who were here first are. */ came?: boolean;
+}
+export type Doing = Always<Clacks, Row>;
+
+export const shape = { x: number, many: whole, wide: whole, climbs: more, opens: more, settles: more, dazes: more, times: more, minds: more, hears: more, first: fields<Clacks['first']>({ enemy: word, up: whole, floor: whole }), button: word, hint: maybe(word), sounds };
+export const wrong = (_: FightContent, { x, many, wide }: Clacks, r: Room | null): string[] => (!r ? ['it\'s something in a room, and not a stretch of line.'] : x - OUT < 0 || x + many * wide + OUT > r.width ? ['the row doesn\'t fit in there.'] : []);
+export const spares = true;
+export const soon = (): number => Infinity;
+
+/** How far past the last box the post is, how fast they walk along the tops, and how far down the platform they get up and down. */
+const OUT = 13, WALKS = 44, FOOT = 10;
+/** Where they land: how far past the end, and how far down the platform. */
+const LANDS = { out: 12, down: 42 };
+/** How far down the platform she can push it from. */
+export const REACH = 26;
+const far = (a: At, b: At) => Math.hypot(a.x - b.x, a.y - b.y);
+export const middle = ({ x, wide }: Clacks, box: number): number => x + (box + 0.5) * wide;
+const posts = ({ x, many, wide }: Clacks): [number, number] => [x - OUT, x + many * wide + OUT];
+const nearer = (part: Clacks, x: number): number => { const [a, b] = posts(part); return Math.abs(a - x) < Math.abs(b - x) ? a : b; };
+const calm = (s: Sim, { now }: Doing, e: Growth): boolean => e.health > 0 && !e.asleep && !now.cross.includes(e.id) && !s.content.enemies[e.kind]!.rooted;
+/** The nearest box to there that's shut and that nobody's on. */
+const free = ({ part, now }: Doing, x: number): number => now.lids.map((lid, i) => ({ i, d: lid < 1 && !now.up.some((u) => u.box === i) ? Math.abs(middle(part, i) - x) : Infinity })).reduce((a, b) => (b.d < a.d ? b : a), { i: -1, d: Infinity }).i;
+
+export const begins = ({ many }: Clacks, lit: boolean): Row => ({ lids: Array<number>(many).fill(0), up: [], cross: [], had: [], left: 0, way: 1, thrown: 0, ...(lit && {}) });
+export function step(s: Sim, here: Doing, dt: number): void {
+	const { part, now } = here, { fight } = s, { growth } = fight;
+	if (rests(fight) || fight.over) { for (const u of now.up) { const e = growth.find((g) => g.id === u.id); if (e) e.under = false; } now.up = []; return; }
+	if (!now.came) {
+		now.came = true;
+		const { enemy, up, floor } = part.first;
+		for (let i = 0; i < up; i++) { const box = i % 2 ? part.many - 1 - (i >> 1) : i >> 1, e = bring(s, enemy, middle(part, box), fight.top + FOOT); e.under = true; now.up.push({ id: e.id, box, x: e.x, climb: 0 }); now.lids[box] = 0.45 - i * 0.15; }
+		for (let i = 0; i < floor; i++) bring(s, enemy, fight.width * (i + 1) / (floor + 1), fight.top + 50 + (i % 2) * 24);
+	}
+	now.left = Math.max(0, now.left - dt);
+	const had = new Map(now.had);
+	for (const e of growth) if (e.health < (had.get(e.id) ?? e.health)) for (const o of growth) if (!o.under && !now.cross.includes(o.id) && (o === e || (!o.nest && far(o, e) < (e.nest ? part.hears : part.minds)))) now.cross.push(o.id);
+	now.had = growth.map((e) => [e.id, e.health]);
+	now.cross = now.cross.filter((id) => growth.some((e) => e.id === id));
+	now.up = now.up.filter((u) => growth.some((e) => e.id === u.id && e.health > 0));
+	for (const e of growth) {
+		// Nobody spits at her until she's hurt it.
+		if (e.nest && !now.cross.includes(e.id)) e.second = Math.max(e.second, 1);
+		if (e.under || e.stun > 0 || !calm(s, here, e)) continue;
+		const x = nearer(part, e.x);
+		if (Math.abs(e.x - x) > 7 || e.y > fight.top + FOOT + 7) continue;
+		const box = free(here, x);
+		if (box < 0) continue;
+		now.up.push({ id: e.id, box, x, climb: part.climbs });
+		Object.assign(e, { under: true, vx: 0, vy: 0, x });
+	}
+	for (const u of [...now.up]) {
+		const e = growth.find((g) => g.id === u.id)!, to = middle(part, u.box);
+		if (u.climb > 0) { u.climb -= dt; continue; }
+		if (now.lids[u.box]! >= 1) { const box = free(here, u.x); if (box < 0) { down(s, here, u.id, u.x, 0); continue; } u.box = box; continue; }
+		if (Math.abs(to - u.x) > 1) { u.x += Math.sign(to - u.x) * Math.min(WALKS * dt, Math.abs(to - u.x)); e.x = u.x; continue; }
+		if (now.left <= 0 && (now.lids[u.box] = Math.min(1, now.lids[u.box]! + dt / part.opens)) >= 1) { noise(s, part.sounds?.comes, e); down(s, here, u.id, u.x, 0); }
+	}
+}
+/** It's back on the platform, and it's after her. */
+function down(s: Sim, { now }: Doing, id: number, x: number, dazed: number): void {
+	const e = s.fight.growth.find((g) => g.id === id)!;
+	now.up = now.up.filter((u) => u.id !== id);
+	if (!now.cross.includes(id)) now.cross.push(id);
+	Object.assign(e, { under: false, x, y: s.fight.top + (dazed ? LANDS.down : FOOT), vx: 0, vy: 0, stun: Math.max(0.5, dazed) });
+}
+
+export const wants = (s: Sim, here: Doing, e: Growth): At | null => (!rests(s.fight) && calm(s, here, e) ? { x: nearer(here.part, e.x), y: s.fight.top + FOOT } : null);
+export const leads = (e: Growth, { now }: Doing): boolean => !now.cross.includes(e.id);
+export const tame = ({ now }: Doing, e: Growth): boolean => !now.cross.includes(e.id);
+export const softens = (_: Sim, { part, now }: Doing, e: Growth): number => (e.stun > 0.05 && now.cross.includes(e.id) && !e.nest ? part.times : 1);
+export const aims = (_: Sim, { now }: Doing, e: Growth): number => (e.stun > 0.05 && now.cross.includes(e.id) && !e.nest ? 1 : 0);
+
+/** Which way a push from there goes. */
+export const way = ({ x, many, wide }: Clacks, at: number): -1 | 1 => (at < x + many * wide / 2 ? -1 : 1);
+export const offers = (s: Sim, { part, now }: Doing): At | null => { const { x, y } = s.fight.player; return !rests(s.fight) && !s.fight.over && now.left <= 0 && y < s.fight.top + REACH && x > part.x - 4 && x < part.x + part.many * part.wide + 4 ? { x, y: s.fight.top } : null; };
+export function pressed(s: Sim, here: Doing): void {
+	if (!offers(s, here)) return;
+	const { part, now } = here, to = way(part, s.fight.player.x), last = to > 0 ? part.many - 1 : 0;
+	now.left = part.settles; now.way = to;
+	now.lids = now.lids.map((lid) => (lid < 1 ? 0 : 1));
+	noise(s, part.sounds?.over, { x: middle(part, last), y: s.fight.top });
+	for (const u of [...now.up]) {
+		if (u.climb > 0) continue;
+		const on = Math.max(0, Math.min(part.many - 1, Math.floor((u.x - part.x) / part.wide)));
+		if (on === last) { now.thrown++; down(s, here, u.id, posts(part)[to > 0 ? 1 : 0] + to * LANDS.out, part.dazes); } else { u.box = on + to; u.x = middle(part, u.box); }
+	}
+}
+/** Who a push from that end would throw off, and how soon the first lid on the row goes. */
+const due = ({ part, now }: Doing, to: -1 | 1): { on: boolean; left: number } => ({ on: now.up.some((u) => u.climb <= 0 && Math.abs(u.x - middle(part, to > 0 ? part.many - 1 : 0)) < part.wide / 2), left: Math.min(Infinity, ...now.up.filter((u) => u.climb <= 0 && now.lids[u.box]! < 1).map((u) => (1 - now.lids[u.box]!) * part.opens)) });
+export function worth(s: Sim, here: Doing): boolean { const { on, left } = due(here, way(here.part, s.fight.player.x)); return on || left < 2.5; }
+export function helps(s: Sim, here: Doing): Help[] {
+	const { part, now } = here;
+	if (rests(s.fight) || !now.up.length) return [];
+	return ([-1, 1] as const).map((to) => ({ to, ...due(here, to) })).filter(({ on, left }) => on || left < 5).map(({ to, left }) => ({ x: middle(part, to > 0 ? part.many - 2 : 1), y: s.fight.top + FOOT + 4, left: Math.max(left, now.left), close: 14 }));
+}
