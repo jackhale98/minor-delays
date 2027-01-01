@@ -238,7 +238,6 @@ Do these between bigger ones. Take a line out when it's done.
 - Whole trips came out about 4 points harder for the bots once there were ten more powers to be offered. Look again when the owner's played with them.
 - With the powers somebody would have by then, a middling bot wins more than 90% of the time without using the room's trick at Government Center, Aquarium, Maverick, Airport, Wood Island, Suffolk Downs, Beachmont, Revere Beach, both fights at Orient Heights, Wonderland's midway, and every Orange station from Downtown Crossing to Ruggles. Near home that's fine. Farther out it should climb. Do it in one go once the owner's played them, against [the plan's targets](PLAN.md#how-hard-it-gets).
 - Every boss can be beaten with every weapon by a good bot. A middling one never beats Last Stop with the rivet gun, which is the one everybody starts with. Weapons don't have to be level, so wait and see how the owner gets on there.
-- With the pressure washer at a boss, nothing says when she's too far off to reach it.
 - Five passport facts in Stand Clear have no source we could find, and Kent Street's still says it's going to close. It closed on December 14, 2026.
 
 **Nobody has checked:** Safari, a real controller, a screen reader, or the sound on a phone's speaker.
