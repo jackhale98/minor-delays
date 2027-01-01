@@ -1,0 +1,22 @@
+{
+  "kind": "beyond",
+  "theme": "maverick-loop",
+  "fits": "in",
+  "width": 560,
+  "top": 84,
+  "bottom": 212,
+  "dark": 0.42,
+  "without": ["eel"],
+  "joins": [{ "enemy": "lamp-eater", "share": 0.15 }],
+  "start": { "x": 114, "y": 184 },
+  "nests": { "enemy": "nest", "from": [0, 0, 0], "every": 1.5, "perMinute": 10, "at": [{ "x": 190, "y": 112 }, { "x": 330, "y": 150 }, { "x": 470, "y": 116 }] },
+  "does": [
+    { "do": "sprouts", "most": 6, "apart": 40, "grows": 1.2, "reach": 48, "lasts": 5, "sees": 46, "near": 0, "times": 2, "pace": 0.4 }
+  ],
+  "uses": [
+    { "does": "up", "x": 90, "y": 190, "reach": 20 }
+  ],
+  "things": [
+    { "thing": "stairs-down", "x": 42, "y": 198, "box": [0, 160, 80, 212] }
+  ]
+}
