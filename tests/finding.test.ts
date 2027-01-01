@@ -19,8 +19,8 @@ const ALL = Object.entries(fightContent.keeps).flatMap(([id, k]) => {
 	return k.at && k.thing && !k.hidden && line ? [{ id, at: k.at, thing: k.thing, line }] : [];
 });
 type One = (typeof ALL)[number];
-/** The place it's in, if it isn't on the platform. It is where there's something in the way of the place. */
-const down = (id: string) => { const place = beyondAt(fightContent, id); return place?.by ? undefined : place; };
+/** The place it's in, if it isn't on the platform. */
+const down = (id: string) => beyondAt(fightContent, id);
 /** In the room it's in, with the station dark or lit, for somebody who has these at home. */
 function inside({ at, line }: One, lit: boolean, has: string[] = []): Shift {
 	const s = Shift.start(fightContent, { seed: 1, weapon: Object.keys(fightContent.weapons)[0]!, kind: 'day', lines: LINES, line: home.line, home: home.station, lit: lit ? [home.station, at] : [home.station], has, owns: [], tools: [], tool: null }), below = down(at);
