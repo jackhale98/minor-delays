@@ -664,7 +664,7 @@ export class Scene {
 		for (const t of this.#stands(run)) if (!off(t)) all.push([t.y, () => (this.content.things[t.kind]?.hides ? this.#cover(fight, t) : this.#thing(run, fight, t))]);
 		const shuts = this.#dressed?.layout.shuts;
 		if (shuts) for (const { x, y, way, thing } of this.#shut?.left ?? []) all.push([y, () => this.#put(this.sprites.still('things', thing ?? shuts, way), x, y)]);
-		for (const e of fight.growth) if (!isBoss(this.content, e.kind) && !this.content.enemies[e.kind]!.overhead && !unseen({ content: this.content, fight }, e)) { const at = this.#growing.place(e); all.push([this.#parts.flat({ content: this.content, fight }, e) < 1 ? at.depth - FLAT : at.depth, () => this.#growth(fight, e, at.x, at.y)]); if (e.nest && this.#parts.shut({ content: this.content, fight }, e)) all.push([at.depth + 0.5, () => { const s = this.sprites.growth(this.#worn(e), 'move1'); this.#behind(run, fight, at, s, s.image.width / 2, true); }]); }
+		for (const e of fight.growth) if (!isBoss(this.content, e.kind) && !this.content.enemies[e.kind]!.overhead && !unseen({ content: this.content, fight }, e) && !this.#parts.away({ content: this.content, fight }, e)) { const at = this.#growing.place(e); all.push([this.#parts.flat({ content: this.content, fight }, e) < 1 ? at.depth - FLAT : at.depth, () => this.#growth(fight, e, at.x, at.y)]); if (e.nest && this.#parts.shut({ content: this.content, fight }, e)) all.push([at.depth + 0.5, () => { const s = this.sprites.growth(this.#worn(e), 'move1'); this.#behind(run, fight, at, s, s.image.width / 2, true); }]); }
 		if (this.#boss) all.push(...this.#boss.arms(fight));
 		if (!this.#warned(fight)) all.push(...this.#rolling(run, fight));
 		all.push(...this.#parts.stands({ content: this.content, run, fight }));

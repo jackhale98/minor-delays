@@ -17,7 +17,7 @@ export function checkUses(c: FightContent, id: string, r: Room, say: Say): void 
 	const known = knows(say);
 	if (r.kind === 'home' || r.kind === 'stop') {
 		// Once a station has a place to explore, everything to find there is down in it.
-		const below = r.at !== undefined && Object.hasOwn(c.beyond, r.at) && !c.beyond[r.at]!.hidden, does: readonly string[] = below ? ['camp', 'down', 'bus'] : USES[r.kind], found = [...Object.values(c.keeps), ...Object.values(c.tools)].map((k) => k.thing);
+		const below = r.at !== undefined && Object.hasOwn(c.beyond, r.at) && !c.beyond[r.at]!.by && !c.beyond[r.at]!.hidden, does: readonly string[] = below ? ['camp', 'down', 'bus'] : USES[r.kind], found = [...Object.values(c.keeps), ...Object.values(c.tools)].map((k) => k.thing);
 		if (below && (r.uses?.some((u) => ['read', 'take', 'tool'].includes(u.does)) || r.things.some((t) => t.role === 'page' || t.role === 'keep' || t.role === 'tool' || (t.thing && found.includes(t.thing))))) say(`rooms/${id}: everything to find at ${r.at} is in the place below it, and this platform still has something to collect.`);
 		// Home's rooms share these out between them, but each has its own way up to the street, because the bus is for its own line.
 		const elsewhere = (d: string) => r.kind === 'home' && d !== 'bus' && !r.uses?.some((u) => u.does === d) && homeRooms(c).some((other) => c.rooms[other]!.uses?.some((u) => u.does === d));

@@ -226,7 +226,7 @@ export type Happened =
 	/** The train comes to a stand because something's holding its doors, and pulls away once they've shut. */
 	| { type: 'stops' | 'starts'; x: number; y: number }
 	/** The train says something. */
-	| { type: 'voice'; says: string; x: number; y: number }
+	| { type: 'voice'; says: string; /** It's a recording, and it's this many seconds long. */ for?: number; x: number; y: number }
 	/** She's pressed what a part of the room has for her to press, and this is what there is to know about it. With `once`, being told is all there is to it. */
 	| { type: 'hint'; of: string; says: string; once: boolean; /** She's stuck without it, so she's told however often she has been before. */ again?: true; /** It's for later on in the same fight as another. */ also?: true; x: number; y: number }
 	/** She's done what a part of the room told her to, so it needn't say it any longer. */

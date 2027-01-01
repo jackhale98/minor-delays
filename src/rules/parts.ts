@@ -34,6 +34,8 @@ import * as plays from './parts/plays.ts';
 import * as poses from './parts/poses.ts';
 import * as queues from './parts/queues.ts';
 import * as rattles from './parts/rattles.ts';
+import * as recites from './parts/recites.ts';
+import * as rolls from './parts/rolls.ts';
 import * as sends from './parts/sends.ts';
 import * as shines from './parts/shines.ts';
 import * as shops from './parts/shops.ts';
@@ -109,6 +111,8 @@ export type Doing =
 	| poses.Doing
 	| queues.Doing
 	| rattles.Doing
+	| recites.Doing
+	| rolls.Doing
 	| sends.Doing
 	| shines.Doing
 	| shops.Doing
@@ -155,6 +159,8 @@ const list = (): List => ({
 	poses,
 	queues,
 	rattles,
+	recites,
+	rolls,
 	sends,
 	shines,
 	shops,
@@ -193,6 +199,8 @@ interface Any<D extends Doing> {
 	tells?: boolean;
 	/** Whether it has growth shut in, so nothing gets out of it and nothing gets in. */
 	closes?: (here: D, e: Growth) => boolean;
+	/** Whether there's no harm in touching one. */
+	tame?: (here: D, e: Growth) => boolean;
 	/** It does nothing to her, only to growth. */
 	spares?: boolean;
 	/** It lets growth in. When everything's stopped it waits too, or it would all come in together afterwards. */
@@ -210,7 +218,7 @@ interface Any<D extends Doing> {
 	/** Whether growth of this kind can turn up there yet, by itself or out of a nest. */
 	lets?: (s: Sim, here: D, kind: Enemy) => boolean;
 	/** Whether nothing in the room has stirred yet. She holds on to what she's wound up then, since there's nothing to let it go at. */
-	hushed?: (here: D) => boolean;
+	hushed?: (here: D, fight: Fight) => boolean;
 	/** Whether she'd aim at this growth before any that isn't the part's own (1), never (-1), or the way she would at anything (0). */
 	aims?: (s: Sim, here: D, e: Growth) => number;
 	/** Whether it's down behind something there. She doesn't aim at it then, and what she fires goes over its head. */
@@ -225,6 +233,8 @@ interface Any<D extends Doing> {
 	offers?: (s: Sim, here: D) => At | null;
 	/** What the button says now, if that changes. */
 	label?: (here: D, fight: Fight) => string;
+	/** Whether that's nothing that has to be done now, so the button's only an outline. */
+	quiet?: (s: Sim, here: D) => boolean;
 	/** She's pressed it. */
 	pressed?: (s: Sim, here: D) => void;
 	/** Whether that'd do her any good now. Only the bots go by this. */
@@ -302,7 +312,7 @@ export const soon = (s: Sim, at: At, seems = false): { left: number; still: bool
 export const helps = (s: Sim): Help[] => [...fed(s), ...s.fight.does.flatMap((h) => (h.now && rules(h.part).helps?.(s, h)) || [])];
 
 /** What there is for her to press from where she's standing, and what does it. */
-export const offered = (s: Sim): { here: Doing; at: At; button: string } | undefined => { for (const here of s.fight.does) { const at = rules(here.part).offers?.(s, here), button = rules(here.part).label?.(here as never, s.fight) ?? ('button' in here.part ? here.part.button : ''); if (at && typeof button === 'string') return { here, at, button }; } return undefined; };
+export const offered = (s: Sim): { here: Doing; at: At; button: string; quiet?: boolean } | undefined => { for (const here of s.fight.does) { const at = rules(here.part).offers?.(s, here), button = rules(here.part).label?.(here as never, s.fight) ?? ('button' in here.part ? here.part.button : ''); if (at && typeof button === 'string') return { here, at, button, quiet: rules(here.part).quiet?.(s, here) }; } return undefined; };
 /** Presses it. Its file can have a line about what that does, as `hint`. */
 export function press(s: Sim, here: Doing): void {
 	const { pressed, softens, tells } = rules(here.part), { player: { x, y } } = s.fight;
@@ -329,8 +339,10 @@ export const led = ({ fight }: Sim, e: Growth): boolean => fight.does.some((h) =
 export const aimed = (s: Sim, e: Growth): number => { for (const h of s.fight.does) { const n = rules(h.part).aims?.(s, h, e); if (n) return n; } return 0; };
 /** Whether growth of this kind can turn up in the room yet. */
 export const lets = (s: Sim, kind: Enemy): boolean => s.fight.does.every((h) => rules(h.part).lets?.(s, h, kind) ?? true);
+/** Whether something in the room keeps it from hurting her when she touches it. */
+export const tame = ({ fight }: Pick<Sim, 'fight'>, e: Growth): boolean => fight.does.some((h) => rules(h.part).tame?.(h, e));
 /** Whether nothing in the room has stirred yet. */
-export const hushed = ({ fight }: Pick<Sim, 'fight'>): boolean => fight.does.some((h) => rules(h.part).hushed?.(h));
+export const hushed = ({ fight }: Pick<Sim, 'fight'>): boolean => fight.does.some((h) => rules(h.part).hushed?.(h, fight));
 /** Whether one of them stops what she sprays there. */
 export const stopped = ({ fight }: Pick<Sim, 'fight'>, at: At): boolean => fight.does.some((h) => !!h.now && !!rules(h.part).stops?.(h, at));
 /** Whether it's down behind a part of the room, so what she fires goes over it. */

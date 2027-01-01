@@ -1,0 +1,46 @@
+{
+  "kind": "beyond",
+  "theme": "maverick-loop",
+  "fits": "end",
+  "width": 372,
+  "top": 78,
+  "bottom": 208,
+  "dark": 0.42,
+  "without": ["eel"],
+  "unlisted": true,
+  "start": { "x": 112, "y": 190 },
+  "nests": { "enemy": "nest", "from": [0, 0, 0], "still": true, "perMinute": 14, "at": [{ "x": 264, "y": 112 }, { "x": 185, "y": 156 }, { "x": 106, "y": 112 }] },
+  "does": [
+    {
+      "do": "rolls",
+      "around": [98, 6, 272, 156],
+      "many": 3,
+      "long": 50,
+      "wide": 28,
+      "speed": 135,
+      "behind": 2,
+      "button": "Shove it",
+      "opens": 2.1,
+      "weak": 18,
+      "swells": { "every": 1.6, "for": 4.5, "many": 3, "each": 12 },
+      "brings": "door-holder",
+      "sounds": { "warns": "cart-creaks", "comes": "cart-rolls", "over": "cart-hits" }
+    },
+    {
+      "do": "recites",
+      "at": [35, 92],
+      "reach": 24,
+      "button": "Play the tape",
+      "says": "Attention passengers. Streetcar service from Maverick ended on January 4, 1952. The next streetcar will arrive in 5 minutes.",
+      "source": "https://en.wikipedia.org/wiki/Maverick_station",
+      "lasts": 9,
+      "sounds": { "comes": "tape-starts", "over": "tape-stops" }
+    }
+  ],
+  "uses": [{ "does": "up", "x": 72, "y": 195, "reach": 22 }],
+  "things": [
+    { "thing": "stairs-up-loop-top", "x": 42, "y": 162, "box": [0, 96, 64, 162] },
+    { "thing": "stairs-up-loop", "x": 42, "y": 205, "box": [0, 162, 64, 212] },
+    { "thing": "stairs-sign-left", "x": 69, "y": 183 }
+  ]
+}

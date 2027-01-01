@@ -206,7 +206,7 @@ export class Trains extends Part {
 	/** Beyond a station, for the sign by the way up: the next few trains. Returns whether one is going over this moment. */
 	under(): boolean {
 		if (Math.abs(this.platformNow - this.rowsAt) > 1000) this.#catchUp();
-		const now = this.platformNow, { run } = this.game.shift!, up = this.game.content.rooms[run.fight!.room]!.uses?.find((u) => u.does === 'up'), sign = !!up && Math.abs(run.fight!.player.x - up.x) < 90 && !run.fight!.rush && run.fight!.boss?.wakes !== null && !wakeful(run.fight!);
+		const now = this.platformNow, { run } = this.game.shift!, { uses, unlisted } = this.game.content.rooms[run.fight!.room]!, up = uses?.find((u) => u.does === 'up'), sign = !!up && !(unlisted && run.fight!.nests) && Math.abs(run.fight!.player.x - up.x) < 90 && !run.fight!.rush && run.fight!.boss?.wakes !== null && !wakeful(run.fight!);
 		if (Math.abs(now - this.rowsAt) <= 1000 && sign === this.#reading) return false;
 		this.#reading = sign;
 		const last = this.overhead, all = this.due(now), kind = this.game.railway.kind(this.timed(now), now), line = this.#line(now);
@@ -223,7 +223,7 @@ export class Trains extends Part {
 		// One that went while a menu was open is long gone.
 		return !!last && now - last.at < 5000 && last.rows.some((r) => r.at > last.at && r.at <= now);
 	}
-	/** Whether she's near enough to the sign to read it. Farther off it would only be in the way, and so it would with a boss there, asleep or not. */
+	/** Whether she's near enough to the sign to read it. Farther off it would only be in the way, and so it would with a boss there, asleep or not, or in a room that says so until there's nothing left to burn. */
 	#reading = false;
 	/** The trains as they were a second ago. One that was still to come then, and isn't now, is overhead. */
 	overhead: { at: number; rows: BoardRow[] } | null = null;

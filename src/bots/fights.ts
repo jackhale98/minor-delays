@@ -47,8 +47,8 @@ export function bouts(content: FightContent = fightContent): Bout[] {
 			if (seen.has(s.id) || (!own(s.id) && !some.has(s.id) && !bossOf(content, s.id))) continue;
 			seen.add(s.id);
 			all.push({ id: s.id, name: s.name, kind: 'station', ...where(s.id) });
-			const { lights, in: first, rooms = {} }: Partial<Beyond> = beyondAt(content, s.id) ?? {};
-			for (const room of lights ? Object.keys(rooms) : []) if (room !== first && content.rooms[room]!.nests && !(bossOf(content, s.id) && content.rooms[room]!.fits === 'end')) all.push({ id: `${s.id}/${room}`, name: `${s.name}, ${named(room)}`, kind: 'room', room, ...where(s.id) });
+			const { lights, by, in: first, rooms = {} }: Partial<Beyond> = beyondAt(content, s.id) ?? {};
+			for (const room of lights || by ? Object.keys(rooms) : []) if ((room !== first || by) && content.rooms[room]!.nests && !(bossOf(content, s.id) && content.rooms[room]!.fits === 'end')) all.push({ id: `${s.id}/${room}`, name: `${s.name}, ${named(room)}`, kind: 'room', room, ...where(s.id) });
 			if (bossOf(content, s.id)) all.push({ id: `${s.id}-end`, name: `${s.name}, the end`, kind: 'end', ...where(content.beyond[s.id]!.after ?? s.id), at: s.id });
 		}
 	}

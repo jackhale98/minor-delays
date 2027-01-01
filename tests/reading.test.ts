@@ -11,9 +11,11 @@ import { placeAt, stand } from '../src/rules/track.ts';
 
 const ALL = [...lines.values()].flatMap((folder) => { const { stations, places } = rails(folder); return stations.filter((id) => id !== home.station).map((id) => ({ id, line: folder.line.id, page: placeAt(places, stations, stations.indexOf(id)).madeOf.page! })); });
 const THERE = ALL.filter(({ page }) => !fightContent.things[page]!.waits), LINES = Object.fromEntries([...lines].map(([id, folder]) => [id, rails(folder)]));
+/** The place with the page in it, if it isn't on the platform. It is where there's something in the way of the place. */
+const down = (id: string) => { const place = beyondAt(fightContent, id); return place?.by ? undefined : place; };
 /** In the room with the page in it, at a station that's dark or lit. */
 function inside({ id, line }: { id: string; line: string }, lit: boolean): Shift {
-	const s = Shift.start(fightContent, { seed: 1, weapon: Object.keys(fightContent.weapons)[0]!, kind: 'day', lines: LINES, line: home.line, home: home.station, lit: lit ? [home.station, id] : [home.station], has: [], owns: [], tools: [], tool: null }), below = beyondAt(fightContent, id);
+	const s = Shift.start(fightContent, { seed: 1, weapon: Object.keys(fightContent.weapons)[0]!, kind: 'day', lines: LINES, line: home.line, home: home.station, lit: lit ? [home.station, id] : [home.station], has: [], owns: [], tools: [], tool: null }), below = down(id);
 	Object.assign(s.run, { at: stand(s.run.lines, line, id), phase: 'fork' });
 	s.getOff();
 	if (below) { s.run.beyond = { place: id, seconds: 0, taken: [], rooms: {} }; goIn(fightContent, s.run, Object.keys(below.rooms).find((r) => fightContent.rooms[r]!.uses?.some((u) => u.does === 'read'))!, null); }
@@ -28,12 +30,12 @@ describe('what there is to read', () => {
 		expect(where(dark)).toHaveLength(1);
 		expect(where(lit)).toEqual(where(dark));
 		// Nothing dark keeps the ones that stop anybody or anything, or catch the light.
-		if (!beyondAt(fightContent, at.id) || beyondAt(fightContent, at.id)!.lights) expect(reads(dark)).toBe(false);
+		if (!down(at.id) || down(at.id)!.lights) expect(reads(dark)).toBe(false);
 		expect(reads(lit)).toBe(true);
 		expect([art.things[at.page]!.frames.glint, art.things[at.page]!.notes.bright, art.things[at.page]!.notes.light]).toEqual([undefined, undefined, undefined]);
 	});
 	test.each(ALL.filter(({ page }) => fightContent.things[page]!.waits))('at $id only turns up with the lights', (at) => {
-		const { lights } = beyondAt(fightContent, at.id) ?? { lights: true }, seen = (lit: boolean) => inside(at, lit).run.fight!.things.some((t) => t.kind === at.page);
+		const { lights } = down(at.id) ?? { lights: true }, seen = (lit: boolean) => inside(at, lit).run.fight!.things.some((t) => t.kind === at.page);
 		expect([seen(false), seen(true)]).toEqual([!lights, true]);
 	});
 	test('gets in nobody\'s way, if it\'s made to be read', () => {

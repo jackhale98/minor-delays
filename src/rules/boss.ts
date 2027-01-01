@@ -85,7 +85,7 @@ export function bossIn({ beyond, enemies, rooms }: FightContent, place: string |
 /** Whether a place's nests are all in its first room, and its boss is on its own farther in. Then each of them pays what it pays. */
 export const apartFrom = ({ beyond }: Pick<FightContent, 'beyond'>, place: string): boolean => !!beyond[place]?.lights;
 /** What clearing the end of a place is worth, with whatever its boss adds. Where they're apart, `boss` says whether it's for that, and without it it's for both. */
-export function worth(content: FightContent, place: string, boss?: boolean) { const alone = apartFrom(content, place) && boss !== undefined, { powers, ...rest } = (!(alone && boss) && content.beyond[place]!.pays) || { powers: 0, finds: 0, skips: 0 }, more = alone && !boss ? undefined : content.enemies[bossOf(content, place) ?? '']?.pays; return { ...rest, powers: powers + (more?.powers ?? 0), also: more?.also ?? [] }; }
+export function worth(content: FightContent, place: string, boss?: boolean) { const alone = apartFrom(content, place) && boss !== undefined, { powers, ...rest } = (!(alone && boss) && content.beyond[place]!.pays) || { powers: 0, finds: 0, skips: 0, minutes: undefined }, more = alone && !boss ? undefined : content.enemies[bossOf(content, place) ?? '']?.pays; return { ...rest, powers: powers + (more?.powers ?? 0), also: more?.also ?? [] }; }
 /** Its growth, once it's up. */
 export const body = ({ boss, growth }: Fight): Growth | undefined => (boss?.id == null ? undefined : growth.find((e) => e.id === boss.id));
 /** Whether it's up, or on its way. */
