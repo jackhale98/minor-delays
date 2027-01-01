@@ -1,0 +1,23 @@
+# Jumper cables: two leads in a coil, with a toothed clamp on the end of each.
+# foot: rows below the spot it stands on.
+
+foot 1
+
+[whole]
+kgk.kgk....kgk.kgk.
+kggkggk....kggkggk.
+kGgkgGk....kGgkgGk.
+.kGgGk......kGgGk..
+..kGk........kGk...
+.koooOk....kGQQQk..
+kooOOOOk..kGGQQQQk.
+kooOkOOk..kGGQkQQk.
+.kkokkk....kkkGkk..
+..kok.......kGk....
+..koOkkkkkkkGQk....
+.kkkooooooookQQkk..
+kGGkkkkkkkkoOkkQQk.
+kGk.......kOk...kQk
+kGQkkkkkkkoOkkkkQQk
+.kGGGGGGGkOOQQQQQk.
+..kkkkkkkkkkkkkkk..

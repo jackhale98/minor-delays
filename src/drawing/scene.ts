@@ -29,7 +29,7 @@ import { Effects, GETS } from './effects.ts';
 import { DIM, lamps } from './flicker.ts';
 import { Follower, resting } from './follower.ts';
 import { type Dying, gone, Growing } from './growing.ts';
-import { Hose, jetOf } from './hose.ts';
+import { fallsShort, Hose, jetOf } from './hose.ts';
 import { NOSE, spurts, type Washer } from './washer.ts';
 import { Mirrors } from './mirrors.ts';
 import { Monsters } from './monsters.ts';
@@ -455,9 +455,11 @@ export class Scene {
 	#wet(t: ThingHere): string[] { return this.art.things[t.kind]!.notes.water!.map(String); }
 	/** The tip of the tool, in the room. Standing, firing brings it up, whatever frame she was in a moment ago. Walking, it stays where it is. */
 	#tip(run: Run, fight: Fight): { x: number; y: number } | null {
-		const p = fight.player, how = pose(this.#who, fight), at = this.sprites.tip(PERSON, run.weapon, p.still > 0 ? { ...how, frames: ['fire1', ...how.frames], left: p.face < 0 } : how);
+		const p = fight.player, short = this.#short(run, fight), how = pose(this.#who, fight, short), at = this.sprites.tip(PERSON, run.weapon, p.still > 0 ? { ...how, frames: ['fire1', ...how.frames], left: short === null ? p.face < 0 : how.left } : how);
 		return at && { x: p.x + at.x, y: p.y + at.y };
 	}
+	/** Which way her water's falling short of the boss, if it is. */
+	#short(run: Run, fight: Fight): number | null { return fallsShort({ content: this.content, run, fight }); }
 	#put(s: Sprite, x: number, y: number): void { this.#g.drawImage(s.image, Math.round(x) + s.x, Math.round(y) + s.y); }
 	#shadow(x: number, y: number, width: number): void { const g = this.#g; g.globalAlpha = 0.4; oval(g, '#04161b', x, y, width / 2, 1.5); g.globalAlpha = 1; }
 	#blink(times: number, now = this.#fight!.time): boolean { return !this.calm && Math.floor(now * times) % 2 === 1; }
@@ -691,7 +693,7 @@ export class Scene {
 	}
 	/** The washer itself, with the water jumping out of it when there's as much as it'll hold. */
 	#washer(fight: Fight, washer: Washer): void {
-		const { x, y } = washer.at!, { way, left, up } = washer, has = pressure(fight.player), full = has >= 0.995, on = spraying(fight), shudders = !this.calm && (full || on) && Math.floor(fight.time * (on ? 26 : 16)) % 2 === 0, s = this.sprites.washer(way, has, washer.turn, shudders, left), deep = this.#deep(fight, { x, y }), it = () => this.#put(s, x, y - up);
+		const { x, y } = washer.at!, { way, left, up } = washer, has = pressure(fight.player), full = has >= 0.995, on = spraying(fight) || this.#hose.short, shudders = !this.calm && (full || on) && Math.floor(fight.time * (on ? 26 : 16)) % 2 === 0, s = this.sprites.washer(way, has, washer.turn, shudders, left), deep = this.#deep(fight, { x, y }), it = () => this.#put(s, x, y - up);
 		if (deep) return wading(this.#g, x, y, deep.up ?? 6, 22, deep.letters, this.art.palette, fight.time, this.calm, it);
 		this.#shadow(x, y - 1, way === 'side' ? 21 : 16);
 		it();
@@ -700,7 +702,7 @@ export class Scene {
 		for (let i = 0; i < leaks.length; i += 2) { const col = leaks[i]! - rows[0]!.length / 2; spurts(this.#g, this.art.palette, Math.round(x + (left ? -col : col)), y - up - rows.length + leaks[i + 1]!, fight.time, this.calm); }
 	}
 	#pose(run: Run, fight: Fight): Pose {
-		const how = pose(this.#who, fight);
+		const how = pose(this.#who, fight, this.#short(run, fight));
 		if (this.#holds) return { ...how, frames: ['found', 'stand1'], left: fight.player.face < 0, flash: false };
 		// With nothing else to do she looks at what's on the wall.
 		return how.frames[0]!.startsWith('stand') && this.#parts.reads({ content: this.content, run, fight }) !== null ? { ...how, frames: ['reads', ...how.frames] } : how;

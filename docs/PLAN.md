@@ -643,7 +643,7 @@ The Blue Line's rule holds here too: a fight has to make sense where it is. Abou
 | Jackson Square | [Interstate 95 was going to run through here. It was canceled in 1972, after the land had been cleared](https://en.wikipedia.org/wiki/Jackson_Square_station) | Acres of cleared land, and growth has found the road roller. It turns to face you, makes up its mind, and flattens whatever’s in its way. Nothing you’ve got hurts it. Stand so there’s a nest between you, and step aside. It goes for bait too. | Leftover mural paint, for one wall |
 | Stony Brook | [There was a real Stony Brook. It was moved to the other side of the tracks in the early 1880s](https://en.wikipedia.org/wiki/Stony_Brook_station_(MBTA)) | It’s moved back. It runs across the floor, and not always in the same place: kick the board and it goes down the other bed, and takes whatever’s in that with it. A nest under water is shut, but it’s filling up, and it all comes out when the water’s gone. So wait until they’re coming up the dry bed at you. | A frog |
 | Green Street | [Art galleries have been run inside the station since 1998](https://en.wikipedia.org/wiki/Green_Street_station) | Some of the paintings blink. Those are the nests, and the rest are only growth having its portrait done. She shoots at whichever one she’s standing under. Every few seconds the lights dip and the eyes slide along from one frame to another, so watch where they go. | A painting that doesn’t |
-| Forest Hills | [The 1987 station was designed to look like a greenhouse](https://en.wikipedia.org/wiki/Forest_Hills_station_(MBTA)) | It’s very much a greenhouse. Stand in the light and shoot the glass above it, and it comes down on whatever’s under it. That can be you. Pull a board off the wall and hold it up. | An orange tree |
+| Forest Hills | [The 1987 station was designed to look like a greenhouse](https://en.wikipedia.org/wiki/Forest_Hills_station_(MBTA)) | It’s very much a greenhouse. Stand in the light and break the glass above it, and it comes down on whatever’s under it. That can be you. Pull a board off the wall and hold it up. | An orange tree |
 
 **The boss is the Reading Express, at Oak Grove.** Community College has [a whole platform](https://en.wikipedia.org/wiki/Community_College_station) for express trains to Reading that never ran. Now one's running, and it isn't stopping. A polite voice announces what it's about to do, and halfway through it starts lying.
 
@@ -741,7 +741,7 @@ Fights that aren't on the platform, because of the rule that a fight has to make
 
 **The passing train** can come back from Savin Hill to Braintree. Savin Hill has [a Commuter Rail track and the Braintree trains](https://en.wikipedia.org/wiki/Savin_Hill_station) beside it, and at Braintree [two railroad tracks run next to the Red Line's](https://en.wikipedia.org/wiki/Braintree_station_(MBTA)).
 
-**What growth wears.** Red and Mattapan have no column in [Monsters](MONSTERS.md#what-each-line-wears) yet.
+**What growth wears.** The Red Line's are drawn, on `claude/red-drafts`. Neither line has a column in [Monsters](MONSTERS.md#what-each-line-wears) yet.
 
 | | Red | Mattapan |
 | --- | --- | --- |
@@ -927,7 +927,7 @@ Sources: the MBTA's [system description](https://www.mass.gov/doc/appendix-b-mbt
 | Orange | Moving Shortly, State. Built | Crew key | **The Orange Line** |
 | Orange | Reading Express, Oak Grove | | Jumper cables |
 | Orange | Fall Schedule, Forest Hills. Built | | Pry bar |
-| Red | *Suggested:* Everything Must Go, in the bargain basement at Downtown Crossing. It gets marked down as you go: 25 percent off, then 50, then 75 | Jumper cables | **The Red Line** |
+| Red | A customer, in the bargain basement at Downtown Crossing. It's four growths in one long coat and a hat, and it gets marked down as you go: 25 percent off, then 50, then 75, with one fewer in the coat each time. The cables start a floor polisher to knock the bottom one out. *Suggested:* it's called Everything Must Go | Jumper cables | **The Red Line** |
 | Red | The train that splits in two, north of JFK/UMass | Smoke mask, from Broadway. The tunnel to the split is full of smoke | *Not settled* |
 | Red | The alewife, past Alewife | | Switch iron |
 | Mattapan | The one in the snow. *Suggested:* it's at Ashmont, and it has the whole line snowed in | Switch iron | **The Mattapan Line** |

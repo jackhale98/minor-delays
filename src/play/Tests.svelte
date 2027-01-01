@@ -7,26 +7,26 @@
 	const HOURS: [ShiftKind | null, string][] = [[null, 'Now'], ['rush', 'Rush'], ['late', 'Late'], ['owl', 'No trains']], HOMES = [['first', 'First night'], ['trip', 'First trip home'], ['some', 'A few pieces up'], ['all', 'All of home']] as const;
 	const GROUPS = ['Stations', 'Hours', 'Alerts and buses', 'Home', 'Monsters'] as const;
 	let open = $state<(typeof GROUPS)[number] | null>(null), hour = $state<ShiftKind | null>(null);
-	const boots = $derived(game.gifts.map((t) => game.content.tools[t]!.name.toLowerCase()).join(', '));
+	const boots = $derived(game.test.gifts.map((t) => game.content.tools[t]!.name.toLowerCase()).join(', '));
 </script>
 
 <div class="tests">
-	{#if game.passages.length + game.tries.length + game.visits.length}<div class="row"><b>To try</b>{#each game.passages as { id, name } (id)}<button class="try" onclick={() => game.goThrough(id)}>{name}</button>{/each}{#each game.tries as t (t.name)}<button class="try" onclick={() => game.hop(t)}>{t.name}</button>{/each}{#each game.visits as v (v.name)}<button class="try" onclick={() => game.drop(v)}>{v.name}</button>{/each}</div>{/if}
-	<div class="row"><b>Weapon</b>{#each game.arsenal as { id, name } (id)}<button aria-pressed={game.save.weapon === id} onclick={() => game.give(id)}>{name}</button>{/each}</div>
-	<div class="row"><b>Tests</b><button onclick={() => location.assign(game.anyRoom)}>Any station or room</button>{#each GROUPS as g (g)}<button aria-expanded={open === g} onclick={() => (open = open === g ? null : g)}>{g}</button>{/each}</div>
+	{#if game.test.passages.length + game.test.tries.length + game.test.visits.length}<div class="row"><b>To try</b>{#each game.test.passages as { id, name } (id)}<button class="try" onclick={() => game.test.goThrough(id)}>{name}</button>{/each}{#each game.test.tries as t (t.name)}<button class="try" onclick={() => game.test.hop(t)}>{t.name}</button>{/each}{#each game.test.visits as v (v.name)}<button class="try" onclick={() => game.test.drop(v)}>{v.name}</button>{/each}</div>{/if}
+	<div class="row"><b>Weapon</b>{#each game.test.arsenal as { id, name } (id)}<button aria-pressed={game.save.weapon === id} onclick={() => game.test.give(id)}>{name}</button>{/each}</div>
+	<div class="row"><b>Tests</b><button onclick={() => location.assign(game.test.anyRoom)}>Any station or room</button>{#each GROUPS as g (g)}<button aria-expanded={open === g} onclick={() => (open = open === g ? null : g)}>{g}</button>{/each}</div>
 	<div class="group" hidden={open !== 'Stations'}>
 		<div class="row"><i>With what you'd have by then.</i></div>
-		{#each game.places as { id, name, place, boss } (id)}
-			<div class="row"><b>{name}</b><button onclick={() => game.visit(id, [], false, 0, true)}>Fight</button><button onclick={() => game.visit(id, [])}>Cleared</button><button onclick={() => game.visit(id, game.gifts)}>Cleared, with {boots}</button>{#if boss}<button onclick={() => game.visit(id, game.gifts, true)}>Boss</button>{/if}{#if place}<i>{place}</i>{/if}</div>
+		{#each game.test.places as { id, name, place, boss } (id)}
+			<div class="row"><b>{name}</b><button onclick={() => game.test.visit(id, [], false, 0, true)}>Fight</button><button onclick={() => game.test.visit(id, [])}>Cleared</button><button onclick={() => game.test.visit(id, game.test.gifts)}>Cleared, with {boots}</button>{#if boss}<button onclick={() => game.test.visit(id, game.test.gifts, true)}>Boss</button>{/if}{#if place}<i>{place}</i>{/if}</div>
 		{/each}
 	</div>
-	<div class="group row" hidden={open !== 'Hours'}>{#each HOURS as [k, name] (name)}<button aria-pressed={hour === k} onclick={() => { hour = k; game.pretend(k); }}>{name}</button>{/each}</div>
+	<div class="group row" hidden={open !== 'Hours'}>{#each HOURS as [k, name] (name)}<button aria-pressed={hour === k} onclick={() => { hour = k; game.test.pretend(k); }}>{name}</button>{/each}</div>
 	<div class="group row" hidden={open !== 'Alerts and buses'}>
-		<button onclick={() => game.replay()}>Alert: notice</button><button onclick={() => game.replay(true)}>Alert: station</button>
-		{#each game.shuttled as { id, name } (id)}<button onclick={() => game.shuttles(false, false, id)}>Alert: shuttle{name}</button><button onclick={() => game.shuttles(true, false, id)}>Shuttle bus{name}</button><button onclick={() => game.shuttles(true, true, id)}>Shuttle bus past lit stations{name}</button>{/each}
+		<button onclick={() => game.test.replay()}>Alert: notice</button><button onclick={() => game.test.replay(true)}>Alert: station</button>
+		{#each game.test.shuttled as { id, name } (id)}<button onclick={() => game.test.shuttles(false, false, id)}>Alert: shuttle{name}</button><button onclick={() => game.test.shuttles(true, false, id)}>Shuttle bus{name}</button><button onclick={() => game.test.shuttles(true, true, id)}>Shuttle bus past lit stations{name}</button>{/each}
 	</div>
-	<div class="group row" hidden={open !== 'Home'}>{#each HOMES as [so, name] (so)}<button onclick={() => game.settle(so)}>{name}</button>{/each}</div>
-	<div class="group row" hidden={open !== 'Monsters'}><button onclick={() => game.tryOut()}>Monsters in a car</button></div>
+	<div class="group row" hidden={open !== 'Home'}>{#each HOMES as [so, name] (so)}<button onclick={() => game.test.settle(so)}>{name}</button>{/each}</div>
+	<div class="group row" hidden={open !== 'Monsters'}><button onclick={() => game.test.tryOut()}>Monsters in a car</button></div>
 </div>
 
 <style>
