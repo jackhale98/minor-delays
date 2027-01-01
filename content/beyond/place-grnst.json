@@ -1,1 +1,1 @@
-{ "door": "stairs-up", "goes": { "in": "Go up", "out": "Go down" }, "lights": true, "in": "art-gallery", "rooms": { "art-gallery": {} } }
+{ "door": "stairs-up", "box": [485, 60, 568, 117], "sign": { "thing": "stairs-sign", "x": 480, "y": 92, "box": [471, 60, 489, 95] }, "goes": { "in": "Go up", "out": "Go down" }, "lights": true, "in": "art-gallery", "rooms": { "art-gallery": {} } }

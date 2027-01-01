@@ -52,6 +52,7 @@ Most of these are here because a room got it wrong.
 - Something that stops growth, such as the padlock, a shock or a knock, stops whatever it was in the middle of.
 - If she has to wait for something, she can see from across the room when it's ready.
 - One hint at most, in one short sentence. It doesn't cover her or the thing it's about.
+- A hint is only for something she can't see, like Back Bay's wind doubling her shots. A button that shows up where something can be done says enough.
 - It doesn't play like a stop near it on the same line.
 - The hint shows wherever she's standing, from the spot she starts at. Try it from the bottom of the floor, and by standing still.
 - What she uses is near the middle of the room, or near where she starts.
@@ -125,6 +126,8 @@ It's done the same way, except that it keeps its orange crew case, because orang
 - A box that stops shots is at least 16 deep. A long thing's shadow comes from its `size`, so make that half its width, less 2.
 - Draw about 40 more rows of floor, for tablets. Look at the right end with the lights on, because that's where a pattern gets cut off.
 - Start her about 40 to the side of the stairs. Solid things stay 8 clear of the front edge.
+- Stairs down out of a room are a hole with a rail: `stairs-down` at 42, `y`, with `box` `[0, y - 38, 80, y + 14]`, and the right end open. `up` is at 90, `y - 8`, with a `reach` of 20, and she starts clear of it, at about 114. A kit's `looks` draws it in another material. Check nothing the room moves runs into it, and run its fight.
+- A platform's way down is the `door` in its `content/beyond` file, with a `box` so nobody gets behind or into it. Stairs up have `[485, 60, 568, 117]` on a platform 560 wide, and a `sign` on its pole, which is a thing of its own so she passes in front of it. Stairs that go down have `[488, 60, 568, 127]`. A thing with `"stairs": true` is walked into on a platform, keeps its button all across its open end in a room, and needs a `grown` frame for the dark.
 - Something big that moves keeps off the spots in `uses`, where finds turn up.
 - A part that keeps growth's ids needs a `back`, because growth gets new ones when she comes back in.
 - A part's drawing is made again when the lights come on. What has to carry on past a win goes in the part's own state.

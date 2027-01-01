@@ -931,6 +931,7 @@ export class Game extends Made {
 		if (this.#climb) return this.#climbing();
 		const input = this.controls.read(pad?.axes);
 		if (input.use || (input.special && this.safe)) { this.use(); if (this.screen !== 'play') return; input.special = false; }
+		if (shift.takes(input)) { this.use(); if (this.screen !== 'play') return; }
 		const before = run.fight!;
 		if (this.#waiting) {
 			this.#platform();

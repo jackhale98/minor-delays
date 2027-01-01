@@ -137,8 +137,8 @@ export class Bot {
 		const maul = heavy({ content, run });
 		const about = f.growth.filter((e) => !idle({ content }, e)), awake = about.filter((e) => !e.asleep), reach = (e: Growth) => apart(e, p) - size(e.kind) + (e.asleep ? 60 : 0), near = about.filter((e) => !above(e) && !parted({ content, run, fight: f }, p, e)).reduce<Growth | null>((best, e) => (!best || reach(e) < reach(best) ? e : best), null), close = near ? apart(near, p) : 999;
 		const act: Input = { x: 0, y: 0 };
-		// The middle of what floor there is, in front of any walls.
-		const middle = (Math.max(f.top, ...f.things.flatMap((t) => (t.box && !content.things[t.kind]!.over ? [t.box[3]] : []))) + f.bottom) / 2;
+		// The middle of what floor there is, in front of any walls. One that goes right to the front edge is in a corner, with the floor beside it.
+		const middle = (Math.max(f.top, ...f.things.flatMap((t) => (t.box && !content.things[t.kind]!.over && t.box[3] < f.bottom ? [t.box[3]] : []))) + f.bottom) / 2;
 		let x = 0, y = 0;
 		// Somewhere she'd do well to stay, and whether she's there. Nothing that walks comes in after her, so she needn't step out of its way.
 		// With something heavy that's no use for long, unless a dash from there would get to what everything's coming out of.

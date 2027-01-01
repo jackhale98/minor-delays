@@ -14,7 +14,9 @@ const cart = (at: [number, number][]): Shoves => ({ do: 'shoves', thing: 'market
 /** Up to three of them, wherever in the room there's somewhere for one. */
 everywhere((room) => {
 	const all: [number, number][] = [];
-	for (let y = room.top + 24; y < room.bottom - 8; y += 9) for (let x = 60; x < room.width - 60; x += 25) if (all.length < 3 && !wrong(fightContent, cart([...all, [x, y]]), room).length) all.push([x, y]);
+	// Past any wall that's built on to the left-hand end, so a cart can't shut her into the corner behind it.
+	const clear = Math.max(60, ...room.things.flatMap(({ box }) => (box && box[0] <= 0 ? [box[2] + 40] : [])));
+	for (let y = room.top + 24; y < room.bottom - 8; y += 9) for (let x = clear; x < room.width - 60; x += 25) if (all.length < 3 && !wrong(fightContent, cart([...all, [x, y]]), room).length) all.push([x, y]);
 	return cart(all);
 });
 

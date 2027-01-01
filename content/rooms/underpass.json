@@ -7,7 +7,7 @@
   "bottom": 212,
   "dark": 0.42,
   "without": ["eel", "lamp-eater"],
-  "start": {"x": 90, "y": 180},
+  "start": {"x": 114, "y": 180},
   "nests": {"enemy": "nest", "from": [0, 0, 0], "every": 3.5, "perMinute": 18, "at": [{"x": 215, "y": 192}, {"x": 350, "y": 112}, {"x": 440, "y": 192}]},
   "does": [
     {
@@ -27,13 +27,13 @@
     }
   ],
   "uses": [
-    {"does": "up", "x": 50, "y": 190, "reach": 28},
+    {"does": "up", "x": 90, "y": 190, "reach": 20},
     {"does": "read", "x": 150, "y": 98, "reach": 22},
     {"does": "take", "x": 500, "y": 104, "reach": 22},
     {"does": "tool", "x": 270, "y": 150, "reach": 24}
   ],
   "things": [
-    {"thing": "stairs-down", "x": 50, "y": 206},
+    {"thing": "stairs-down", "x": 42, "y": 198, "box": [0, 160, 80, 212]},
     {"role": "page", "x": 150, "y": 92},
     {"thing": "lot-dumpster", "x": 480, "y": 140, "box": [442, 122, 518, 140]}
   ]

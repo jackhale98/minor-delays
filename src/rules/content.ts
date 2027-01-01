@@ -356,6 +356,8 @@ export interface Thing {
 	size: number;
 	/** Nobody can walk through it. */
 	solid?: boolean;
+	/** Stairs she takes. On a platform, walking into the way in is taking them. In a room, the button for them is offered all the way across the open end. */
+	stairs?: boolean;
 	/** Something to read that only turns up with the lights. Anything else there is to read has been there all along. */
 	waits?: boolean;
 	/** A dash goes over it, and so does anything that's thrown. It has to have a `box`. */
@@ -609,6 +611,8 @@ export interface Beyond {
 	by?: string;
 	/** The floor that takes up, if it's a building and not only a doorway. She goes in from in front of it. */
 	box?: Box;
+	/** The sign on its pole beside the way in, which stands on its own so that she passes in front of it. */
+	sign?: { thing: string; x: number; y: number; box: Box };
 	/** The nests in its first room keep the whole station dark. She clears whatever's on the platform and goes in, and until they're gone that's the only room that's open. Without this, the fight for the station is on its platform. */
 	lights?: boolean;
 	/** Who's on the platform until then, and where, if it isn't the usual. */
