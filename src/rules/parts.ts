@@ -46,6 +46,7 @@ import * as starves from './parts/starves.ts';
 import * as steams from './parts/steams.ts';
 import * as swings from './parts/swings.ts';
 import * as switches from './parts/switches.ts';
+import * as trundles from './parts/trundles.ts';
 import * as tumbles from './parts/tumbles.ts';
 import { helps as fed } from './powered.ts';
 import type { Away, Fight, Growth, Sim } from './state.ts';
@@ -122,6 +123,7 @@ export type Doing =
 	| steams.Doing
 	| swings.Doing
 	| switches.Doing
+	| trundles.Doing
 	| tumbles.Doing;
 const list = (): List => ({
 	blinks,
@@ -169,6 +171,7 @@ const list = (): List => ({
 	steams,
 	swings,
 	switches,
+	trundles,
 	tumbles
 });
 

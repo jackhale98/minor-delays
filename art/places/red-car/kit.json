@@ -8,6 +8,16 @@
     ],
     "lamps": {"bay": "lamp", "screen": "lamp", "screen-right": "lamp", "cab": "lamp", "cab-left": "lamp", "door": "lamp-door"},
     "kinds": {
+      "no-seats": {
+        "rooms": ["car-no-seats"],
+        "events": ["folded@bay"],
+        "worn": ["folded"],
+        "plain": ["folded"],
+        "doors": ["door", "door-sticker", "door-plain"],
+        "also": [[{"draw": "sign", "x": 241, "y": 2}], [{"draw": "sign", "x": 121, "y": 2}]],
+        "over": {"screen": "seats-out", "screen-right": "seats-out", "cab": "seats-out-cab", "cab-left": "seats-out-cab-left"},
+        "works": 4
+      },
       "blackout": {
         "rooms": ["car-blackout"],
         "events": ["folded@bay", "wide@bay"],

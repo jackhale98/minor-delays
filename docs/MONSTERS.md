@@ -35,13 +35,13 @@ To retire a kind or a twist, put `"hidden": true` in its file. Nothing else has 
 
 It comes from how the line is built and powered, as in the plan's [Surroundings](PLAN.md#surroundings).
 
-| | Blue | Orange | Green |
-| --- | --- | --- | --- |
-| Why | Third rail in the tunnel, overhead wire past Airport | New cars with screens and cameras that still work | Overhead wire, trolleys |
-| Crawler | Insulator, as now | Security camera | Hanger off the overhead wire |
-| Lamp-eater | Tunnel lamp, as now | Information screen | Headlight |
-| Door-holder | Sliding door | Sliding door, with its warning light | Folding door |
-| Feeder | Knife switch, then a pantograph | Battery | Pantograph |
+| | Blue | Orange | Red | Green |
+| --- | --- | --- | --- | --- |
+| Why | Third rail in the tunnel, overhead wire past Airport | New cars with screens and cameras that still work | Everybody was moving out, and it got into the boxes | Overhead wire, trolleys |
+| Crawler | Insulator, as now | Security camera | Cardboard box, upside down | Hanger off the overhead wire |
+| Lamp-eater | Tunnel lamp, as now | Information screen | Lampshade, lamp still on | Headlight |
+| Door-holder | Sliding door | Sliding door, with its warning light | Fridge door, magnets and all | Folding door |
+| Feeder | Knife switch, then a pantograph | Battery | Power strip | Pantograph |
 
 A small fry has a fuse on its head, a pickpocket lives in a farebox and a straphanger carries a loudspeaker, on every line so far. The eel and the nest wear nothing. The Green column has its drawings and waits for the line.
 

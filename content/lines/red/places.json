@@ -6,55 +6,104 @@
     "open": true,
     "madeOf": { "seats": "seat-red", "loose": "suitcase", "page": "plaque" },
     "wears": {
-      "crawler": "camera",
-      "lamp-eater": "screen",
+      "crawler": "box",
+      "lamp-eater": "lampshade",
       "small-fry": "fuse",
       "pickpocket": "farebox",
-      "door-holder": { "shell": "door-orange", "tone": { "L": "!", "O": "&", "o": "$" } },
-      "feeder": "battery",
+      "door-holder": "fridge-door",
+      "feeder": "power-strip",
       "straphanger": "horn"
-    }
+    },
+    "does": [
+      { "do": "trundles", "first": 3, "rests": 3, "warns": 1.7, "many": 2, "has": [
+        { "thing": "moving-fridge", "long": 30, "wide": 38, "speed": 50, "gathers": 190, "damage": 9, "sounds": { "warns": "fridge-rocks", "comes": "fridge-rolls", "over": "fridge-stops" } },
+        { "thing": "office-chair", "long": 18, "wide": 22, "speed": 165, "bounces": 5, "damage": 4, "sounds": { "warns": "chair-spins", "comes": "chair-rolls", "over": "chair-bumps" } },
+        { "thing": "loose-mattress", "long": 78, "wide": 16, "speed": 34, "slides": true, "sounds": { "comes": "mattress-slides", "over": "mattress-stops" } }
+      ] }
+    ]
   },
   {
     "id": "ashmont",
     "from": "place-asmnl",
     "to": "place-asmnl",
     "open": true,
-    "madeOf": { "seats": "seat-red", "loose": "suitcase", "page": "plaque" }
+    "madeOf": { "seats": "seat-red", "loose": "suitcase", "page": "plaque" },
+    "does": [
+      { "do": "trundles", "first": 3, "rests": 3, "warns": 1.7, "many": 2, "has": [
+        { "thing": "moving-fridge", "long": 30, "wide": 38, "speed": 50, "gathers": 190, "damage": 9, "sounds": { "warns": "fridge-rocks", "comes": "fridge-rolls", "over": "fridge-stops" } },
+        { "thing": "office-chair", "long": 18, "wide": 22, "speed": 165, "bounces": 5, "damage": 4, "sounds": { "warns": "chair-spins", "comes": "chair-rolls", "over": "chair-bumps" } },
+        { "thing": "loose-mattress", "long": 78, "wide": 16, "speed": 34, "slides": true, "sounds": { "comes": "mattress-slides", "over": "mattress-stops" } }
+      ] }
+    ]
   },
   {
     "id": "shawmut",
     "from": "place-smmnl",
     "to": "place-smmnl",
     "open": false,
-    "madeOf": { "seats": "seat-red", "loose": "suitcase", "page": "plaque" }
+    "madeOf": { "seats": "seat-red", "loose": "suitcase", "page": "plaque" },
+    "does": [
+      { "do": "trundles", "first": 3, "rests": 3, "warns": 1.7, "many": 2, "has": [
+        { "thing": "moving-fridge", "long": 30, "wide": 38, "speed": 50, "gathers": 190, "damage": 9, "sounds": { "warns": "fridge-rocks", "comes": "fridge-rolls", "over": "fridge-stops" } },
+        { "thing": "office-chair", "long": 18, "wide": 22, "speed": 165, "bounces": 5, "damage": 4, "sounds": { "warns": "chair-spins", "comes": "chair-rolls", "over": "chair-bumps" } },
+        { "thing": "loose-mattress", "long": 78, "wide": 16, "speed": 34, "slides": true, "sounds": { "comes": "mattress-slides", "over": "mattress-stops" } }
+      ] }
+    ]
   },
   {
     "id": "dorchester",
     "from": "place-fldcr",
     "to": "place-jfk",
     "open": true,
-    "madeOf": { "seats": "seat-red", "loose": "suitcase", "page": "plaque" }
+    "madeOf": { "seats": "seat-red", "loose": "suitcase", "page": "plaque" },
+    "does": [
+      { "do": "trundles", "first": 3, "rests": 3, "warns": 1.7, "many": 2, "has": [
+        { "thing": "moving-fridge", "long": 30, "wide": 38, "speed": 50, "gathers": 190, "damage": 9, "sounds": { "warns": "fridge-rocks", "comes": "fridge-rolls", "over": "fridge-stops" } },
+        { "thing": "office-chair", "long": 18, "wide": 22, "speed": 165, "bounces": 5, "damage": 4, "sounds": { "warns": "chair-spins", "comes": "chair-rolls", "over": "chair-bumps" } },
+        { "thing": "loose-mattress", "long": 78, "wide": 16, "speed": 34, "slides": true, "sounds": { "comes": "mattress-slides", "over": "mattress-stops" } }
+      ] }
+    ]
   },
   {
     "id": "dorchester-tunnel",
     "from": "place-andrw",
     "to": "place-pktrm",
     "open": false,
-    "madeOf": { "seats": "seat-red", "loose": "suitcase", "page": "plaque" }
+    "madeOf": { "seats": "seat-red", "loose": "suitcase", "page": "plaque" },
+    "does": [
+      { "do": "trundles", "first": 3, "rests": 3, "warns": 1.7, "many": 2, "has": [
+        { "thing": "moving-fridge", "long": 30, "wide": 38, "speed": 50, "gathers": 190, "damage": 9, "sounds": { "warns": "fridge-rocks", "comes": "fridge-rolls", "over": "fridge-stops" } },
+        { "thing": "office-chair", "long": 18, "wide": 22, "speed": 165, "bounces": 5, "damage": 4, "sounds": { "warns": "chair-spins", "comes": "chair-rolls", "over": "chair-bumps" } },
+        { "thing": "loose-mattress", "long": 78, "wide": 16, "speed": 34, "slides": true, "sounds": { "comes": "mattress-slides", "over": "mattress-stops" } }
+      ] }
+    ]
   },
   {
     "id": "bridge",
     "from": "place-chmnl",
     "to": "place-chmnl",
     "open": true,
-    "madeOf": { "seats": "seat-red", "loose": "suitcase", "page": "plaque" }
+    "madeOf": { "seats": "seat-red", "loose": "suitcase", "page": "plaque" },
+    "does": [
+      { "do": "trundles", "first": 3, "rests": 3, "warns": 1.7, "many": 2, "has": [
+        { "thing": "moving-fridge", "long": 30, "wide": 38, "speed": 50, "gathers": 190, "damage": 9, "sounds": { "warns": "fridge-rocks", "comes": "fridge-rolls", "over": "fridge-stops" } },
+        { "thing": "office-chair", "long": 18, "wide": 22, "speed": 165, "bounces": 5, "damage": 4, "sounds": { "warns": "chair-spins", "comes": "chair-rolls", "over": "chair-bumps" } },
+        { "thing": "loose-mattress", "long": 78, "wide": 16, "speed": 34, "slides": true, "sounds": { "comes": "mattress-slides", "over": "mattress-stops" } }
+      ] }
+    ]
   },
   {
     "id": "cambridge-tunnel",
     "from": "place-knncl",
     "to": "place-alfcl",
     "open": false,
-    "madeOf": { "seats": "seat-red", "loose": "suitcase", "page": "plaque" }
+    "madeOf": { "seats": "seat-red", "loose": "suitcase", "page": "plaque" },
+    "does": [
+      { "do": "trundles", "first": 3, "rests": 3, "warns": 1.7, "many": 2, "has": [
+        { "thing": "moving-fridge", "long": 30, "wide": 38, "speed": 50, "gathers": 190, "damage": 9, "sounds": { "warns": "fridge-rocks", "comes": "fridge-rolls", "over": "fridge-stops" } },
+        { "thing": "office-chair", "long": 18, "wide": 22, "speed": 165, "bounces": 5, "damage": 4, "sounds": { "warns": "chair-spins", "comes": "chair-rolls", "over": "chair-bumps" } },
+        { "thing": "loose-mattress", "long": 78, "wide": 16, "speed": 34, "slides": true, "sounds": { "comes": "mattress-slides", "over": "mattress-stops" } }
+      ] }
+    ]
   }
 ]

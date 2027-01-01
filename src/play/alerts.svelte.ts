@@ -5,7 +5,7 @@ import { STEP } from '../rules/fight.ts';
 import { fixing } from '../rules/finds.ts';
 import type { Trouble } from '../rules/state.ts';
 import { bused } from '../rules/track.ts';
-import { stopsApart, stretchesOf } from '../trains/ways.ts';
+import { endsOf, stopsApart, stretchesOf } from '../trains/ways.ts';
 import { about, type Posted, short, told } from './notice.ts';
 import { list, money } from './words.ts';
 import { type LiveAlert, underway } from '../trains/alerts.ts';
@@ -55,8 +55,8 @@ export class Alerts extends Part {
 	}
 	/** What's said about one, on the sign and over the speakers. */
 	#replaces(stretch: readonly string[], line = this.game.line): string {
-		const [first, last] = [stretch[0], stretch.at(-1)];
-		return `Shuttle buses replace trains and some riders ${first && last ? `between ${this.game.name(first)} and ${this.game.name(last)}` : `on the ${line.name}`}.`;
+		const ends = endsOf(line, stretch).map((some) => `${some.length === 2 ? 'both ' : ''}${list(some.map((id) => this.game.name(id)))}`);
+		return `Shuttle buses replace trains and some riders ${ends.length ? `between ${ends.join(' and ')}` : `on the ${line.name}`}.`;
 	}
 	/** For testing: what was posted once, in place of what is now. */
 	replay: { line: string; said: LiveAlert[] } | null = null;
@@ -75,7 +75,7 @@ export class Alerts extends Part {
 		const rows = this.#rowsOf();
 		if (JSON.stringify(rows) !== JSON.stringify(this.posted)) this.posted = rows;
 		// The map has all of hers on it, the one she's on first.
-		const others = (this.game.screen === 'map' ? this.game.hers : []).filter((id) => id !== this.game.line.id).map((id) => { const { line } = this.game.world.lines.get(id)!, alerts = this.#remains(this.#said(id), line); return { line, alerts, posted: this.#rowsOf(alerts, line) }; }), all = [{ line: this.game.line, alerts: this.list, posted: this.posted }, ...others];
+		const others = (this.game.screen === 'map' ? this.game.charted : []).filter((id) => id !== this.game.line.id).map((id) => { const { line } = this.game.world.lines.get(id)!, alerts = this.#remains(this.#said(id), line); return { line, alerts, posted: this.#rowsOf(alerts, line) }; }), all = [{ line: this.game.line, alerts: this.list, posted: this.posted }, ...others];
 		if (JSON.stringify(all.map((t) => [t.alerts, t.posted])) !== JSON.stringify(this.troubles.map((t) => [t.alerts, t.posted]))) this.troubles = all;
 	}
 	/** Where she is on a line, or where she'd set out from. */

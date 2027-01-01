@@ -34,6 +34,7 @@ The 30 station ideas for the Blue and Orange lines come down to these.
 | **Comes on a beat** | Doors, a passing train, crossing gates | Oak Grove, Sullivan Square, Roxbury Crossing. Every Orange car | `doors`, `passes`, `splits`, `commutes`, and `sends`, which she sets off herself |
 | **Comes down the room,** and stops at any wall that stops shots | Barrels off a street that's dug up | North Station | `tumbles` |
 | **Comes for her,** in a straight line, and hits whatever's in between | A road roller | Jackson Square | `charges` |
+| **Goes loose in the room,** and stays wherever something stops it | A fridge, an office chair and a mattress. They go straight and gather speed, bounce, or slide and push | Every Red car | `trundles` |
 | **Makes growth** out of what comes down to it, unless she takes a piece away | An assembly line | Assembly | `makes` |
 | **Lets growth in** until she's seen to it | Doors at both ends of a room, a gap in a fence, pipes in the wall, an escalator | Orient Heights, Downtown Crossing, Aquarium's pump room, and packed cars from Airport to Wonderland | `locks`, `ends`, `pipes`, `escalates` |
 | **Falls** where its shadow is | Shop signs off a truck, a pane of glass | Community College, Forest Hills | `drops`, `glazes`, and the boss's `strike` |

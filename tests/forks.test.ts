@@ -6,7 +6,9 @@ import type { Track } from '../src/rules/state.ts';
 import { ahead, between, joins, lay, minutesFrom, onward, stand, stopsFrom } from '../src/rules/track.ts';
 import { stretches } from '../src/play/switches.ts';
 import { scheduled } from '../src/trains/timetable.ts';
-import { alongOf, runsOf, stopsApart, stretchesOf, wayOf } from '../src/trains/ways.ts';
+import { dots } from '../src/play/railway.ts';
+import { readTrips } from '../src/trains/mbta.ts';
+import { alongOf, endsOf, runsOf, stopsApart, stretchesOf, wayOf } from '../src/trains/ways.ts';
 
 // A line that forks: a, b and c, and from there either x and y or p. The list has one branch and then the other.
 const LIST = ['a', 'b', 'c', 'x', 'y', 'p'], RUNS = [['a', 'b', 'c', 'x', 'y'], ['a', 'b', 'c', 'p']];
@@ -84,6 +86,25 @@ describe.each(forked.map((f) => [f.line.name, f] as const))('%s', (_, folder) =>
 			const right = all.filter((d) => wayOf(line, timetable, back, [...d.stops.keys()].slice([...d.stops.keys()].indexOf(past)), d.stops.get(past)!) === r).length;
 			expect(right / all.length, ids[near(r)]).toBeGreaterThan(0.9);
 		}
+	});
+	test('a train coming into the fork that isn\'t in the timetable is on the branch its platform says', () => {
+		const at = ids.indexOf(fork), back: 0 | 1 = side ? 0 : 1, past = ids.slice().filter((id) => runs.every((run) => run.includes(ids.indexOf(id))) && id !== fork), now = Date.parse('2026-12-29T15:00:00Z'), own = line.apart![fork]!, [next] = past.toSorted((a, b) => Math.abs(ids.indexOf(a) - at) - Math.abs(ids.indexOf(b) - at));
+		expect(own.flat().toSorted()).toEqual(line.stations[at]!.platforms.filter((p) => own.flat().includes(p)).toSorted());
+		for (const [r, platforms] of own.entries()) for (const platform of platforms) {
+			const row = (stop: string, minutes: number) => ({ id: stop, attributes: { direction_id: back, arrival_time: new Date(now + minutes * 6e4).toISOString(), departure_time: new Date(now + minutes * 6e4 + 2e4).toISOString() }, relationships: { trip: { data: { id: 'ADDED-1' } }, stop: { data: { id: stop } } } });
+			const live = readTrips(line, { data: [row(platform, 1), row(line.stations[ids.indexOf(next!)]!.platforms[0]!, 4)] });
+			expect(dots(line, timetable, now, live).map((d) => d.run), platform).toEqual([r]);
+		}
+		// Where it calls comes first: one that's going to a branch is on that one.
+		for (const [r, run] of runs.entries()) { const end = side ? run.at(-1)! : run[0]!; expect(wayOf(line, timetable, side, [at, end], null, runs.length - 1 - r)).toBe(r); }
+	});
+	test('the ends of a stretch are a station on each branch it takes in, after the one they all lead to', () => {
+		const end = (r: number) => ids[side ? runs[r]!.at(-1)! : runs[r]![0]!]!, far = ids[side ? runs[0]![0]! : runs[0]!.at(-1)!]!, both = runs.map((_, r) => end(r)), stretch = (some: readonly number[]) => ids.filter((_, i) => some.includes(i));
+		const branch = (run: readonly number[]) => (side ? run.slice(run.indexOf(ids.indexOf(fork))) : run.slice(0, run.indexOf(ids.indexOf(fork)) + 1));
+		expect(endsOf(line, ids)).toEqual([[far], both]);
+		expect(endsOf(line, stretch(runs.flatMap(branch)))).toEqual([[fork], both]);
+		for (const [r, run] of runs.entries()) expect(endsOf(line, stretch(branch(run))).flat().toSorted()).toEqual([fork, end(r)].toSorted());
+		expect(endsOf(line, [])).toEqual([]);
 	});
 	test('she can walk to either station that\'s next, and set off for the one she picks', () => {
 		const next = onward(laid, fork, side).map((by) => ahead(laid, fork, side, by)[0]!);

@@ -47,7 +47,7 @@ December 30, 2026. The site opens on the front page, and Play starts the real ga
 **This is made, and isn't in the game yet:**
 
 - *Waiting for its line:* the Green Line's curves. The owner has played them and they're fine.
-- *Waiting for the customer at Downtown Crossing:* the Red Line, with real trains to all 22 stations and to both ends, where it splits at JFK/UMass. It has its own cars, and its own plain platform in the tunnels. You can only get to it on the test page. What rolls about in its cars, what the growth wears and the stations' own fights are still to come.
+- *Waiting for the customer at Downtown Crossing:* the Red Line, with real trains to all 22 stations and to both ends, where it splits at JFK/UMass. It has its own plain platform in the tunnels, and its own cars, with a fridge, an office chair and a mattress loose in them. Two of the cars have no seats, as two really did. Its growth got into the boxes, and that's what it wears. You can only get to it on the test page. The stations' own fights are still to come.
 - *Waiting for its turn:* two Green Line streets, which are drawn.
 
 **Next:** [Work under way](WORK.md) has the sections in order, and who's on what.
@@ -742,18 +742,18 @@ Fights that aren't on the platform, because of the rule that a fight has to make
 
 **The passing train** can come back from Savin Hill to Braintree. Savin Hill has [a Commuter Rail track and the Braintree trains](https://en.wikipedia.org/wiki/Savin_Hill_station) beside it, and at Braintree [two railroad tracks run next to the Red Line's](https://en.wikipedia.org/wiki/Braintree_station_(MBTA)).
 
-**What growth wears.** The Red Line's are drawn, on `claude/red-drafts`. Neither line has a column in [Monsters](MONSTERS.md#what-each-line-wears) yet.
+**What growth wears.** The Red Line's are in, and [Monsters](MONSTERS.md#what-each-line-wears) has them, all but its twist. Mattapan's are still to come.
 
 | | Red | Mattapan |
 | --- | --- | --- |
 | Why | It got into the boxes | It got into the trolley shop |
 | Crawler | A cardboard box, upside down | A trolley's gong |
 | Lamp-eater | A lampshade, lamp still on | A lit destination sign |
-| Door-holder | A fridge door, magnets and all | A freight car door |
+| Door-holder | A fridge door, held inside out, with its shelves still full | A freight car door |
 | Feeder | A power strip | A trolley motor |
 | Twist | **Fragile.** It says so on the box. When it dies, what was in the box goes rolling the way you were shooting | **Shy.** It shuts its eyes, so in the dark it's gone until it moves |
 
-**What riders complain about.** In 2008 the MBTA [took the seats out of two cars](https://en.wikipedia.org/wiki/Red_Line_(MBTA)) to fit more people in. One of those turns up now and then. There's nothing to get behind, and the fridge has the whole car.
+**What riders complain about.** In 2008 the MBTA [took the seats out of two cars](https://en.wikipedia.org/wiki/Red_Line_(MBTA)) to fit more people in. Those are cars 1802 and 1803. They had large stickers beside the doors, so you can tell one before you get on. There's nothing to get behind, and the fridge has the whole car.
 
 ### The Red Line's bosses
 
@@ -903,6 +903,8 @@ The owner suggested *T: An MBTA Musical* as a guide to what's known to be wrong 
 The show also has the Orange Line train that caught fire on a bridge. That stays out: nothing copies a real accident. The Red Line's is a car with no seats, [with the rest of its ride](#what-the-red-lines-like-to-ride).
 
 The owner has tried the Green Line's curves, and sliding about on a phone is fine. It has 69 stops, though, so try a long ride before building them all. Still to check: the whale limit, against a better source.
+
+Two things are drawn for a line with one branch, and the Green Line has more. On the map up close, every side branch is at the same height, so they'd be on top of each other (`OVER` in `src/map/layout.ts`). On the sign over the platform, a fourth row of stations falls off the top (`TOP` in `src/play/Strip.svelte`).
 
 Sources: the MBTA's [system description](https://www.mass.gov/doc/appendix-b-mbta-system-description/download) for the Blue Line's power, and Wikipedia's pages on the [Blue](https://en.wikipedia.org/wiki/Blue_Line_(MBTA)), [Orange](https://en.wikipedia.org/wiki/Orange_Line_(MBTA)), [Red](https://en.wikipedia.org/wiki/Red_Line_(MBTA)), [Green](https://en.wikipedia.org/wiki/Green_Line_(MBTA)) and [Mattapan](https://en.wikipedia.org/wiki/Mattapan_Line) lines. The railroad beside the Orange Line is on the pages for the [Southwest Corridor](https://en.wikipedia.org/wiki/Southwest_Corridor_(Massachusetts)) and the [Haverhill Line](https://en.wikipedia.org/wiki/Haverhill_Line), and the screens in its cars are in [CommonWealth Beacon](https://commonwealthbeacon.org/transportation/5-takeaways-from-new-orange-line-car/). Check each fact again before it goes into a station book.
 

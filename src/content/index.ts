@@ -18,6 +18,11 @@ import type { Home, Line, LineFolder, StationFacts, Timetable, Try, Visit } from
 // Every folder in content/lines is a line. Adding one adds it to the game: nothing here names any of them.
 const files = import.meta.glob('/content/lines/*/*.json', { eager: true, import: 'default' });
 
+/** Which platforms each way along a line has to itself, if it forks and the map says. */
+function apartOn({ id, runs }: Line): Line['apart'] {
+	const drawing = Object.values(drawn).find((l) => l.id === id), ways = runs?.map((run) => drawing?.runs.find(({ stops }) => stops?.join() === run.join())?.platforms ?? {}), at = new Set(ways?.flatMap((w) => Object.keys(w)));
+	return at.size ? Object.fromEntries([...at].map((station) => [station, ways!.map((w) => w[station] ?? [])])) : undefined;
+}
 function readLines(): Map<string, LineFolder> {
 	const folders = new Set(Object.keys(files).map((path) => path.slice(0, path.lastIndexOf('/'))));
 	const lines = new Map<string, LineFolder>();
@@ -29,7 +34,8 @@ function readLines(): Map<string, LineFolder> {
 		};
 		const read = { line: file('line') as Line, timetable: file('timetable') as Timetable, places: file('places') as Place[], stations: file('stations') as Record<string, StationFacts>, switchboard: files[`${folder}/switchboard.json`] as string[] | undefined };
 		if (lines.has(read.line.id)) throw new Error(`Two folders are both the ${read.line.id} line`);
-		lines.set(read.line.id, read);
+		const apart = apartOn(read.line);
+		lines.set(read.line.id, apart ? { ...read, line: { ...read.line, apart } } : read);
 	}
 	return lines;
 }

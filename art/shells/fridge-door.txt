@@ -1,0 +1,56 @@
+# A fridge door, held with its inside facing out. It looks over the top. Nothing on it that is on the fridge: no handle, no drawing.
+# Must be recognized: a thin white door with shelves in it, and what was on them: eggs, a bottle, jars.
+
+[front]
+pin 7 12
+.mmmmmmmmmmmm.
+mwwwwwwwwwwwwM
+mwGwGwGwGwGGwM
+mwggggggggggwM
+mwGOGGGGNGGGwM
+mwGoGMMGNGwGwM
+mwGoGMMGNGwGwM
+mwggggggggggwM
+mwGwUUGFGooGwM
+mwGwUUGFGooGwM
+mwggggggggggwM
+mwwwwwwwwwwwwM
+.MMMMMMMMMMMM.
+
+[over]
+pin 12 8
+.mmmmmmmmmmmmmmmmmmmmmm.
+mwwwwwwwwwwwwwwwwwwwwwwM
+mwGGGGGGgGGGGGGgGGGGGGwM
+mwGwGwGGgGOGNGGgGUUGFGwM
+mwGwGwGGgGoGNMMgGUUGFGwM
+mwGwGwGGgGoGNMMgwUUGFGwM
+mwGGGGGGgGGGGGGgGGGGGGwM
+mwwwwwwwwwwwwwwwwwwwwwwM
+.MMMMMMMMMMMMMMMMMMMMMM.
+
+[off]
+pin 7 12
+.....mmmmmmmmmmmm.
+...mwwwwwwwwwwwwM.
+...mwGwGwGwGwGGwM.
+...mwggggggggggwM.
+..mwGOGGGGNGGGwM..
+..mwGoGMMGNGwGwM..
+..mwGoGMMGNGwGwM..
+.mwggggggggggwM...
+.mwGwUUGFGooGwM...
+.mwGwUUGFGooGwM...
+mwggggggggggwM....
+mwwwwwwwwwwwwM....
+.MMMMMMMMMMMM.....
+
+[down]
+pin 11 6
+....mmmmmmmmmmmmmmmmmm.
+...mwwwwwwwwwwwwwwwwwM.
+..mwGwGwGgGoGNGgGUUGwM.
+.mwGwGwGgGoGMMGgGUUwM..
+mwGGGGGGgGGGGGGgGGGwM..
+mwwwwwwwwwwwwwwwwwwM...
+.MMMMMMMMMMMMMMMMMM....

@@ -22,7 +22,9 @@ export function readTrips(line: Line, { data, included = [] }: Answer<Prediction
 		if (!trip || station < 0 || at === null) continue;
 		const due = schedule.get(related(row, 'schedule') ?? '');
 		if (!trips.has(trip)) trips.set(trip, { trip, direction, stops: [] });
-		trips.get(trip)!.stops.push({ station, at, leaves, planned: moment(due?.departure_time ?? due?.arrival_time) });
+		const found = trips.get(trip)!, own = line.apart?.[line.stations[station]!.id]?.findIndex((some) => some.includes(related(row, 'stop')!)) ?? -1;
+		if (own >= 0) found.run = own;
+		found.stops.push({ station, at, leaves, planned: moment(due?.departure_time ?? due?.arrival_time) });
 	}
 	for (const trip of trips.values()) trip.stops.sort((a, b) => a.at - b.at);
 	return [...trips.values()];

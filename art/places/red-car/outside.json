@@ -22,6 +22,7 @@
   "painted": {},
   "styles": {
     "ordinary": {"lit": 10, "open": "out-open", "most": 1, "years": 0},
+    "no-seats": {"lit": 7, "open": "out-open-bare", "over": {"out-side": "out-bare-side", "out-left": "out-bare-left", "out-right": "out-bare-right"}, "most": 1, "years": 0},
     "blackout": {"lit": 1, "open": "out-open-dark", "most": 0, "years": 0}
   }
 }

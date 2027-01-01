@@ -45,13 +45,13 @@ export function lamps(line: Line, timetable: Timetable, now: number, live: LiveT
 		if (out.some((l) => l.row?.trip === next.trip)) continue;
 		const way = next.direction;
 		// Where it starts from: the first stop the feed has for it, or the first one the timetable does.
-		const known = live?.find((t) => t.trip === next.trip)?.stops ?? [], ways = runs.flatMap((stops, run) => {
+		const { stops: known = [], run: own } = live?.find((t) => t.trip === next.trip) ?? {}, ways = runs.flatMap((stops, run) => {
 			if (!stops.includes(here) || !stops.includes(next.to)) return [];
 			const order = way ? stops : stops.toReversed();
 			for (const station of order) { const d = scheduled(line, timetable, station, now - 6e4, next.at).find((d) => d.trip === next.trip); if (d) return [{ run, station, at: d.at }]; }
 			return [{ run, station: order[0]!, at: Infinity }];
 		});
-		const { run, station } = known.length ? { run: wayOf(line, timetable, way, known.map((s) => s.station), known[0]!.planned), station: known[0]!.station } : ways.toSorted((a, b) => a.at - b.at)[0]!, closed = shut[run]!, from = place(run, station), mine = place(run, here);
+		const { run, station } = known.length ? { run: wayOf(line, timetable, way, known.map((s) => s.station), known[0]!.planned, own), station: known[0]!.station } : ways.toSorted((a, b) => a.at - b.at)[0]!, closed = shut[run]!, from = place(run, station), mine = place(run, here);
 		// One that would've come through where the buses are sets out from this side of them.
 		const starts = way ? closed.slice(0, mine).lastIndexOf(true) + 1 : closed.indexOf(true, mine), turns = way ? starts > from : starts >= 0 && starts < from;
 		out.push({ ...lamp(next.trip, run, way, turns ? starts : from, [], true), ...(turns && { from: runs[run]![starts]! }) });

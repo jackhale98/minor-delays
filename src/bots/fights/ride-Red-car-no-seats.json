@@ -1,0 +1,6 @@
+{
+	"tries": 24,
+	"fights": {
+		"ride-Red/car-no-seats": {"fire-hose, middling":[96,2.4,139],"fire-hose, practiced":[100,1.9,145],"rivet-gun, middling":[96,2.1,126],"rivet-gun, practiced":[100,1.9,128],"third-rail-coil, middling":[100,2.9,146],"third-rail-coil, practiced":[100,2.3,150],"track-hammer, middling":[100,1.6,130],"track-hammer, practiced":[100,1.2,130]}
+	}
+}

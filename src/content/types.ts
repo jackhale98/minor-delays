@@ -21,6 +21,8 @@ export interface Line {
 	stations: Station[];
 	/** The ids of the stations along each way its trains go, if it forks, in the same order as the list. A branch is one of its own, and has the stations it shares too. The one that's listed first is the one a tunnel leads into. */
 	runs?: string[][];
+	/** At a station where each of those has platforms of its own, which ones those are, in the same order. It comes from the line's drawing on the map (content/map/lines/). */
+	apart?: Record<string, string[][]>;
 	/** How many minutes along the line each station is, by the real timetable on a weekday. On a branch that's still counted from the start of the line. It's kept here because a station has to stay as hard as it is, whatever this week's trains do. */
 	minutes: number[];
 }

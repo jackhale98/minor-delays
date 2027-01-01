@@ -120,6 +120,12 @@ export class Trains extends Part {
 	idle({ direction, to }: Pick<BoardRow, 'direction' | 'to'>): boolean { return !!this.game.shift!.busTo(direction, this.game.stations[to]); }
 	/** The next train each way its trains can go from here, the first to come first. That's one each way, and one more for each branch still ahead. */
 	nexts(rows: readonly BoardRow[]): BoardRow[] { return [...new Set(([1, 0] as const).flatMap((way) => runsOf(this.game.line).flatMap((run) => (run.includes(this.game.at) && rows.find((r) => r.direction === way && run.includes(r.to))) || [])))]; }
+	/** The ones there's room for on the sign, soonest first. Where the line forks, every way on that has a train coming gets a row before any has two. */
+	#fits(all: readonly BoardRow[], room: number): BoardRow[] {
+		if (runsOf(this.game.line).filter((run) => run.includes(this.game.at)).length < 2) return all.slice(0, room);
+		const first = new Set(this.nexts(all)), on = [...all.filter((r) => first.has(r)), ...all.filter((r) => !first.has(r))].slice(0, room);
+		return all.filter((r) => on.includes(r));
+	}
 	/** A train as the board has it. */
 	#line(now: number) { return (r: BoardRow): BoardLine => { const here = r === this.sideOf(r.direction).trains.row, idle = this.idle(r); return { trip: r.trip, to: idle ? IDLE : this.game.line.stations[this.ends(r)]!.name, when: this.when(r, now), load: this.game.content.shifts.loads[r.load]!.name, cargo: idle ? '' : this.game.content.finds[cargo(this.game.content, r.service)]!.board, number: here ? this.game.switchboard.switches?.numbers[r.service] : undefined, here, right: r.direction === 1, homeward: this.homeward(r.direction, this.game.stations[r.to]) }; }; }
 	/** Whether a train from here goes toward home, or toward where she'd change for it. `to` is where it ends, if the line forks. */
@@ -169,7 +175,7 @@ export class Trains extends Part {
 			// With one in, the one right behind it is on the sign too. It's held outside until the platform's clear.
 			// Where the buses run takes up two lines, so there's one train fewer.
 			const stands = this.sides.some((s) => s.trains.row), behind = this.sides.find((s) => s.trains.row && s.trains.waiting.length)?.trains.waiting[0] ?? rows.find((r) => r.at - now < BEHIND);
-			const list = this.game.closed || this.game.between ? [] : stands ? [...here, ...(behind ? [behind] : [])] : [...here, ...rows].slice(0, this.game.alerts.shuttle ? 2 : 3);
+			const list = this.game.closed || this.game.between ? [] : stands ? [...here, ...(behind ? [behind] : [])] : this.#fits([...here, ...rows], this.game.alerts.shuttle ? 2 : 3);
 			// Far enough ahead, the feed runs out and it's the timetable again.
 			this.game.feed = list.length && !list[0]!.live ? 'timetable' : this.#state;
 			this.adrift = this.#off;
