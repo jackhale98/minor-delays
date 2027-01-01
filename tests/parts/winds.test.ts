@@ -1,0 +1,195 @@
+import { describe, expect, test } from 'vitest';
+import { Bot, buttons } from '../../src/bots/bot.ts';
+import { fightContent } from '../../src/content/index.ts';
+import { STEP } from '../../src/rules/fight.ts';
+import { aims, GETS, gone, NEAR, pace, stopped, type Winds, worth, wrong } from '../../src/rules/parts/winds.ts';
+import { aimed, helps } from '../../src/rules/parts.ts';
+import { Shift } from '../../src/rules/shift.ts';
+import type { Happened } from '../../src/rules/state.ts';
+import { f, light, put, STILL } from '../rules.ts';
+import { everywhere } from './everywhere.ts';
+import { arrive, at, CRAWLER, hereOf, partOf, place, rang } from './there.ts';
+
+const [ID, ROOM] = Object.entries(fightContent.rooms).find(([, r]) => r.does?.some((p) => p.do === 'winds'))!, PART = partOf(ROOM, 'winds'), CLOCK = ROOM.things.find((t) => t.thing === PART.thing)!;
+const AT = Object.keys(fightContent.beyond).find((s) => fightContent.beyond[s]!.in === ID)!;
+const sim = (s: Shift) => ({ content: s.content, run: s.run, fight: f(s) });
+// Something flat, wherever there's room for it.
+const flat = 'paper-her';
+everywhere((): Winds => ({ ...PART, thing: flat }), (room) => ({ things: [...room.things, { thing: flat, x: Math.round(room.width * 0.4), y: Math.round((room.top + room.bottom) / 2) }] }));
+
+describe('the clock', () => {
+	const still = { health: 200, full: 200, timer: 1e6, second: 1e6, stun: 1e6 }, KEYS = { x: CLOCK.x, y: CLOCK.y + 12 };
+	/** In front of it with nobody about but a nest in the corner that's asleep, so the room isn't cleared. It's stopped, unless it has this long left. */
+	const alone = (left = 0) => {
+		const { s, here } = at('winds');
+		f(s).growth = [];
+		put(s, 'nest', ROOM.width - 16, ROOM.top + 4, { ...still, nest: true, asleep: true });
+		place(s, KEYS.x, KEYS.y);
+		Object.assign(here.now, { left });
+		Object.assign(s.run, { health: 100, full: 100, powers: {} });
+		return { s, here };
+	};
+	type There = ReturnType<typeof alone>;
+	/** So many seconds of standing there, shooting or not. */
+	const wait = ({ s }: There, seconds: number, fires = false): Happened[] => { const all: Happened[] = []; for (let t = STEP / 2; t < seconds; t += STEP) { if (!fires) f(s).player.fire = 9; s.step(STILL); all.push(...f(s).happened); } return all; };
+
+	test('just wound it takes a moment to get going, then it races, and it gets slower until it stops', () => {
+		const all = alone(PART.runs), { s, here } = all, at = (left: number) => { here.now.left = left; return pace(sim(s), here); };
+		const paces = [PART.runs, PART.runs - GETS, PART.runs / 2, 0.01, 0].map(at);
+		expect(paces[0]).toBeLessThan(0.5);
+		expect(paces[1]).toBeGreaterThan(PART.fast * 0.9);
+		expect(paces[1]).toBeGreaterThan(paces[2]!);
+		expect(paces[2]).toBeGreaterThan(paces[3]!);
+		expect(paces[3]).toBeGreaterThan(0);
+		expect(paces[4]).toBe(0);
+	});
+	test('it runs for as long as its file says, and says when it stops', () => {
+		const all = alone(PART.runs), heard = wait(all, PART.runs - 0.1);
+		expect([stopped(sim(all.s), all.here), rang(heard, PART.sounds!.comes!)]).toEqual([false, 0]);
+		expect(rang(wait(all, 0.3), PART.sounds!.comes!)).toBe(1);
+		expect(stopped(sim(all.s), all.here)).toBe(true);
+	});
+	test('once it\'s stopped, so has everything but her', () => {
+		const all = alone(), { s } = all, fight = f(s), e = put(s, CRAWLER, KEYS.x + 90, KEYS.y, { health: 50, full: 50, stun: 0 }), spit = { x: KEYS.x + 50, y: KEYS.y, vx: -60, vy: 0, left: 9, by: 'nest' };
+		fight.spits.push(spit as never);
+		fight.coming.push({ kind: CRAWLER, x: 300, y: 180, left: 0.5 } as never);
+		const was = JSON.stringify([e.x, e.y, e.phase, spit, fight.coming, fight.nextWave]);
+		wait(all, 3);
+		expect(JSON.stringify([e.x, e.y, e.phase, spit, fight.coming, fight.nextWave])).toBe(was);
+		const { x } = fight.player;
+		s.step({ x: 1, y: 0 });
+		expect(fight.player.x).toBeGreaterThan(x);
+	});
+	test('nothing of hers fills up again while it\'s stopped, so there\'s nothing to wait for', () => {
+		const all = alone(), { player } = f(all.s), waits = { dashWait: 0.5, specialWait: 3, baitWait: 4 };
+		Object.assign(player, waits);
+		wait(all, 3);
+		expect(player).toMatchObject(waits);
+		all.s.press();
+		wait(all, 1);
+		expect([player.dashWait <= 0, player.specialWait < 3, player.baitWait < 4]).toEqual([true, true, true]);
+	});
+	test('bait waits to go off as well, and so does rust', () => {
+		const all = alone(), { s } = all, e = put(s, CRAWLER, KEYS.x + 100, KEYS.y + 20, { ...still, rust: 5, rusting: 3 });
+		s.step({ ...STILL, bait: true });
+		const { left } = f(s).bait!;
+		wait(all, 5);
+		expect([f(s).bait!.left, e.health]).toEqual([left, 200]);
+	});
+	test('what she fires hangs in front of them, and lands when it\'s wound', () => {
+		const all = alone(), { s } = all, e = put(s, CRAWLER, KEYS.x + 80, KEYS.y + 20, still);
+		wait(all, 2, true);
+		const { shots } = f(s), were = shots.map(({ x, y }) => [x, y]);
+		expect([shots.length > 3, e.health, new Set(were.map(String)).size > 3]).toEqual([true, 200, true]);
+		wait(all, 0.5);
+		expect(f(s).shots.slice(0, were.length - 1).map(({ x, y }) => [x, y])).toEqual(were.slice(0, -1));
+		s.press();
+		wait(all, 1.5);
+		expect([f(s).shots.length, e.health < 200 - 3]).toEqual([0, true]);
+	});
+	test('so does a hit that needs no shot', () => {
+		const all = alone(), { s, here } = all, e = put(s, CRAWLER, KEYS.x + 50, KEYS.y + 10, still);
+		s.run.weapon = Object.entries(fightContent.weapons).find(([, w]) => w.standing?.some((p) => p.do === 'zap'))![0];
+		wait(all, 1, true);
+		expect([here.now.hung.length > 0, e.health]).toEqual([true, 200]);
+		s.press();
+		expect([here.now.hung, e.health < 200]).toEqual([[], true]);
+	});
+	test('what she\'s left up too long sinks first, and then it\'s gone', () => {
+		const all = alone(), { s } = all, shot = (left: number) => { wait(all, left); return f(s).shots[0]; };
+		put(s, CRAWLER, KEYS.x + 80, KEYS.y + 20, still);
+		for (let t = 0; t < 1 && !f(s).shots.length; t += STEP) s.step(STILL);
+		expect(shot(PART.hangs / 2)!.sinks).toBe(0);
+		expect(shot(PART.hangs / 2 - 0.4)!.sinks).toBeGreaterThan(0.3);
+		expect(shot(0.6)).toBeUndefined();
+	});
+	test('she can wind it from anywhere along the front once it\'s stopped, and not before', () => {
+		const { s, here } = alone(), can = (dx: number, dy: number) => { place(s, CLOCK.x + dx, CLOCK.y + dy); return !!s.near; }, half = fightContent.things[PART.thing]!.size;
+		expect(s.near).toMatchObject({ does: 'press', says: PART.button });
+		expect([can(half + NEAR.wide - 1, 10), can(-half - NEAR.wide + 1, 10), can(half + NEAR.wide + 2, 10), can(0, NEAR.deep - 1), can(0, NEAR.deep + 2)]).toEqual([true, true, false, true, false]);
+		here.now.left = 1;
+		expect(can(0, 10)).toBe(false);
+	});
+	test('she never aims at somebody who has enough on the way', () => {
+		const all = alone(), { s, here } = all, near = put(s, CRAWLER, KEYS.x + 60, KEYS.y + 20, { ...still, health: 2, full: 2 }), far = put(s, CRAWLER, KEYS.x - 90, KEYS.y + 20, still);
+		expect(aimed(sim(s), near)).toBe(0);
+		wait(all, 2, true);
+		expect([aims(sim(s), here, near), aims(sim(s), here, far), f(s).shots.some((o) => o.vx < 0)]).toEqual([-1, 0, true]);
+	});
+	test('she knocks down what\'s hanging there by walking into it', () => {
+		const all = alone(), { s } = all;
+		f(s).spits.push({ x: KEYS.x + 2, y: KEYS.y, vx: -60, vy: 0, left: 9, by: 'nest' } as never);
+		wait(all, 0.1);
+		expect([f(s).spits, s.run.health]).toEqual([[], 100]);
+	});
+	test('its hands go on from where they were each time it\'s wound', () => {
+		const { s, here } = alone();
+		expect(gone(here)).toBe(1);
+		s.press();
+		expect([here.now.wound, gone(here)]).toEqual([1, 0]);
+	});
+	test('going down the stairs and back up doesn\'t wind it, and what she\'d left in the air is gone', () => {
+		const all = alone(), { s } = all, up = ROOM.uses!.find((u) => u.does === 'up')!;
+		put(s, CRAWLER, KEYS.x + 80, KEYS.y + 20, still);
+		wait(all, 1, true);
+		place(s, up.x, up.y);
+		wait(all, 1.1);
+		s.goUp();
+		expect(f(s).room).not.toBe(ID);
+		s.step(STILL);
+		const down = s.content.rooms[f(s).room]!.uses!.find((u) => u.does === 'down')!;
+		place(s, down.x, down.y + 10);
+		s.goDown();
+		const { now } = hereOf(s, 'winds');
+		expect([f(s).room, now.left, now.hung, f(s).shots]).toEqual([ID, 0, [], []]);
+	});
+	test('it goes on from a save with everything still in the air', () => {
+		const all = alone(), { s } = all;
+		put(s, CRAWLER, KEYS.x + 80, KEYS.y + 20, still);
+		wait(all, 2, true);
+		const again = new Shift(s.content, JSON.parse(JSON.stringify(s.run)));
+		for (const one of [s, again]) { one.press(); for (let t = 0; t < 2; t += STEP) one.step(STILL); }
+		expect(JSON.parse(JSON.stringify(again.run.fight))).toEqual(JSON.parse(JSON.stringify(s.run.fight)));
+		expect(f(again).growth.find((e) => e.kind === CRAWLER)!.health).toBeLessThan(200);
+	});
+	test('once it\'s lit it runs, and there\'s nothing to wind', () => {
+		const all = alone(PART.runs), { s, here } = all;
+		light(s);
+		Object.assign(f(s), { over: null });
+		place(s, KEYS.x, KEYS.y);
+		expect([stopped(sim(s), here), pace(sim(s), here), s.near, helps(sim(s))]).toEqual([false, 1, null, []]);
+	});
+	test('a bot with nothing to put up there winds it all the same', () => {
+		const all = alone(), { s, here } = all;
+		wait(all, PART.hangs);
+		expect(worth(sim(s), here)).toBe(false);
+		wait(all, 1);
+		expect(worth(sim(s), here)).toBe(true);
+	});
+	test('a bot gets to it before it loses any', () => {
+		const all = alone(), { s, here } = all;
+		put(s, CRAWLER, KEYS.x + 80, KEYS.y + 20, still);
+		wait(all, 1, true);
+		expect([helps(sim(s))[0], worth(sim(s), here)]).toEqual([expect.objectContaining({ must: true, early: true }), false]);
+		wait(all, PART.hangs - 1.1);
+		expect([helps(sim(s))[0]!.early, worth(sim(s), here)]).toEqual([undefined, true]);
+	});
+});
+
+describe('up behind the clock', () => {
+	test('the clock\'s in sight as she comes in on the smallest phone', () => expect(CLOCK.x - ROOM.start!.x).toBeLessThan(190));
+	test('she has to wind it to be done, and somebody who does it gets there', () => {
+		for (const uses of [true, false]) { const s = arrive(AT), bot = new Bot(7, 1, uses); Object.assign(s.run, { health: 99, full: 99 }); for (let t = 0; t < 240 && !f(s).over; t += STEP) { buttons(s, bot); s.step(bot.input(s)); } expect([uses, f(s).over]).toEqual([uses, 'lit']); }
+	});
+});
+
+describe('one that\'s in the wrong place', () => {
+	const why = (more: Partial<Winds>, room = ROOM) => wrong(fightContent, { ...PART, ...more }, room).join();
+	test('is reported', () => {
+		expect(wrong(fightContent, PART, ROOM)).toEqual([]);
+		expect(why({}, { ...ROOM, things: [] })).toMatch(/to wind/);
+		expect(why({ first: PART.runs + 1 })).toMatch(/more left/);
+		expect(why({ fast: 0.5 })).toMatch(/faster than usual/);
+		expect(wrong(fightContent, PART, null).join()).toMatch(/in a room/);
+	});
+});

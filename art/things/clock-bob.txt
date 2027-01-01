@@ -1,0 +1,21 @@
+# The end of the big clock's pendulum.
+
+[whole]
+........k........
+.....kkkYkkk.....
+...kkYYYYYYYkk...
+..kkYyyyyyYYYkk..
+..kYyyyyyyyYYYk..
+.kYyywwwyyyyYYYk.
+.kYyywwwyyyyYYYk.
+.kYyywwwyyyyYYYk.
+kYYyyyyyyyyyYYYYk
+.kYyyyyyyyyyYYYk.
+.kYYyyyyyyyYYYYk.
+.kYYYyyyyyYYYYYk.
+..kYYYYYYYYYYYk..
+..kkYYYYYYYYYkk..
+...kkYYYYYYYkk...
+.....kkkYkkk.....
+........k........
+

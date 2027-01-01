@@ -269,7 +269,7 @@ export class Bot {
 			// With something heavy, a dash is how it hits anything.
 			const hits = maul && ready && !help.some((h) => h.must) && !threat && !p.heft && !f.boss?.riding && p.charge >= HEAVY.charge ? best({ content, run, fight: f }, maul, boots, this.uses, (at) => due({ content, run, fight: f }, at) < HEAVY.until) : null;
 			if (hits && hits.does >= Math.min(HEAVY.does, near?.health ?? 0)) return { x: hits.x, y: hits.y, dash: true };
-			act.dash = ((close < 22 && !kept) || across) && ready;
+			act.dash = ((close < 22 && !kept && !halts) || across) && ready;
 			if (charge && !threat && Math.abs(charge.x - p.x) < 16 && p.y - f.top < 46) return { x: (charge.x - p.x) / 46, y: -1, dash: true };
 			// Bait that's drawn a few of them in is worth a dash, if that's what sets it off.
 			const { bait } = f;
@@ -279,7 +279,7 @@ export class Bot {
 			act.bait = (f.growth.length > 4 || !!body(f)) && p.baitWait <= 0;
 		}
 		// Where the room says she'd do well to stand, if it can still get there and nothing's in its way. It shoots from there until it's time.
-		const spot = !threat && close > 20 ? help.find((h) => !h.about && !h.dash && apart(h, p) / SPEED.walk < h.left) : undefined;
+		const spot = !threat && (halts || close > 20) ? help.find((h) => !h.about && !h.dash && apart(h, p) / SPEED.walk < h.left) : undefined;
 		const over = spot && heads({ content, run, fight: f }, spot);
 		if (over) return { ...act, ...over, dash: p.dashing <= 0 && dashes({ content, run, fight: f }) > 0 };
 		if (spot && this.#pushed <= 10 && this.#aside <= 0) {

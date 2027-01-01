@@ -15,7 +15,7 @@ export interface Winds { do: 'winds'; thing: string; runs: number; /** How much 
 /** A hit that hasn't landed yet: on whom, how hard, and for how many seconds it's hung there. */
 export interface Hung { id: number; damage: number; how: Hit; age: number }
 /** How many seconds it has left in it, how much of the next moment has gone by, what's been hit and doesn't know it, and whoever has enough on the way to finish them. */
-export interface Wound { left: number; part: number; hung: Hung[]; done: number[] }
+export interface Wound { left: number; /** How many times she's wound it. */ wound: number; /** For how many seconds it's been stopped. */ stood: number; part: number; hung: Hung[]; done: number[] }
 export type Doing = Always<Winds, Wound>;
 
 export const shape = { thing: word, runs: more, first: maybe(more), fast: number, hangs: more, button: word, sounds };
@@ -32,9 +32,15 @@ export const spares = true;
 export const soon = (): number => Infinity;
 
 /** How far to each side of it she can wind it from, and how far in front. */
-export const NEAR = { wide: 16, deep: 30, up: 4 };
+export const NEAR = { wide: 22, deep: 30, up: 4 };
 /** How near something hanging in the air has to be for her to knock it down. */
 const KNOCKS = 8;
+/** What she fires still goes a little way before it hangs, each of them not quite as far as another, so they aren't all in one place: the least and how much more each time, in seconds, and how many until it starts again. `short` is how near one gets to whoever it would hit. */
+const LEAVES = { least: 0.05, each: 0.045, many: 5, short: 10 };
+/** How long it takes to get going once it's wound, in seconds, so she can see it coming. */
+export const GETS = 0.7;
+/** What she's about to lose starts to sink this long before it's gone, and how fast it falls by then. */
+export const DROOPS = 1.2;
 /** The least of its pace there is before it stops. */
 const LAST = 0.3;
 /** How long a bot leaves to get back to it with, over what the walk takes, and how fast it walks. */
@@ -45,11 +51,13 @@ export const clockIn = ({ fight }: Pick<Sim, 'fight'>, { thing }: Winds): ThingH
 /** Whether it has stopped, and everything with it. */
 export const stopped = ({ fight }: Pick<Sim, 'fight'>, { now }: Doing): boolean => now.left <= 0 && !rests(fight) && !fight.over;
 /** How fast everything but her is going, where 1 is the way it always does. */
-export const pace = (s: Pick<Sim, 'fight'>, here: Doing): number => (rests(s.fight) || s.fight.over ? 1 : stopped(s, here) ? 0 : Math.max(LAST, here.part.fast * here.now.left / here.part.runs));
+export const pace = (s: Pick<Sim, 'fight'>, here: Doing): number => (rests(s.fight) || s.fight.over ? 1 : stopped(s, here) ? 0 : Math.max(LAST, here.part.fast * here.now.left / here.part.runs * Math.min(1, (here.part.runs - here.now.left) / GETS)));
+/** How much of what one winding does it has done, from 0 to 1. It's done half of that well before half its time, because it's slowing down. */
+export const gone = ({ part, now }: Doing): number => 1 - (now.left / part.runs) ** 2;
 
-export const begins = ({ first, runs }: Winds): Wound => ({ left: first ?? runs, part: 0, hung: [], done: [] });
+export const begins = ({ first, runs }: Winds): Wound => ({ left: first ?? runs, wound: 0, stood: 0, part: 0, hung: [], done: [] });
 /** It goes on without her, and stops without her. What she'd left in the air is on the floor. */
-export const back = ({ now }: Doing, away: number): Wound => ({ left: Math.max(0, now.left - away), part: 0, hung: [], done: [] });
+export const back = ({ now }: Doing, away: number): Wound => ({ left: Math.max(0, now.left - away), wound: now.wound, stood: 0, part: 0, hung: [], done: [] });
 
 export const stills = (s: Sim, here: Doing): boolean => stopped(s, here);
 /** How many moments go by in the room in this one of hers. */
@@ -65,7 +73,13 @@ export function step(s: Sim, here: Doing, dt: number): void {
 		if ((now.left -= dt) <= 0) { now.left = 0; noise(s, part.sounds?.comes, clockIn(s, part) ?? p); }
 		return;
 	}
-	for (const shot of fight.shots) if ((shot.hangs = (shot.hangs ?? 0) + dt) > part.hangs) shot.left = 0;
+	now.stood += dt;
+	for (const [i, o] of fight.shots.entries()) {
+		const hung = o.hangs ?? 0;
+		if (hung < LEAVES.least + LEAVES.each * (i % LEAVES.many) && o.left > dt && !nears(s, o)) { o.x += o.vx * dt; o.y += o.vy * dt; o.left -= dt; }
+		if ((o.hangs = hung + dt) > part.hangs) o.left = 0;
+		o.sinks = Math.max(0, 1 - (part.hangs - o.hangs) / DROOPS);
+	}
 	for (const h of now.hung) h.age += dt;
 	now.hung = now.hung.filter((h) => h.age <= part.hangs);
 	// What was spat hangs there too, and she can knock it down.
@@ -74,6 +88,8 @@ export function step(s: Sim, here: Doing, dt: number): void {
 	fight.spits = fight.spits.filter((o) => o.left > 0);
 	now.done = finished(s, here);
 }
+/** Whether it's about to hit somebody, which has to wait. */
+const nears = (s: Sim, o: At): boolean => s.fight.growth.some((e) => e.health > 0 && far(e, o) < s.content.enemies[e.kind]!.size + LEAVES.short);
 /** Whoever won't be there any more once what's hanging has landed. Nobody's moving, so what each shot will hit is plain to see. */
 function finished(s: Sim, { now }: Doing): number[] {
 	const { growth, shots } = s.fight, left = new Map(growth.filter((e) => e.health > 0 && !aloft(s, e)).map((e) => [e, e.health]));
@@ -101,14 +117,15 @@ export function pressed(s: Sim, here: Doing): void {
 	const t = offers(s, here), { part, now } = here;
 	if (!t) return;
 	const landed = now.hung;
-	Object.assign(now, { left: part.runs, part: 0, hung: [], done: [] });
+	Object.assign(now, { left: part.runs, wound: now.wound + 1, stood: 0, part: 0, hung: [], done: [] });
 	noise(s, part.sounds?.over, t);
+	for (const o of s.fight.shots) { delete o.hangs; delete o.sinks; }
 	for (const { id, damage, how } of landed) { const e = s.fight.growth.find((g) => g.id === id); if (e && e.health > 0) hit(s, e, damage, how); }
 }
 /** The longest anything of hers has been hanging there. */
 const oldest = ({ fight }: Sim, { now }: Doing): number => Math.max(0, ...fight.shots.map((o) => o.hangs ?? 0), ...now.hung.map((h) => h.age));
-/** Whether she'd lose some of it if she left it any longer. */
-export const worth = (s: Sim, here: Doing): boolean => { const t = clockIn(s, here.part); return !!t && stopped(s, here) && (here.part.hangs - oldest(s, here) < far(s.fight.player, t) / WALKS + SPARE); };
+/** Whether she'd lose some of it if she left it any longer, or she's had as long as there is to get it up there. */
+export const worth = (s: Sim, here: Doing): boolean => { const t = clockIn(s, here.part); return !!t && stopped(s, here) && (here.now.stood > here.part.hangs + SPARE || here.part.hangs - oldest(s, here) < far(s.fight.player, t) / WALKS + SPARE); };
 export function helps(s: Sim, here: Doing): Help[] {
 	const t = clockIn(s, here.part);
 	return t && stopped(s, here) ? [{ x: t.x, y: t.y + 12, left: Infinity, must: true, ...(!worth(s, here) && { early: true }) }] : [];

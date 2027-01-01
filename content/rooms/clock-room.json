@@ -6,22 +6,23 @@
   "top": 84,
   "bottom": 212,
   "dark": 0.42,
-  "without": ["eel"],
+  "without": ["eel", "lamp-eater"],
+  "joins": [{ "enemy": "small-fry", "share": 0.3 }],
   "start": { "x": 114, "y": 184 },
-  "nests": { "enemy": "nest", "from": [0, 0, 0], "every": 3, "perMinute": 3, "at": [{ "x": 120, "y": 110 }, { "x": 400, "y": 104 }, { "x": 480, "y": 150 }] },
+  "nests": { "enemy": "nest", "from": [0, 0, 0], "every": 1.5, "perMinute": 10, "at": [{ "x": 138, "y": 108 }, { "x": 356, "y": 110 }, { "x": 478, "y": 142 }] },
   "does": [
-    { "do": "winds", "thing": "tower-clock", "runs": 10, "first": 6, "fast": 2, "hangs": 6, "button": "Wind it" }
+    { "do": "winds", "thing": "tower-clock", "runs": 10, "first": 6, "fast": 2.6, "hangs": 6, "button": "Wind it", "sounds": { "comes": "clock-stops", "over": "clock-wound" } }
   ],
   "uses": [
     { "does": "up", "x": 90, "y": 190, "reach": 20 },
-    { "does": "read", "x": 180, "y": 98, "reach": 22 },
-    { "does": "take", "x": 340, "y": 100, "reach": 18 },
-    { "does": "tool", "x": 330, "y": 188, "reach": 24 }
+    { "does": "read", "x": 398, "y": 110, "reach": 22 },
+    { "does": "take", "x": 440, "y": 106, "reach": 18 },
+    { "does": "tool", "x": 484, "y": 108, "reach": 20 }
   ],
   "things": [
     { "thing": "stairs-down", "x": 42, "y": 198, "box": [0, 160, 80, 212] },
-    { "role": "keep", "x": 340, "y": 92 },
-    { "role": "page", "x": 180, "y": 88 },
-    { "thing": "tower-clock", "x": 262, "y": 112 }
+    { "role": "keep", "x": 440, "y": 94 },
+    { "role": "page", "x": 398, "y": 98 },
+    { "thing": "tower-clock", "x": 262, "y": 112, "box": [229, 84, 295, 114] }
   ]
 }

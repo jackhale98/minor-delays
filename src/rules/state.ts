@@ -195,7 +195,7 @@ export interface ThingHere {
 }
 /** A live wire swinging from where it broke. */
 export interface Wire { x: number; y: number; tipX: number; tipY: number; swing: number; damage: number; age: number; left: number; touched: { id: number; wait: number }[] }
-export interface Shot { x: number; y: number; vx: number; vy: number; left: number; damage: number; heavy: boolean; /** One of a ring of them, fired in every direction. */ around: boolean; /** How many growths it carries on through, and how much of its hit it keeps each time. */ through: number; keeps: number; passed: number[]; /** How many seconds it's hung there, if everything's stopped. */ hangs?: number }
+export interface Shot { x: number; y: number; vx: number; vy: number; left: number; damage: number; heavy: boolean; /** One of a ring of them, fired in every direction. */ around: boolean; /** How many growths it carries on through, and how much of its hit it keeps each time. */ through: number; keeps: number; passed: number[]; /** How many seconds it's hung there, if everything's stopped. */ hangs?: number; /** How far gone it is, from 0 to 1, if it's about to drop. */ sinks?: number }
 export interface Spit { x: number; y: number; vx: number; vy: number; left: number; /** The kind of growth that spat it. */ by: string }
 
 /** What just happened, for drawing, sound and shaking the phone. The rules never read it. */

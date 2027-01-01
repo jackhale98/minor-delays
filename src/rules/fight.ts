@@ -9,7 +9,7 @@ import { pressure } from './hose.ts';
 import { lurch } from './jolt.ts';
 import { turnKey } from './key.ts';
 import { land } from './fling.ts';
-import { always, begin, changed, fills, hushed, jolts, paces, parts, warned } from './parts.ts';
+import { always, begin, changed, fills, hushed, jolts, paces, parts, stills, warned } from './parts.ts';
 import { atDoorway, lastStop, stuck } from './parts/doors.ts';
 import { random } from './random.ts';
 import type { Fight, Input, Outcome, Player, Run, Sim, Trouble } from './state.ts';
@@ -190,9 +190,13 @@ function through(s: Sim): void {
 		if (p.passed.length === back) { p.dashWait = Math.max(0, p.dashWait - 1); say(s, { type: 'full', x: p.x, y: p.y }); }
 	}
 }
+/** What fills up again with time. */
+const WAITS = ['dashWait', 'specialWait', 'baitWait'];
 function you(s: Sim, input: Input, push: number, dt: number): void {
 	const { run, fight } = s, p = fight.player, wants = push > 0.22, armed = !safe(fight);
-	for (const k of ['safe', 'dashWait', 'specialWait', 'baitWait', 'thrown', 'sore'] as const) if (p[k] > 0) p[k] -= dt;
+	// Nothing of hers fills up again while everything's stopped, or she'd do best to stand there.
+	const halted = stills(s);
+	for (const k of ['safe', 'dashWait', 'specialWait', 'baitWait', 'thrown', 'sore'] as const) if (p[k] > 0 && !(halted && WAITS.includes(k))) p[k] -= dt;
 	if (!fight.over && armed) { if (input.special) special(s); if (input.bait) throwBait(s); }
 	if (wants || p.thrown > 0) callsOff(p);
 	// With something heavy over her head there's no changing her mind: it lands where it said it would. Only another dash turns her.
