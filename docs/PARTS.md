@@ -119,7 +119,7 @@ The page is the test page with a room in its address, such as `/play/?test&room=
 
 Wait until few branches are open, as this moves a lot of code. It changes nothing else.
 
-- **`game.svelte.ts`** (2,011 lines) splits by job. Done: what the test page can do, real alerts, home and its shop, the trains at the platform, the switchboard, and getting what's still to come from the site each have a file. What's left (1,056) joins them up: the trip itself, hints, menus and the save.
+- **`game.svelte.ts`** (2,011 lines) splits by job. Done: what the test page can do, real alerts, home and its shop, the trains at the platform, the switchboard, and getting what's still to come from the site each have a file. What's left (about 1,060) joins them up: the trip itself, hints, menus and the save.
 - **`scene.ts`** (613) asks each part to draw itself, and stops knowing what they are.
 - **`src/content/fight.ts`** (386): each part checks its own room files.
 - **`tests/game.test.ts`** splits the same way, which makes the checks quicker as well.
