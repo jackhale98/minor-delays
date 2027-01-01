@@ -9,6 +9,7 @@ import { pack, unpack } from '../src/art/pack.ts';
 import { home, lines, published, rails } from '../src/content/index.ts';
 import { Scene } from '../src/drawing/scene.ts';
 import { roomsWhere, stage, WAY } from '../src/play/look.ts';
+import { beyondAt } from '../src/rules/beyond.ts';
 import { pieces } from '../src/rules/builds.ts';
 import { STEP } from '../src/rules/fight.ts';
 import { stand } from '../src/rules/track.ts';
@@ -32,6 +33,12 @@ test('the game has all its drawings once it has every line\'s', () => {
 test('nothing comes twice, and two lines that share a drawing both have it', () => {
 	for (const paths of [...Object.values(all.lines), all.spare]) expect(paths.filter((p) => all.first.includes(p))).toEqual([]);
 	expect(all.spare.filter((p) => Object.values(all.lines).flat().includes(p))).toEqual([]);
+});
+
+test('a place that isn\'t in the game yet is only for the test page', () => {
+	const themes = Object.values(content.beyond).filter((b) => b.hidden).flatMap((b) => Object.keys(b.rooms)).flatMap((r) => content.rooms[r]!.theme ?? []), its = (paths: readonly string[]) => paths.filter((p) => themes.includes(p.split('/')[2]!));
+	for (const paths of [all.first, ...Object.values(all.lines)]) expect(its(paths)).toEqual([]);
+	expect(its(all.spare)).toEqual(Object.keys(files).filter((p) => p.startsWith('art/places/') && themes.includes(p.split('/')[2]!)));
 });
 
 test('a file that stops halfway isn\'t taken for a whole one', () => {
@@ -63,7 +70,8 @@ describe('another line', () => {
 	test('has all of its own in its own file', () => {
 		const its = new Set(bigger.lines.Newline);
 		expect(own.map(moved).filter((p) => !its.has(p))).toEqual([]);
-		expect(bigger.spare).toEqual(all.spare);
+		// What's below its stations that isn't in the game yet is only for the test page, the same as it was for the other.
+		expect([...bigger.spare].sort()).toEqual([...new Set([...all.spare, ...all.spare.map(moved)])].sort());
 	});
 });
 
@@ -140,7 +148,7 @@ describe('with only one line\'s drawings', () => {
 		const some = { ...here, things: noted(things, art.things, 'things'), places: noted(places, art.places, 'places'), rooms: noted(rooms, art.rooms, 'rooms'), trains: noted(trains, art.trains, 'trains'), views: noted(views, art.views, 'views'), rides: noted(rides, art.rides, 'rides') };
 		const { stations } = lines.get(id)!.line, scene = new Scene(canvas(), some, content), every = Object.keys(content.keeps), passages = Object.keys(content.rooms).filter((r) => { const { kind, line, leads } = content.rooms[r]!; return (kind === 'home' && line === id) || (kind === 'passage' && Object.values(leads!).some((l) => content.rooms[l.room]!.line === id) && Object.values(leads!).every((l) => [id, home.line].includes(content.rooms[l.room]!.line!))); });
 		scene.resize(1136, 520);
-		const looks = [...passages.map((room) => ({ room, at: home.station })), ...stations.flatMap((s) => roomsWhere(content, lines, home.station, s.id).filter((r) => (content.rooms[r.id]!.line ?? id) === id).map((r) => ({ room: r.id, at: s.id }))), ...roomsWhere(content, lines, home.station, WAY).filter((r) => content.rooms[r.id]!.kind !== 'car').flatMap((r) => [1, stations.length >> 1].map((i) => ({ room: r.id, at: stations[i]!.id }))),
+		const looks = [...passages.map((room) => ({ room, at: home.station })), ...stations.flatMap((s) => roomsWhere(content, lines, home.station, s.id).filter((r) => (content.rooms[r.id]!.line ?? id) === id && (content.rooms[r.id]!.kind !== 'beyond' || beyondAt(content, s.id))).map((r) => ({ room: r.id, at: s.id }))), ...roomsWhere(content, lines, home.station, WAY).filter((r) => content.rooms[r.id]!.kind !== 'car').flatMap((r) => [1, stations.length >> 1].map((i) => ({ room: r.id, at: stations[i]!.id }))),
 			...[...content.fleets[id]!.ordinary, ...Object.keys(content.fleets[id]!.special)].map((room) => ({ room, at: stations[1]!.id }))];
 		for (const [i, look] of looks.entries()) {
 			const mine = stations.some((s) => s.id === home.station), on = Object.fromEntries([...lines].filter(([l]) => !mine || l === id || look.at === home.station).map(([l, folder]) => [l, rails(folder)]));

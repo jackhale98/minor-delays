@@ -1,4 +1,4 @@
-import { inSight, tucked } from '../../rules/beyond.ts';
+import { beyondAt, inSight, tucked } from '../../rules/beyond.ts';
 import type { FightContent, Keep, Room } from '../../rules/content.ts';
 import { fields, flag, maybe, more, word } from '../shape.ts';
 
@@ -31,7 +31,7 @@ export function checkKeeps(c: FightContent, stations: readonly string[]): string
 		if (at.has(k.at)) problems.push(`keeps/${id}: ${at.get(k.at)} is already at ${k.at}, and there's only room for one.`);
 		at.set(k.at, id);
 		// One that's been there all along was there for the fight, so it can't be in anybody's way, and she has to walk right up to it.
-		const place = c.beyond[k.at], rooms = Object.entries(c.rooms).filter(([room, r]) => (place ? Object.hasOwn(place.rooms, room) : r.at === k.at && !r.hidden) && inSight(r)), { solid, over, stops } = c.things[k.thing] ?? {};
+		const place = beyondAt(c, k.at), rooms = Object.entries(c.rooms).filter(([room, r]) => (place ? Object.hasOwn(place.rooms, room) : r.at === k.at && !r.hidden) && inSight(r)), { solid, over, stops } = c.things[k.thing] ?? {};
 		if (rooms.length && (solid || over || stops)) problems.push(`things/${k.thing}: it's been there all along, so it can't stop anybody or anything.`);
 		if (place && rooms.length > 1) problems.push(`keeps/${id}: it's in ${rooms.length} rooms at once.`);
 		for (const [room, r] of rooms) {
