@@ -23,9 +23,9 @@ export function placeAt(places: readonly Place[], stations: readonly string[], i
 	return { open: p.open, madeOf: { ...p.madeOf, ...p.but?.[stations[i]!] }, wears: { ...places[0]!.wears, ...p.wears }, twists: p.twists ?? {}, does: p.does ?? [] };
 }
 /** A line, ready to go along. A station that says nothing about its platforms has one, and trains both ways leave from it. */
-export function lay({ stations, runs = [stations], platforms = {}, places }: Rails): Track {
+export function lay({ stations, minutes, runs = [stations], platforms = {}, places }: Rails): Track {
 	const each = <T,>(of: (id: string, i: number) => T): Record<string, T> => Object.fromEntries(stations.map((id, i) => [id, of(id, i)]));
-	return { stations: [...stations], runs: runs.map((r) => [...r]), platforms: each((id) => platforms[id]?.map((p) => ({ ...p, ways: [...p.ways] })) ?? [{ id: 'both', ways: [0, 1] }]), places: each((_, i) => placeAt(places, stations, i)) };
+	return { stations: [...stations], minutes: [...minutes], runs: runs.map((r) => [...r]), platforms: each((id) => platforms[id]?.map((p) => ({ ...p, ways: [...p.ways] })) ?? [{ id: 'both', ways: [0, 1] }]), places: each((_, i) => placeAt(places, stations, i)) };
 }
 
 /** The line she's on. */
@@ -63,9 +63,9 @@ export function reach(track: Track, buses: Run['buses'], station: string, way: 0
 	return end < 0 ? all : all.slice(0, end);
 }
 
-/** How many stops from home every station is, over all the lines, changing wherever two of them meet. */
-export function stopsFrom(home: string, lines: Record<string, Pick<Rails, 'stations' | 'runs'>>): Record<string, number> {
-	const out = new Map([[home, 0]]), runs = Object.values(lines).flatMap(({ stations, runs = [stations] }) => runs);
+/** How many stops every station is from the nearest of these, over all the lines, changing wherever two of them meet. */
+export function stopsFrom(homes: readonly string[], lines: Record<string, Pick<Rails, 'stations' | 'runs'>>): Record<string, number> {
+	const out = new Map(homes.map((id) => [id, 0])), runs = Object.values(lines).flatMap(({ stations, runs = [stations] }) => runs);
 	for (const [at, far] of out) for (const run of runs) { const i = run.indexOf(at); if (i >= 0) for (const id of [run[i - 1], run[i + 1]]) if (id !== undefined && !out.has(id)) out.set(id, far + 1); }
 	return Object.fromEntries(out);
 }
@@ -74,19 +74,19 @@ export function between(track: Track, from: string, to: string): { way: 0 | 1; s
 	for (const way of [1, 0] as const) { const stops = ahead(track, from, way, to); if (stops.length) return { way, stops }; }
 	return null;
 }
-/** Where she'd get on a line, coming from home: there, if it's on it, and otherwise where she'd change for it. */
-export const joins = (run: Pick<Run, 'lines' | 'out'>, line: string): string => run.lines[line]!.stations.reduce((best, id) => (run.out[id]! < run.out[best]! ? id : best));
+/** Where she'd get on a line, coming from home: there, if it's on it, and otherwise at the nearest of her other platforms, or where she'd change for it. */
+export const joins = (run: Pick<Run, 'lines' | 'out' | 'home'>, line: string): string => run.lines[line]!.stations.includes(run.home) ? run.home : run.lines[line]!.stations.reduce((best, id) => (run.out[id]! < run.out[best]! ? id : best));
 
 /**
- * How many minutes from home every station is by train, by the quickest way over all the lines. Changing lines takes `change` more, and
+ * How many minutes every station is by train from the nearest of these, by the quickest way over all the lines. Changing lines takes `change` more, and
  * crossing to the other platform nothing, so both sides of a station are as hard. It goes by the lines' own minutes and never by today's
  * trains, so a station stays as hard as it is.
  */
-export function minutesFrom(home: string, lines: Record<string, Rails>, change: number): Record<string, number> {
+export function minutesFrom(homes: readonly string[], lines: Record<string, Pick<Rails, 'stations' | 'minutes' | 'runs'>>, change: number): Record<string, number> {
 	const far = new Map<string, number>(), next: { line: string; station: string }[] = [], name = (line: string, station: string) => `${line} ${station}`;
 	// Two ways that come to the same can differ by a hair, and then the first one stands.
 	const reach = (line: string, station: string, minutes: number) => { if (minutes < (far.get(name(line, station)) ?? Infinity) - 1e-9) { far.set(name(line, station), minutes); next.push({ line, station }); } };
-	for (const [id, { stations }] of Object.entries(lines)) if (stations.includes(home)) reach(id, home, 0);
+	for (const home of homes) for (const [id, { stations }] of Object.entries(lines)) if (stations.includes(home)) reach(id, home, 0);
 	for (const { line, station } of next) {
 		const from = far.get(name(line, station))!, { stations, minutes, runs = [stations] } = lines[line]!, at = (id: string) => minutes[stations.indexOf(id)]!;
 		for (const run of runs) if (run.includes(station)) for (const id of run) reach(line, id, from + Math.abs(at(id) - at(station)));

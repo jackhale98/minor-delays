@@ -81,10 +81,10 @@ export class Shift {
 
 	static start(content: FightContent, from: Start): Shift {
 		if (!from.lines[from.line]?.stations.includes(from.home)) throw new Error(`${from.home} isn't on the ${from.line} line`);
-		const lines = Object.fromEntries(Object.entries(from.lines).map(([id, rails]) => [id, lay(rails)])), won = [...(from.won ?? (from.lit.includes(from.home) ? [roomFor(content, from.line)] : []))];
+		const lines = Object.fromEntries(Object.entries(from.lines).map(([id, rails]) => [id, lay(rails)])), won = [...(from.won ?? (from.lit.includes(from.home) ? [roomFor(content, from.line)] : []))], homes = homesOf(content, from.home, won);
 		const run: Run = {
 			version: 2, seed: from.seed | 0, ids: 1, weapon: from.weapon, powers: { ...from.held?.powers }, health: HEALTH, full: HEALTH, owns: real(content, from.owns ?? []), risen: 0, kind: from.kind, alerts: from.alerts ?? [], buses: from.buses ?? [],
-			lines, at: stand(lines, from.line, from.home), home: from.home, won, homes: homesOf(content, from.home, won), out: minutesFrom(from.home, from.lines, content.shifts.far.change), lit: [...from.lit], has: [...(from.has ?? [])], carrying: [], built: [...(from.built ?? [])], ready: [...(from.ready ?? [])], tools: [...(from.tools ?? [])], tool: from.tool && from.tools?.includes(from.tool) ? from.tool : null, opened: [...(from.opened ?? [])], beyond: null,
+			lines, at: stand(lines, from.line, from.home), home: from.home, won, homes, out: minutesFrom(homes, from.lines, content.shifts.far.change), lit: [...from.lit], has: [...(from.has ?? [])], carrying: [], built: [...(from.built ?? [])], ready: [...(from.ready ?? [])], tools: [...(from.tools ?? [])], tool: from.tool && from.tools?.includes(from.tool) ? from.tool : null, opened: [...(from.opened ?? [])], beyond: null,
 			train: null, direction: 1, stops: 0, been: [from.home], going: [], hops: [], killed: 0, phase: 'fight', offers: [], more: 0, from: null, odd: 0, paid: from.held?.paid ?? 0, cleared: [], found: [], skips: clamp(from.skips ?? content.shifts.skips.start, 0, content.shifts.skips.most), end: null, log: { hurtBy: {}, byPlace: 0, specials: 0, baits: 0, skipped: 0, fixed: [], passed: 0, load: null, choices: [], rooms: [] }, fight: null
 		};
 		run.health = run.full += gift({ content, run }, 'health');

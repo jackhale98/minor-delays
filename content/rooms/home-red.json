@@ -1,0 +1,13 @@
+{
+  "kind": "home",
+  "hidden": true,
+  "line": "Red",
+  "at": "place-dwnxg",
+  "width": 820,
+  "top": 66,
+  "bottom": 172,
+  "doors": [317, 503],
+  "start": { "x": 410, "y": 160 },
+  "things": [],
+  "uses": [{ "does": "bus", "x": 806, "y": 156, "reach": 18, "way": { "thing": "street-stairs", "x": 894, "y": 168 } }]
+}
