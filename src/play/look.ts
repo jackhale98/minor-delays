@@ -4,6 +4,7 @@ import { goIn } from '../rules/beyond.ts';
 import { bossIn } from '../rules/boss.ts';
 import type { FightContent, Way } from '../rules/content.ts';
 import { enter } from '../rules/fight.ts';
+import { gatesOf, roomFor } from '../rules/home.ts';
 import { Shift, type Start } from '../rules/shift.ts';
 import { ahead, stand, trackOf } from '../rules/track.ts';
 import { bring, owned, say } from './trial.ts';
@@ -94,6 +95,8 @@ export function usualFor(content: FightContent, rails: Start['lines'], home: str
 /** Puts her in a room the way the game would. */
 export function stage(all: FightContent, from: Omit<Start, 'line' | 'home'>, home: { line: string; station: string }, look: Look): Shift {
 	const whole = spare(all, look), { kind } = whole.rooms[look.room]!, content = kind === 'car' ? whole : only(whole, look.room), first = overrun(whole, look.room), its = kind === 'home' ? look.room : later(whole, look.room), start = { ...from, line: (its && whole.rooms[its]!.line) || home.line, home: home.station, won: its && !first ? [its] : undefined, alerts: [], weapon: look.weapon || from.weapon };
+	// If it's another line's room, or on that line, she came through the gate to it.
+	if (its && its !== roomFor(whole, home.line)) start.opened = gatesOf(whole, its);
 	if (look.power === USUAL) start.owns = [...start.owns ?? [], ...owned(content, usualFor(whole, start.lines, home.station, look, start.weapon).bought, start.weapon)];
 	const shift = Shift.start(content, { ...start, lights: kind !== 'platform', lit: first ? [] : [home.station] }), { run } = shift;
 	if (first || kind === 'home' || kind === 'platform') return shift;

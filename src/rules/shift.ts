@@ -259,6 +259,8 @@ export class Shift {
 		if (fight!.lights === 'off') { this.#quiet(); run.fight!.hearts = left; } else this.#rest(undefined, left);
 		const down = this.content.rooms[run.fight!.room]!.uses!.find((u) => u.does === 'down')!;
 		Object.assign(run.fight!.player, { x: down.x, y: down.y + 10, face: 1, safe: 1 });
+		// Some stairs come out further down than others.
+		keepOut(this.#sim, run.fight!.player, 4);
 		return back;
 	}
 	open(): boolean { return this.near?.does === 'open' && open(this.#sim); }

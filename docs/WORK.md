@@ -208,27 +208,25 @@ Going out and coming back several times leaves the same growth as staying. `test
 | | Section | What's in it | State |
 | --- | --- | --- | --- |
 | 1 | **The rest of the Blue Line** | Fights at Revere Beach, Orient Heights, Maverick, Bowdoin, Beachmont and Wonderland. The second and third bosses, in the yard at Orient Heights and at the fairground. The crew key, and the hook and line. The switch room at Airport. The pressure washer. Growth on the platform at every station with a room | Built. Next the owner plays it and says what to change |
-| 2 | **Orange, from home to Oak Grove** | The boss at the platform, the gate, eight cars of its own, the stations from Haymarket out, their finds, the Reading Express, the jumper cables, the track hammer, and what the line adds to buy | Being built |
+| 2 | **Orange, from home to Oak Grove** | The boss at the platform, the gate, eight cars of its own, the stations from Haymarket out, their finds, the Reading Express, the jumper cables, the track hammer, and what the line adds to buy | Built, all but the Reading Express |
 | 3 | **Orange, from home to Forest Hills** | The other 11 stations, the pry bar, and the rooms at home they fill | Built. Next the owner plays it and says what to change |
-| 4 | **Red** | [The list](PLAN.md#what-youd-recognize-at-each-red-line-station), Main street at home, and both ends of the line. Then Mattapan | Agreed, not started |
+| 4 | **Red** | [The list](PLAN.md#what-youd-recognize-at-each-red-line-station), Main street at home, and both ends of the line. Then Mattapan | Agreed. Its look is drawn |
 | 5 | **Saves on every device** | Passkeys from Stand Clear, one save per trip. The purse has to keep what was earned and what was spent first | Not started |
 | 6 | **Green** | A generator for streets and stops, and the few made by hand | Two streets and the curves are drawn |
 | 7 | **Ferries, then Commuter Rail** | Every dock and every last stop has an idea in the plan | Not started |
 
-Tidying that makes the next section quicker comes between sections, when few branches are open: [steps 2 to 4 of the shared parts](PARTS.md#the-steps), and splitting `game.svelte.ts`. Before Red, each line's rooms and drawings should load when she's heading there. Right now the game loads everything at the start, about 1.1 MB with two lines in it.
+Tidying that makes the next section quicker comes between sections, when few branches are open: [steps 2 to 4 of the shared parts](PARTS.md#the-steps), and splitting `game.svelte.ts`. Each line's drawings load when she's heading there, so another line adds next to nothing to the start.
 
 ## Now
 
 | Branch | What it is | Left to do |
 | --- | --- | --- |
 | `claude/push-wheel` | At Schedule Adjustment you push the drum into it, and it shoves the drum back at you | The owner's trying it. It wants somebody to play it blind before it goes in |
-| Orange stations to Oak Grove, one branch each | Assembly, Wellington, Malden Center, then Oak Grove and the Reading Express | Assembly, Wellington with its repair shop, Malden Center and Oak Grove's platform are in. There's a rough Reading Express on `claude/reading-express`. It waits for the owner to play it before it gets proper drawings |
-| `claude/maverick-loop` | The old streetcar loop, and the boarded-up door to it that the pry bar opens. Nests ride round on trucks, and she can shove one off to deal with later | The fight's been reworked after somebody played it blind, and the artist's drawings and the owner's tape are going in. Then somebody new plays it blind |
+| `claude/reading-express` | The boss at Oak Grove, in rough shapes. It has the jumper cables, so the flood door at Aquarium and the Red Line both wait for it | The owner's trying it. If they like it, it gets proper drawings |
+| `claude/maverick-loop` | The old streetcar loop, and the boarded-up door to it that the pry bar opens. Nests ride round on trucks. She shoves one through the tunnel and it comes out open | Drawn, with the tape in. Somebody new found it too hard: the button went to the wrong truck, and she shot at whatever was nearest. Both are being fixed, and then somebody else plays it |
+| `claude/smaller-files-1` | [Step 3 of the shared parts](PARTS.md#the-steps), so three people can build the Red Line without changing the same files | Being done, in small pull requests. Nothing a player would notice changes |
+| `claude/red-drafts` | How the Red Line looks: its platform, its cars, what rolls in them, what growth wears, and its first boss | Drawn, and only in `drafts/red`. The boss is being drawn again, much bigger. Its fight gets tried in plain shapes before anything's finished. A line can't have its own plain platform yet, so that's needed first |
 | `claude/switchboard-rounds` | [The switchboard](PLAN.md#the-switchboard) with two trains at once, which way she's going, growth that drops off her train, and marks toward a fare card | The owner's trying it. It doesn't go in until they like it, and nothing more gets built on it until they'd open it again tomorrow. Then [the rest in order](DECISIONS.md) |
-| `claude/room-ends` | Something real where the floor stops at nine rooms, where a new player walked into nothing. Wood Island's stairs follow the hour | Being put in from the artist's drawings |
-| `claude/forest-hammer` | Why a middling player never beats Fall Schedule with the track hammer | Finding out first. It may be the bot |
-| Something to read at every station | The facts are on [something that was in the room all along](PLAN.md#station-books), and not a plaque that turns up when you win | Done on the Blue and Orange Lines. The next line's get done [the same way](#something-to-read-at-a-station) |
-| Things for home and tools, hidden in plain sight | [No signs on them](PLAN.md#beyond-the-stations), and they're in the room all along | The things for home on the Blue and Orange Lines are done, and so is the hook and line, which is the only tool so far that nothing guards. The next line's go in [the same way](#something-to-find-at-a-station), each with its facts |
 | `claude/green-curve`, `claude/streets`, `claude/orange-room`, `claude/orange-looks` | Drawings and tries for later sections | Keep them |
 
 ## Small things to fix
@@ -238,7 +236,6 @@ Do these between bigger ones. Take a line out when it's done.
 - Whole trips came out about 4 points harder for the bots once there were ten more powers to be offered. Look again when the owner's played with them.
 - With the powers somebody would have by then, a middling bot wins more than 90% of the time without using the room's trick at Government Center, Aquarium, Maverick, Airport, Wood Island, Suffolk Downs, Beachmont, Revere Beach, both fights at Orient Heights, Wonderland's midway, and every Orange station from Downtown Crossing to Ruggles. Near home that's fine. Farther out it should climb. Do it in one go once the owner's played them, against [the plan's targets](PLAN.md#how-hard-it-gets).
 - Every boss can be beaten with every weapon by a good bot. A middling one never beats Last Stop with the rivet gun, which is the one everybody starts with. Weapons don't have to be level, so wait and see how the owner gets on there.
-- With the pressure washer at a boss, nothing says when she's too far off to reach it.
 - Five passport facts in Stand Clear have no source we could find, and Kent Street's still says it's going to close. It closed on December 14, 2026.
 
 **Nobody has checked:** Safari, a real controller, a screen reader, or the sound on a phone's speaker.

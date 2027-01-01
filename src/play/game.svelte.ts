@@ -13,6 +13,7 @@ import { atPlatform, dashes, leaving, safe, STEP, overrun } from '../rules/fight
 import { gift } from '../rules/hits.ts';
 import { offOf, roomFor } from '../rules/home.ts';
 import { report } from '../rules/report.ts';
+import { fallsShort } from '../drawing/hose.ts';
 import { spraying } from '../rules/hose.ts';
 import { doorways, stuck } from '../rules/parts/doors.ts';
 import { crowded, ends, middle } from '../rules/parts/ends.ts';
@@ -57,7 +58,6 @@ const USES = { map: 'Map', weapons: 'Workbench', machine: 'Fare machine', lights
 const STOPPING = 6;
 /** How long she pushes at the end of the platform before she's asked about walking, in seconds. The map at home is right beside it. */
 const PUSH = 0.2;
-/** Past this the board gives the hour it comes and not how long it'll be, in milliseconds. */
 /** Seconds between the lights being on and being told so. It's time to see it. */
 const SINKS = 1.2;
 /** How long the music makes way for the brakes, from the first beep, in seconds. */
@@ -536,7 +536,10 @@ export class Game extends Made {
 		shift.step(input);
 		this.test.trial?.step(STEP);
 		const fight = run.fight!;
-		if (spraying(fight)) this.sounds.rush();
+		const wet = spraying(fight), short = !wet && fallsShort({ content: this.content, run, fight }) !== null;
+		// Falling short it sounds the same, from the moment it starts. The rules say when a jet that reaches does.
+		if (short && !this.#wet) this.sounds.play('jet');
+		if (this.#wet = wet || short) this.sounds.rush();
 		this.scene?.step(run, this.#where());
 		// Walking counts only if it's since the hint went up, and so does stopping.
 		const moved = fight.player.still < (this.#upFor += STEP);
@@ -655,6 +658,8 @@ export class Game extends Made {
 	}
 	/** On her way up to the street, and how far she's got. Nothing happens on the platform meanwhile. */
 	climb: { way: 0 | 1; gone: number } | null = null;
+	/** Whether water was coming out of it a moment ago. */
+	#wet = false;
 	/** One step of going up, and at the top she's on the bus. It's gone if the MBTA's called it off by then, and she's back at the bottom. */
 	#climbing(): void {
 		const { way, gone } = this.climb!;
