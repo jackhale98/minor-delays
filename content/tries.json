@@ -8,6 +8,7 @@
   { "name": "Blue Line car, packed", "line": "Blue", "from": "place-wimnl", "way": 1, "load": "packed" },
   { "name": "Blue Line car, packed, with the crew key", "line": "Blue", "from": "place-wimnl", "way": 1, "load": "packed", "tool": "crew-key" },
   { "name": "Red Line, Downtown Crossing", "line": "Red", "at": "place-dwnxg", "as": "lit" },
+  { "name": "Red Line, Broadway, in the dark", "line": "Red", "at": "place-brdwy", "as": "dark" },
   { "name": "Red Line, JFK/UMass, where it forks", "line": "Red", "at": "place-jfk", "as": "lit" },
   { "name": "Red Line, Park Street in the dark", "line": "Red", "at": "place-pktrm", "as": "dark" },
   { "name": "Red Line to Ashmont", "line": "Red", "from": "place-dwnxg", "way": 0, "to": "place-asmnl" },

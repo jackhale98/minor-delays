@@ -1,7 +1,8 @@
-import { more, number } from '../../content/shape.ts';
+import { more, number, sounds } from '../../content/shape.ts';
 import type { FightContent, Room } from '../content.ts';
 import { aloft } from '../habits.ts';
-import { type Always, type Help, rests } from '../parts.ts';
+import { noise } from '../hits.ts';
+import { type Always, type Help, type Noises, rests } from '../parts.ts';
 import type { Growth, Sim } from '../state.ts';
 
 type At = { x: number; y: number };
@@ -11,14 +12,14 @@ type At = { x: number; y: number };
  * within `near`. Whatever's lost her stays about where it was and looks around, spits at nothing, and takes `times` over from a hit it can't see
  * coming. Growth goes round them, and never sets one off. With `most` up, the oldest shrivels when there's another.
  */
-export interface Sprouts { do: 'sprouts'; /** The most there can be at once. The oldest goes when there's one more. */ most: number; /** How near another one can come up. */ apart: number; grows: number; /** How far a puff goes, and for how long. */ reach: number; lasts: number; sees: number; near: number; times: number; /** How much of its pace growth has in there, once it's lost her. */ pace: number }
+export interface Sprouts { do: 'sprouts'; /** The most there can be at once. The oldest goes when there's one more. */ most: number; /** How near another one can come up. */ apart: number; grows: number; /** How far a puff goes, and for how long. */ reach: number; lasts: number; sees: number; near: number; times: number; /** How much of its pace growth has in there, once it's lost her. */ pace: number; sounds?: Noises }
 export interface Cap extends At { id: number; age: number; /** She's been clear of it since it came up. */ ready: boolean; /** For how many seconds it's been on its way out, once there's one too many. */ goes?: number }
 export interface Puff extends At { age: number }
 /** What's up, what's in the air, who she can't see, and where each of whoever can't see her was when it lost her. */
 export interface Sprouted { ids: number; caps: Cap[]; puffs: Puff[]; hid: number[]; lost: { id: number; x: number; y: number }[] }
 export type Doing = Always<Sprouts, Sprouted>;
 
-export const shape = { most: more, apart: more, grows: more, reach: more, lasts: more, sees: more, near: number, times: number, pace: more };
+export const shape = { most: more, apart: more, grows: more, reach: more, lasts: more, sees: more, near: number, times: number, pace: more, sounds };
 export function wrong(_: FightContent, { sees, near, reach, times }: Sprouts, r: Room | null): string[] {
 	if (!r) return ['it\'s for a room, and not a stretch of line.'];
 	return [...(near >= sees ? ['she has a lamp, so she sees farther in it than growth does.'] : []), ...(sees > reach ? ['she can\'t see all the way out of a puff.'] : []), ...(times < 1 ? ['a hit nobody saw coming counts for more, and not less.'] : [])];
@@ -31,8 +32,10 @@ export const soon = (): number => Infinity;
 export const BUMPS = 11, CLEAR = 18;
 /** How long a puff takes to get as big as it does, and to go again, and how long one that's had its time takes to shrivel. */
 export const SWELLS = 0.35, THINS = 1, SHRIVELS = 1;
-/** How far it keeps from the ends of the room, and from the way out. */
+/** How far it keeps from the ends of the room, and from the way out and whatever else she'd stop at. */
 const EDGE = 18, STAIRS = 30;
+/** One doesn't come up in front of a nest, where its cap would be over the nest's eyes. It's this far to one side, if it's less than that far down the room from it. */
+const BESIDE = 32, BEFORE = 46;
 /** How far apart it looks along a line for anything in the way. */
 const LOOKS = 5;
 /** How far round where it was something looks, and how fast. */
@@ -61,7 +64,7 @@ export function step(s: Sim, here: Doing, dt: number): void {
 		if (c.goes !== undefined) c.goes += dt;
 		const d = far(c, p);
 		if (!c.ready && d > CLEAR) c.ready = true;
-		if (c.ready && c.age > part.grows && c.goes === undefined && d < BUMPS) { now.puffs.push({ x: c.x, y: c.y, age: 0 }); c.goes = SHRIVELS; }
+		if (c.ready && c.age > part.grows && c.goes === undefined && d < BUMPS) { now.puffs.push({ x: c.x, y: c.y, age: 0 }); c.goes = 0; noise(s, part.sounds?.over, c); }
 	}
 	now.caps = now.caps.filter((c) => !(c.goes! >= SHRIVELS));
 	for (const o of now.puffs) o.age += dt;
@@ -80,9 +83,10 @@ export function counts(s: Sim, { part, now }: Doing): void {
 	const { fight } = s;
 	for (const h of fight.happened) if (h.type === 'die') {
 		const at = { x: Math.max(EDGE, Math.min(fight.width - EDGE, h.x)), y: Math.max(fight.top + 4, Math.min(fight.bottom - 2, h.y)) };
-		const up = s.content.rooms[fight.room]!.uses?.find((u) => u.does === 'up');
-		if (now.caps.some((c) => far(c, at) < part.apart) || (up && far(up, at) < STAIRS) || fight.things.some(({ box: b }) => b && at.x > b[0] - 6 && at.x < b[2] + 6 && at.y > b[1] - 2 && at.y < b[3] + 6)) continue;
+		for (const e of fight.growth) if (e.health > 0 && s.content.enemies[e.kind]!.rooted && at.y > e.y - 4 && at.y < e.y + BEFORE && Math.abs(at.x - e.x) < BESIDE) at.x = e.x + (at.x < e.x ? -BESIDE : BESIDE);
+		if (now.caps.some((c) => far(c, at) < part.apart) || s.content.rooms[fight.room]!.uses?.some((u) => far(u, at) < STAIRS) || fight.things.some(({ box: b }) => b && at.x > b[0] - 6 && at.x < b[2] + 6 && at.y > b[1] - 2 && at.y < b[3] + 6)) continue;
 		now.caps.push({ id: now.ids++, ...at, age: 0, ready: false });
+		noise(s, part.sounds?.comes, at);
 		const all = now.caps.filter((c) => c.goes === undefined);
 		if (all.length > part.most) all[0]!.goes = 0;
 	}
