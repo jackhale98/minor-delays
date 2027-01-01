@@ -844,6 +844,7 @@ export class Game extends Made {
 		// She's at the way in, and it's no use to her yet.
 		if (f.kind === 'station' && f.growth.length && !this.message && this.content.rooms[f.room]!.uses?.some((u) => u.does === 'down' && Math.hypot(u.x - p.x, u.y - p.y) <= u.reach / 2)) this.say('Clear the platform', 1);
 		if (f.kind === 'station' && f.nests && !f.back && !overrun(f)) { if (!f.over) this.title = GET; else if (this.title === GET) this.title = ''; }
+		if (f.nests && !this.progress && this.title.startsWith('Nest')) this.title = '';
 		const over = big?.name ?? (f.rush && !f.over ? 'At the doors' : '');
 		if ((f.kind === 'beyond' || f.boss) && !f.nests && this.title !== over) this.title = over;
 	}

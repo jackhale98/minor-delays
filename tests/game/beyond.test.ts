@@ -1076,6 +1076,9 @@ describe('a station whose nests are in a room of their own', () => {
 			expect([peek(game).fight!.nests, game.progress]).toEqual([nests, Math.round(200 * (nests - 1) / nests) / 200]);
 			for (const e of peek(game).fight!.growth) Object.assign(e, { health: 0.01, rust: 1, rusting: 1 });
 			// The lights, the card that says so, and the board for the trains, all without leaving the room.
+			// The bar goes with the last of them, and doesn't wait there empty.
+			await until(() => { heal(game); return game.progress === 0; }, 3);
+			expect([game.screen, game.title]).toEqual(['play', '']);
 			await until(() => { heal(game); return game.screen === 'lit'; }, 8);
 			expect(game.here).toBe(name);
 			game.resume();

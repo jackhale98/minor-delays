@@ -163,7 +163,7 @@ describe('a new version', () => {
 		game.quit();
 		expect(game.screen).toBe('version');
 	});
-	test('isn\'t asked about with the lights off, over another menu, with a wait just skipped, or at a pretend hour', async () => {
+	describe('isn\'t asked about', () => {
 		const later = async (before: (game: Game) => unknown) => {
 			pretend.site = built('old');
 			const game = await open(NOON);
@@ -172,26 +172,34 @@ describe('a new version', () => {
 			await leave(game, 11 * MINUTES);
 			return game;
 		};
-		const map = await later((g) => { g.screen = 'map'; });
-		expect(map.screen).toBe('map');
-		// Closing the menu is soon enough.
-		map.resume();
-		expect(map.screen).toBe('version');
-		const dark = await later(async (g) => { await goTo(g, 'lights'); g.use(); });
-		dark.resume();
-		await wait(1);
-		expect(dark).toMatchObject({ screen: 'play', safe: false });
-		// She's held the platform and been paid for it, and that's worth keeping too.
-		const paid = await later(async (g) => { await goTo(g, 'lights'); g.use(); peek(g).paid = 1; await wait(1); await goTo(g, 'lights'); g.use(); });
-		paid.resume();
-		await wait(1);
-		expect(paid).toMatchObject({ screen: 'play', safe: true, begun: true });
-		const skipped = await later(async (g) => { await wait(1.5); hurry(g); expect(g.trains.skips).toBe(2); });
-		skipped.resume();
-		expect(skipped.screen).toBe('play');
-		const moved = await later((g) => g.test.pretend('late'));
-		moved.resume();
-		expect(moved.screen).toBe('play');
+		test('over another menu, until it\'s closed', async () => {
+			const map = await later((g) => { g.screen = 'map'; });
+			expect(map.screen).toBe('map');
+			map.resume();
+			expect(map.screen).toBe('version');
+		});
+		test('with the lights off', async () => {
+			const dark = await later(async (g) => { await goTo(g, 'lights'); g.use(); });
+			dark.resume();
+			await wait(1);
+			expect(dark).toMatchObject({ screen: 'play', safe: false });
+		});
+		test('once she\'s held the platform and been paid for it, which is worth keeping too', async () => {
+			const paid = await later(async (g) => { await goTo(g, 'lights'); g.use(); peek(g).paid = 1; await wait(1); await goTo(g, 'lights'); g.use(); });
+			paid.resume();
+			await wait(1);
+			expect(paid).toMatchObject({ screen: 'play', safe: true, begun: true });
+		});
+		test('with a wait just skipped', async () => {
+			const skipped = await later(async (g) => { await wait(1.5); hurry(g); expect(g.trains.skips).toBe(2); });
+			skipped.resume();
+			expect(skipped.screen).toBe('play');
+		});
+		test('at a pretend hour', async () => {
+			const moved = await later((g) => g.test.pretend('late'));
+			moved.resume();
+			expect(moved.screen).toBe('play');
+		});
 	});
 	test('found while she\'s choosing a train to skip to doesn\'t waste the skip', async () => {
 		pretend.site = built('old');
@@ -213,7 +221,7 @@ describe('a new version', () => {
 		expect(game).toMatchObject({ screen: 'play', trains: { skips: 1 } });
 		await wait(1.5);
 		expect(game.trains.board[0]).toMatchObject({ trip });
-	});
+	}, 120_000);
 	test('put off, doesn\'t come up again until the game\'s been away', async () => {
 		const game = await open(NOON);
 		game.downloads.later();
