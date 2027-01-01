@@ -33,10 +33,12 @@ function oneWay(station: number, now: number, planned: Departure[], live: LiveTr
 	// What the timetable says is normal here. Lines that run hourly have longer nights than ones that run every five minutes.
 	const gaps = planned.map((d, i) => (i ? (d.at - planned[i - 1]!.at) / MINUTE : Infinity));
 	const typical = middle(gaps.filter(Number.isFinite)) ?? 0, night = Math.max(40, typical * 3);
+	// The first of the morning to where it ends, if it's that long since one went there or past it. Where the line forks there's one for each branch.
+	const firsts = planned.map((d, i) => { let k = i - 1; while (k >= 0 && !planned[k]!.stops.has(d.to)) k--; return k < 0 || d.at - planned[k]!.at > night * MINUTE; });
 	const usualAt = (time: number) => middle(gaps.filter((gap, i) => gap <= night && Math.abs(planned[i]!.at - time) < 75 * MINUTE)) ?? typical;
-	const row = (d: Departure, gap: number, time: number, first: boolean): BoardRow => {
+	const row = (d: Departure, gap: number, time: number, first: boolean, opens: boolean): BoardRow => {
 		const usual = usualAt(time);
-		return { ...d, gap, usual, first, load: first ? 'busy' : loadOf(gap, usual) };
+		return { ...d, gap, usual, first, opens, load: first ? 'busy' : loadOf(gap, usual) };
 	};
 
 	// Trains still to come, and ones that have been. How late those are running says when they were really here.
@@ -57,23 +59,25 @@ function oneWay(station: number, now: number, planned: Departure[], live: LiveTr
 	const rows = coming.map(({ departure, planned: due }, i) => {
 		const before = coming[i - 1]?.departure.at ?? gone.filter((at) => at <= departure.at).sort((a, b) => b - a)[0];
 		// Only the timetable can say it's the first of the day. A long wait at noon is a hole in the service, not the night.
-		const k = planned.findIndex((p) => same(p.at, due)), d = { ...departure, service: planned[k]?.service ?? departure.service }, time = due ?? d.at, first = k >= 0 && gaps[k]! > night;
-		if (before !== undefined) return row(d, (d.at - before) / MINUTE, time, first);
+		const k = planned.findIndex((p) => same(p.at, due)), d = { ...departure, service: planned[k]?.service ?? departure.service }, time = due ?? d.at, first = k >= 0 && firsts[k]!, opens = k >= 0 && gaps[k]! > night;
+		if (before !== undefined) return row(d, (d.at - before) / MINUTE, time, first, opens);
 		// The train in front has finished its trip and left the feed. The gap is what the timetable says, or longer if it must be:
 		// that train left here at least as long ago as it takes to reach the end of the line.
 		const front = planned[k - 1], run = front ? [...front.stops.values()].at(-1)! - front.at : 0;
-		return row(d, first || !front ? gaps[k] ?? usualAt(time) : Math.max(gaps[k]!, (d.at - now + run) / MINUTE), time, first);
+		return row(d, opens || !front ? gaps[k] ?? usualAt(time) : Math.max(gaps[k]!, (d.at - now + run) / MINUTE), time, first, opens);
 	});
 
 	// The timetable carries on after the last live train, going by when that one was due and not by when it's coming.
 	const ahead = coming.filter((c) => c.departure.at >= now), last = ahead.at(-1), due = Math.max(...ahead.map((c) => c.planned ?? c.departure.at));
+	const missed: Departure[] = [];
 	let morning = false;
 	planned.forEach((d, i) => {
-		const first = gaps[i]! > night;
 		if (live === null || (last ? d.at > due + MINUTE / 2 && d.at > last.departure.at : d.at > real + EXPECTED)) {
-			rows.push(row(d, gaps[i]!, d.at, first || morning));
+			const late = missed.findIndex((m) => m.stops.has(d.to));
+			rows.push(row(d, gaps[i]!, d.at, firsts[i]! || late >= 0, gaps[i]! > night || morning));
 			morning = false;
-		} else if (!last && d.at >= now) morning ||= first; // the day's first train isn't in the feed yet, so it's still the night
+			if (late >= 0) missed.splice(late, 1);
+		} else if (!last && d.at >= now) { morning ||= gaps[i]! > night; if (firsts[i]) missed.push(d); } // the day's first train isn't in the feed yet, so it's still the night
 	});
 	return rows;
 }

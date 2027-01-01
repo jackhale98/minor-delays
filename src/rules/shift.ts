@@ -408,9 +408,11 @@ export class Shift {
 		if (!fight || !atPlatform(fight) || !(this.run.buses.length || this.#shown)) return;
 		this.#shown = true;
 		const way = this.#up(fight)?.way, there = !!this.stairs;
-		if (!way || fight.things.some((t) => t.kind === way.thing) === there) return;
-		if (!there) { fight.things = fight.things.filter((t) => t.kind !== way.thing && t.kind !== way.sign?.thing); return; }
-		for (const { thing, x, y, box } of way.sign ? [way, way.sign] : [way]) place(this.#sim, thing, x, y, undefined, null, box);
+		// Some stations' way up is something that's there anyway, like an escalator. Only what isn't comes and goes with the buses.
+		const here = this.content.rooms[fight.kind === 'stop' ? fight.room : this.#home]!.things, comes = way ? (way.sign ? [way, way.sign] : [way]).filter((w) => !here.some((t) => t.thing === w.thing && t.x === w.x && t.y === w.y)) : [];
+		if (!comes.length || fight.things.some((t) => t.kind === comes[0]!.thing) === there) return;
+		if (!there) { fight.things = fight.things.filter((t) => !comes.some((w) => w.thing === t.kind)); return; }
+		for (const { thing, x, y, box } of comes) place(this.#sim, thing, x, y, undefined, null, box);
 		keepOut(this.#sim, fight.player, 4);
 	}
 	/** Up to the street and onto the bus that's standing there. It leaves as soon as she's on. `seconds` is what the train would take. */
@@ -449,7 +451,7 @@ export class Shift {
 		if (fight.kind === 'beyond') { const it = this.#reaches; if (it && !leaves(it)) this.#other = { fight, at: fight.time }; }
 		this.#knocks();
 		// Hers from the moment whatever had it is dead. The rest is only its train going.
-		if (fight.boss?.gone !== undefined && this.content.rooms[this.#home]!.before === fight.room) win(this, this.#home);
+		if (fight.boss?.gone !== undefined && this.content.rooms[this.#home]!.before === fight.room && !this.run.won.includes(this.#home)) win(this, this.#home);
 		if (fight.kind === 'platform' && !fight.over && run.paid < 3 && fight.waited > 60 * (run.paid + 1)) { run.paid++; this.#offer('wait', null); return; }
 		if (fight.boss?.owes && !fight.over) { run.more = fight.boss.owes; delete fight.boss.owes; this.#offer('boss', null); return; }
 		if (!fight.over || fight.ending > 0) return;

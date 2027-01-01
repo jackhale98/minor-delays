@@ -4,7 +4,9 @@
 	import { runsOf, stopsApart, stretchesOf } from '../trains/ways.ts';
 	/** The line she's on, end to end: where she is, where home is, what's lit and where there's trouble. It runs the way the trains do on the screen, and a branch runs along above the one it comes off. */
 	let { game }: { game: Game } = $props();
-	const { line } = $derived(game), { stations } = $derived(line), color = $derived(game.map.system.runs.find((r) => r.route === game.line.id)!.line.colors[0]!), at = $derived(stations.findIndex((s) => s.id === game.trains.standing)), house = $derived(stations.findIndex((s) => s.id === game.home));
+	const { line } = $derived(game), { stations } = $derived(line), color = $derived(game.map.system.runs.find((r) => r.route === game.line.id)!.line.colors[0]!), at = $derived(stations.findIndex((s) => s.id === game.trains.standing)),
+		/** The nearest platform that's hers, and the one she starts from if two are as near. */
+		house = $derived([game.home, ...(game.run?.homes ?? [])].map((id) => stations.findIndex((s) => s.id === id)).filter((i) => i >= 0).reduce((best, i) => (best < 0 || (at >= 0 && stopsApart(line, i, at) < stopsApart(line, best, at)) ? i : best), -1));
 	const kettle = $derived(game.art.map.home!.frames.far!.rows), TOP = 16;
 	/** A long line's stations stand closer together. */
 	const long = $derived(Math.max(...runsOf(line).map((r) => r.length))), step = $derived(long > 16 ? 7 : 9), x = (i: number) => 8 + spots[i]!.at * step, y = (i: number) => TOP - spots[i]!.up * 8;

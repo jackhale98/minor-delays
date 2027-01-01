@@ -59,7 +59,7 @@ export const rough = (content: FightContent): FightContent => ({ ...content, bey
 export function setOut(shift: Shift, line: string, way: 0 | 1 = 1): void {
 	const { run } = shift, { homes } = run, from = joins(run, line);
 	if (!run.lit.includes(from)) run.lit.push(from);
-	Object.assign(run, { at: stand(run.lines, line, from, way), phase: 'fork', homes: homes.filter((id) => id !== from) });
+	Object.assign(run, { at: stand(run.lines, line, from, way), phase: 'fork', been: [from], homes: homes.filter((id) => id !== from) });
 	shift.getOff();
 	run.homes = homes;
 }
@@ -72,7 +72,7 @@ export function getOffAt(shift: Shift, station: string, more = true): void {
 		run.full += health;
 		run.health += health;
 	}
-	Object.assign(run, { at: stand(run.lines, line, station, way), direction: way, stops: stops.length, been: [run.home, ...stops], phase: 'fork' });
+	Object.assign(run, { at: stand(run.lines, line, station, way), direction: way, stops: stops.length, been: [joins(run, line), ...stops], phase: 'fork' });
 	shift.getOff();
 }
 /** For testing: straight into one of the rooms off the platform, by the way in from the one before unless it says. If there's only the one, that's straight off the platform. */

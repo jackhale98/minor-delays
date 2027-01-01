@@ -4,7 +4,7 @@ import { bossOf } from '../rules/boss.ts';
 import { pieces } from '../rules/builds.ts';
 import { gatesOf, leadsOn, win } from '../rules/home.ts';
 import { Shift } from '../rules/shift.ts';
-import { stand } from '../rules/track.ts';
+import { joins, stand } from '../rules/track.ts';
 import { list } from './words.ts';
 import { liveAlert, type RawAlert } from '../trains/alerts.ts';
 import type { ShiftKind } from '../trains/shift.ts';
@@ -95,7 +95,7 @@ export class TestPage extends Part {
 		const owns = [...(this.game.save.owns ?? []).filter((id) => this.game.content.weapons[id]), ...owned(this.game.content, boughtBy(far), weapon)];
 		const { won, opened } = this.#through(line), here = won.filter((id) => this.game.content.rooms[id]!.at === station), camp = Shift.start(this.game.content, { ...this.game.today(line, station), owns, seed: Math.floor(Math.random() * 2 ** 31), weapon, line: this.game.world.home.line, home: this.game.home }).run;
 		this.game.save = { ...load({ getItem: () => null }), weapon, seen, quiet, built, owns, purse, lit: [this.game.home, station], tools, tool: tools[0] ?? null, opened, won: won.filter((id) => !here.includes(id)) };
-		this.game.save.camp = { version: camp.version, seed: camp.seed, ids: 1, weapon, powers: this.#some(powersBy(stops)), health: camp.full, full: camp.full, stops: 1, killed: 0, paid: 0, found: [], carrying: [], skips: camp.skips, log: camp.log, cleared: [], at: stand(camp.lines, line, station), home: this.game.home, been: [this.game.home, station] };
+		this.game.save.camp = { version: camp.version, seed: camp.seed, ids: 1, weapon, powers: this.#some(powersBy(stops)), health: camp.full, full: camp.full, stops: 1, killed: 0, paid: 0, found: [], carrying: [], skips: camp.skips, log: camp.log, cleared: [], at: stand(camp.lines, line, station), home: this.game.home, been: [...new Set([joins(camp, line), station])] };
 		this.game.wake();
 		// Nobody camps at home, so if this is her own platform it's only hers once she's on it.
 		for (const id of here) { win(this.game.shift!, id); this.game.save.won.push(id); }

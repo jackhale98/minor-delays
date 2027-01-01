@@ -7,7 +7,7 @@ import { FeedBusy, MbtaFeed, readTrains, readTrips, RequestBudget, type Answer }
 import { HOLD, PlatformClock } from '../src/trains/platform-clock.ts';
 import { shiftKind } from '../src/trains/shift.ts';
 import { runningTime, scheduled } from '../src/trains/timetable.ts';
-import type { Departure, LiveTrip, Train } from '../src/trains/types.ts';
+import type { BoardRow, Departure, LiveTrip, Train } from '../src/trains/types.ts';
 import late from './recorded/predictions-blue-late.json' with { type: 'json' };
 import predictions from './recorded/predictions-maverick.json' with { type: 'json' };
 import vehicles from './recorded/vehicles.json' with { type: 'json' };
@@ -284,6 +284,17 @@ describe('the departure board', () => {
 	});
 });
 
+describe('the first of the morning', () => {
+	test.each([...lines.values()].map(({ line, timetable }) => [line.name, line, timetable] as const))('on the %s is the first to each end, and nothing in the day is', (_, line, timetable) => {
+		for (const [i, { name }] of line.stations.entries()) for (const noon of ['2026-12-29T17:00:00Z', '2027-01-02T17:00:00Z', '2027-01-03T17:00:00Z']) {
+			const rows = board(line, timetable, i, at(noon), null, 24), ends = new Set(rows.map((r) => r.to)), hour = (r: BoardRow) => hourOfDay(r.at, line.timezone);
+			for (const r of rows) if (r.first) expect([name, hour(r) > 4 && hour(r) < 9], `${name} ${new Date(r.at).toISOString()}`).toEqual([name, true]);
+			// The last train of the night to an end, and then the first one there again.
+			for (const end of ends) { const there = rows.filter((r) => r.to === end), next = there.findIndex((r, k) => k && r.at - there[k - 1]!.at > 3 * 36e5); if (next > 0) expect(there[next]!.first, `${name} to ${line.stations[end]!.name}`).toBe(true); }
+		}
+	});
+});
+
 describe('kinds of shift', () => {
 	const kind = (iso: string | number) => { const now = typeof iso === 'number' ? iso : at(iso); return shiftKind(board(line, timetable, MAVERICK, now, null), now, NY); };
 	test('follow the trains on a weekday', () => {
@@ -296,6 +307,12 @@ describe('kinds of shift', () => {
 		expect(kind('2026-12-30T00:50:00-05:00')).toBe('late');
 		for (const time of ['01:00', '04:35', '05:00', '05:13']) expect(kind(`2026-12-30T${time}:00-05:00`), time).toBe('owl');
 		expect(kind('2026-12-30T05:15:00-05:00')).toBe('day');
+	});
+	test.each([...lines.values()].map(({ line, timetable }) => [line.name, line, timetable] as const))('on the %s aren\'t after-hours again once the first train\'s gone, at any station', (_, line, timetable) => {
+		for (const [i, { name }] of line.stations.entries()) for (const day of ['2026-12-30', '2027-01-02', '2027-01-03']) {
+			const rows = board(line, timetable, i, at(`${day}T04:00:00-05:00`), null), first = rows[0]!.at;
+			for (let now = first - 2 * 6e4; now < first + 40 * 6e4; now += 6e4) expect(shiftKind(board(line, timetable, i, now, null), now, NY) === 'owl', `${name} ${new Date(now).toISOString()}`).toBe(now <= first);
+		}
 	});
 	test('change only a few times in a day', () => {
 		const day = Array.from({ length: 1440 }, (_, i) => kind(at('2026-12-29T04:00:00-05:00') + i * 6e4));
