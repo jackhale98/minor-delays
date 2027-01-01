@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { art } from '../src/art/index.ts';
 import { checkArt } from '../src/art/check.ts';
-import { checkCars } from '../src/content/fight.ts';
+import { checkCars } from '../src/content/checks/lines.ts';
 import { fightContent, lines } from '../src/content/index.ts';
 import { roomOf } from '../src/rules/cars.ts';
 import type { FightContent, Fleet } from '../src/rules/content.ts';

@@ -1,7 +1,17 @@
 import { inTime, isBoss, toWater } from '../rules/boss.ts';
-import type { Beyond, FightContent, Use } from '../rules/content.ts';
+import { type Barrier, type Beyond, type Door, type FightContent, GIFTS, type Recipe, type Tool, type Use } from '../rules/content.ts';
 import { homeRooms } from '../rules/home.ts';
 import { after, enough, lay, OTHER, reach, WAYS } from '../rules/layout.ts';
+import { amount, each, fields, flag, list, maybe, more, number, word } from './shape.ts';
+
+const ways = each(fields<Door>({ to: maybe(word), by: maybe(word), barred: maybe(flag), won: maybe(flag), train: maybe(flag) }), WAYS);
+export const toolShape = fields<Tool>({ name: word, text: word, gives: each(number, Object.keys(GIFTS)), thing: maybe(word), from: maybe(word), leaves: maybe(word), hidden: maybe(flag) });
+export const barrierShape = fields<Barrier>({ needs: list(word), says: word, then: maybe(word), fills: maybe(fields<NonNullable<Barrier['fills']>>({ thing: word, reach: more })), door: maybe(word), button: maybe(word), climbs: maybe(fields<NonNullable<Barrier['climbs']>>({ high: more, takes: more, sound: word })) });
+export const beyondShape = fields<Beyond>({
+	recipe: maybe(fields<Recipe>({ seed: word, theme: word, dry: amount, path: more, spurs: amount, water: word, shortcut: word, locked: word })), door: word, by: maybe(word), box: maybe(list(amount, 4)), sign: maybe(fields<NonNullable<Beyond['sign']>>({ thing: word, x: amount, y: amount, box: list(amount, 4) })), lights: maybe(flag), platform: maybe(list(fields<NonNullable<Beyond['platform']>[number]>({ kind: word, x: amount, y: amount }), 1)), boss: maybe(word), hidden: maybe(flag),
+	pays: maybe(fields<NonNullable<Beyond['pays']>>({ powers: amount, finds: amount, skips: amount, minutes: maybe(amount) })), name: maybe(word), goes: maybe(fields<NonNullable<Beyond['goes']>>({ in: word, out: word })), in: word, rooms: each(ways),
+	turns: maybe(fields<NonNullable<Beyond['turns']>>({ rooms: each(ways) }))
+});
 
 /** Whether these rooms can hold a boss: it needs somewhere to be, and she needs somewhere to stand. */
 export function housed(c: FightContent, boss: string, rooms: string[], where: string, say: (text: string) => void): void {
