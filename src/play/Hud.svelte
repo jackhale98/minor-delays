@@ -54,7 +54,7 @@
 	{#if game.switchable}<button class="skip board-out" onclick={() => game.takeOut()}>Switchboard</button>{/if}
 	<div class={['pads', game.sweeping && 'clear']}>
 		{#each pads as { button, name, wait, ...more } (button)}
-			<button class={['pad', button, !wait && 'ready', button === 'use' && !game.safe && 'above']} onpointerdown={(e) => press(e, button)}><i style:height="{wait * 100}%"></i><span>{name}{#if 'at' in more && more.at}<em>{more.at}</em>{/if}{#if button === 'dash' && game.dashes.most > 1}<small>{#each { length: game.dashes.most }, i}<b class={{ left: i < game.dashes.now }}></b>{/each}</small>{/if}</span></button>
+			<button class={['pad', button, !wait && 'ready', button === 'use' && !game.safe && 'above', button === 'use' && game.quiet && 'quiet']} onpointerdown={(e) => press(e, button)}><i style:height="{wait * 100}%"></i><span>{name}{#if 'at' in more && more.at}<em>{more.at}</em>{/if}{#if button === 'dash' && game.dashes.most > 1}<small>{#each { length: game.dashes.most }, i}<b class={{ left: i < game.dashes.now }}></b>{/each}</small>{/if}</span></button>
 		{/each}
 	</div>
 </div>
@@ -160,6 +160,8 @@
 	.clear .use span{text-shadow:none}
 	/* In the corner between the other two, clear of the back of the bus. */
 	.use.above{width:5.5em;height:4.4em;right:5.45em;bottom:8.8em}
+	/* Nothing has to be done with it now, so it's like the rest of them until it does. */
+	.use.quiet,.clear .use.quiet{background:#0d3540c4;color:inherit;animation:none}
 	@keyframes up{from{transform:scale(.4)}}
 	@media (prefers-reduced-motion:reduce){.use,.doors,.stuck i::after{animation:none}}
 	.bait{width:4.5em;height:4.5em;right:1.6em;bottom:6em}
