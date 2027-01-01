@@ -181,7 +181,7 @@ describe('the clock', () => {
 		expect(hints(wait(all, 0.5))).toBe(0);
 	});
 	test('she\'s told again once she\'s done firing, if she never has', () => {
-		const told = (wound: number) => { const all = alone(), { s, here } = all; here.now.wound = wound; put(s, CRAWLER, KEYS.x + 90, KEYS.y, still); return [PART.hits - 1, 2, 3].map((t) => wait(all, t, true).filter((h) => h.type === 'hint').length); };
+		const told = (wound: number) => { const all = alone(), { s, here } = all; here.now.wound = wound; put(s, CRAWLER, KEYS.x + 90, KEYS.y, still); return [PART.hits + 1, 2, 3].map((t) => wait(all, t, true).filter((h) => h.type === 'hint' && h.also).length); };
 		expect([told(0), told(1)]).toEqual([[0, 1, 0], [0, 0, 0]]);
 	});
 	test('she can wind it from anywhere along the front once it\'s stopped, and not before', () => {
