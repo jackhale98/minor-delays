@@ -287,7 +287,7 @@ export function leaving({ player: p, width }: Fight, { x, tunnels }: Input): 0 |
 /** Off the platform: into a tunnel when nothing's due that way, or onto a train. */
 function leave(s: Sim, input: Input): void {
 	const { fight } = s, p = fight.player, way = leaving(fight, input);
-	if (way !== null) finish(s, way ? 'walked-up' : 'walked-down', 0);
+	if (way !== null) { finish(s, way ? 'walked-up' : 'walked-down', 0); if (input.tunnels!.to !== undefined) fight.to = input.tunnels!.to; }
 	else if (p.y < fight.top + 1 || p.y > fight.bottom + 2) {
 		const at = atDoor(s, input), up = p.y < fight.top + 1;
 		if (!(up ? at.top : at.bottom)) return;

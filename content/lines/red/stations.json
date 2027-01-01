@@ -1,0 +1,203 @@
+{
+  "place-brntn": {
+    "opened": "March 22, 1980",
+    "note": "The line was meant to get here by May 1969.",
+    "facts": [
+      "In 1891 the railroad built a station at South Braintree, a little farther on.",
+      "From 1984 to 1988 a weekend train ran from here to Hyannis, on Cape Cod.",
+      "Until 2007 it cost two fares to get in here and one to get out."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Braintree_station_(MBTA)"
+  },
+  "place-qamnl": {
+    "opened": "September 10, 1983",
+    "note": "It was finished early in 1983, but it couldn't open until the highway ramps to it did.",
+    "facts": [
+      "It's named for President John Quincy Adams, who was born nearby.",
+      "The garage is built over the tracks and has space for 2,538 cars.",
+      "The Logan Express bus to the airport began here on September 29, 1986."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Quincy_Adams_station"
+  },
+  "place-qnctr": {
+    "opened": "September 1, 1971",
+    "note": "This was the end of the line until 1980.",
+    "facts": [
+      "The railroad's first station here opened on November 10, 1845, behind the town hall.",
+      "A big parking garage used to stand over the station. It closed in 2012, and most of it has been taken down.",
+      "Twelve bus routes meet the trains here."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Quincy_Center_station"
+  },
+  "place-wlsta": {
+    "opened": "1845 (Old Colony Railroad); Red Line September 1, 1971",
+    "note": "In a storm on July 25, 1988, the lobby flooded and about 100 riders were stuck at the station.",
+    "facts": [
+      "In 1877 the railroad built a big station here with a clock tower.",
+      "The railroad's trains kept to the left here until 1895.",
+      "It closed on January 8, 2018, to be rebuilt, and opened again on August 16, 2019."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Wollaston_station"
+  },
+  "place-nqncy": {
+    "opened": "September 1, 1971",
+    "note": "The railroad's station near here was called Atlantic, and its name was planted in the lawn.",
+    "facts": [
+      "It's the only Red Line station in Quincy that isn't where the railroad had one.",
+      "Norfolk Downs, the railroad station to the south, was built in 1892 and had a round turret at one corner."
+    ],
+    "source": "https://en.wikipedia.org/wiki/North_Quincy_station"
+  },
+  "place-asmnl": {
+    "opened": "1872 (Shawmut Branch Railroad); subway September 1, 1928",
+    "note": "Streetcars used to stop on the other side of the same platforms, so nobody had to climb any stairs to change.",
+    "facts": [
+      "The trolleys to Mattapan leave from a loop up on a viaduct.",
+      "A design for its rebuilding left out the canopy to save money. It had to go back in, because what was under it wasn't waterproof."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Ashmont_station"
+  },
+  "place-smmnl": {
+    "opened": "October 11, 1884 (Shawmut Branch Railroad); subway September 1, 1928",
+    "note": "It's the only station south of Andrew that's underground.",
+    "facts": [
+      "It had platforms long enough for six-car trains from the start, 60 years before there were any.",
+      "No bus stops here, because the station isn't near any big street."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Shawmut_station"
+  },
+  "place-fldcr": {
+    "opened": "November 5, 1927",
+    "note": "It was the end of the line for about a year, until Shawmut and Ashmont opened.",
+    "facts": [
+      "Subway trains ran in the middle and streetcars on the outside, across the same platforms.",
+      "It was the last station to get the gates that take a CharlieCard, in December 2006."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Fields_Corner_station"
+  },
+  "place-shmnl": {
+    "opened": "1845 (Old Colony Railroad); subway November 5, 1927",
+    "note": "Savin Hill is the least-used station on the Red Line.",
+    "facts": [
+      "Trains to Braintree go by on the far tracks without stopping.",
+      "It closed on May 9, 2004, to be rebuilt, and opened again on July 31, 2005.",
+      "It opened late because the steel took so long to come."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Savin_Hill_station"
+  },
+  "place-jfk": {
+    "opened": "1845 as Crescent Avenue (railroad); subway November 5, 1927",
+    "note": "It was called Columbia until December 2, 1982.",
+    "facts": [
+      "Trains to Braintree went past without stopping from 1971 until a platform was built for them in 1988.",
+      "A sign in the lobby says which of the two platforms the next train downtown will come to.",
+      "It's named for the John F. Kennedy Library and the University of Massachusetts Boston."
+    ],
+    "source": "https://en.wikipedia.org/wiki/JFK/UMass_station"
+  },
+  "place-andrw": {
+    "opened": "June 29, 1918",
+    "note": "The 14 steel boxes over the tracks are a time capsule, to be opened in 2068.",
+    "facts": [
+      "A wooden booth from the 1920s, where somebody took the fares, is on display here."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Andrew_station"
+  },
+  "place-brdwy": {
+    "opened": "December 15, 1917",
+    "note": "It was built on three levels, and streetcars ran on two of them.",
+    "facts": [
+      "The streetcar tunnel in the middle was used for less than two years. It closed on October 14, 1919.",
+      "Over the stairs there are 60 enameled steel sculptures."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Broadway_station_(MBTA)"
+  },
+  "place-sstat": {
+    "opened": "December 3, 1916",
+    "note": "A mosaic that says South Station Under was found here in early 2005 and restored.",
+    "facts": [
+      "Sylvana Cenci shaped the steel of her artwork Wheels in Motion with explosives."
+    ],
+    "source": "https://en.wikipedia.org/wiki/South_Station_(subway)"
+  },
+  "place-dwnxg": {
+    "opened": "November 30, 1908",
+    "note": "The Orange Line platforms here were first called Summer and Winter.",
+    "facts": [
+      "By 1991 its 1914 wooden escalator was reported to be the oldest working escalator in the world.",
+      "Buster Simpson's artwork Situations is 31 skewed marble seats along the Red Line platform.",
+      "The Red Line platforms opened in 1915 under the name Washington."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Downtown_Crossing_station"
+  },
+  "place-pktrm": {
+    "opened": "September 1, 1897; Red Line March 23, 1912",
+    "note": "The Red Line platforms were called Park Street Under. It was the first station to be called Under.",
+    "facts": [
+      "The Red Line has platforms on both sides of the trains here, to get people on and off faster.",
+      "In 1899, signalmen used metal picks to light up the number of each streetcar's berth."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Park_Street_station_(MBTA)"
+  },
+  "place-chmnl": {
+    "opened": "February 27, 1932",
+    "note": "A 14-story tower was going to go on top of the station. It was never built.",
+    "facts": [
+      "The platforms are 22 feet above the street.",
+      "People used to get here through a tunnel under the street. Footbridges took its place in 1961."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Charles/MGH_station"
+  },
+  "place-knncl": {
+    "opened": "March 23, 1912",
+    "note": "Kendall Band is three instruments between the tracks, by Paul Matisse. Riders play them with levers on the wall.",
+    "facts": [
+      "The instruments are called Pythagoras, Kepler and Galileo.",
+      "From 1982 to 1985 it was called Cambridge Center/MIT."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Kendall/MIT_station"
+  },
+  "place-cntsq": {
+    "opened": "March 23, 1912",
+    "note": "Heavy rain flooded the station on January 26, 1978.",
+    "facts": [
+      "There are 100 ceramic tiles over the columns, by Anne Storrs and Dennis Cunningham.",
+      "Some of the station's first name mosaics are still on the walls."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Central_station_(MBTA)"
+  },
+  "place-harsq": {
+    "opened": "March 23, 1912",
+    "note": "The trains are on two levels, and the ones to Alewife are on top.",
+    "facts": [
+      "Omnibuses, pulled by horses, ran from Harvard Square to Boston from 1826."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Harvard_station"
+  },
+  "place-portr": {
+    "opened": "December 8, 1984",
+    "note": "The platforms are 105 feet down, deeper than any others on the T.",
+    "facts": [
+      "The longest escalator is 143 feet long, which is longer than any other on the T.",
+      "Five of its artworks are still here, and Gift of the Wind and Glove Cycle are two of them."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Porter_station"
+  },
+  "place-davis": {
+    "opened": "December 8, 1984",
+    "note": "In January 1876 William Robinson tried out his track circuit near here. It's how a railroad knows where its trains are.",
+    "facts": [
+      "On June 14, 1876, Pedro II, the emperor of Brazil, came to see it."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Davis_station_(MBTA)"
+  },
+  "place-alfcl": {
+    "opened": "March 30, 1985",
+    "note": "It's named after a brook, and the brook's named after a fish.",
+    "facts": [
+      "There's a yard with three tracks underground, past the end of the line.",
+      "Red neon tubes called The End of the Red Line hang over the tracks."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Alewife_station"
+  }
+}

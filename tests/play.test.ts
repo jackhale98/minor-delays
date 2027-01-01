@@ -58,7 +58,7 @@ describe('trains at the platform', () => {
 		const on = (after: number) => {
 			const trains = new PlatformTrains(), rows = [row('a', T0 + 5e3), row('b', T0 + 6e3)], seen: string[] = [];
 			run(trains, rows, 0, after);
-			for (let t = after; t < after + 60; t += 1 / 60) { const now = T0 + t * 1e3, what = trains.step(1 / 60, now, [], true); if (what) seen.push(`${what} ${Math.round(t - after)}`); }
+			for (let t = after; t < after + 60; t += 1 / 60) { const now = T0 + t * 1e3, what = trains.step(1 / 60, now, [], () => true); if (what) seen.push(`${what} ${Math.round(t - after)}`); }
 			return [...seen, trains.busy];
 		};
 		expect([on(10), on(4)]).toEqual([['closing 0', false], ['passes 1', false]]);

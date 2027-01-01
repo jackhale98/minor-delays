@@ -42,7 +42,7 @@ async function describe() {
   // Every platform for this kind of train, not only the ones in the timetable: the live feed is exact about which end track it's on.
   const platforms = (s) => (s.relationships.child_stops?.data ?? []).map((c) => c.id).filter((id) => parts.get(id)?.location_type === 0 && parts.get(id).vehicle_type === about.type).sort();
   // Some ferry docks have no separate platforms. The dock is the platform.
-  const stations = stops.data.map((s) => ({ id: s.id, name: s.attributes.name, platforms: platforms(s).length ? platforms(s) : [s.id] }));
+  const stations = stops.data.map((s, listed) => ({ id: s.id, name: s.attributes.name, platforms: platforms(s).length ? platforms(s) : [s.id], listed }));
   // The game counts direction 1 up the list. The MBTA lists some lines the other way round.
   const where = new Map(stations.flatMap((s, i) => [s.id, ...s.platforms].map((id) => [id, i])));
   const trip = calls.flat().find((c) => c.attributes.direction_id === 1)?.relationships.trip.data.id;
@@ -86,12 +86,24 @@ for (const { date, kind, service } of seen) {
   exceptions[date] = names.get(service);
 }
 
+/** The stations along each way its trains go: every trip's stops that aren't all on a longer one. The MBTA's own order says which comes first. */
+function ways() {
+  const all = Object.values(days).flat().map((p) => [...p.stops].sort((a, b) => a - b)), found = [];
+  for (const stops of all.sort((a, b) => b.length - a.length)) if (!found.some((run) => stops.every((i) => run.includes(i)))) found.push(stops);
+  const listed = (run) => run.map((i) => line.stations[i].listed).sort((a, b) => a - b);
+  return found.sort((a, b) => { const x = listed(a), y = listed(b), n = x.findIndex((v, i) => v !== y[i]); return x[n] - y[n]; });
+}
+
 // The game trusts the timetable it's built with, so a bad one stops here and the last good one stays.
 const timetable = { from: days14[0].date, to: days14.at(-1).date, stations: line.stations.map((s) => s.id), dates: exceptions, days }, wrong = checkTimetable(line, timetable);
 if (wrong.length) throw new Error(wrong.join('\n'));
 
 const rows = (o) => JSON.stringify(o, null, 2).replace(/\[\s+([\d.,\s]+?)\s+\]/g, (_, n) => `[${n.replace(/\s+/g, ' ')}]`) + '\n';
 await mkdir(folder, { recursive: true });
-if (only !== '--timetable') await writeFile(`${folder}/line.json`, rows({ ...line, minutes: along(days.weekday, line.stations.length) }));
+if (only !== '--timetable') {
+  const runs = ways(), minutes = along(days.weekday, line.stations.length, runs), stations = line.stations.map(({ listed, ...s }) => s);
+  if (minutes[0] !== 0) throw new Error(`${line.name}: the list has to start at the end that's farthest out, and ${stations[minutes.indexOf(0)].name} is farther than ${stations[0].name}`);
+  await writeFile(`${folder}/line.json`, rows({ ...line, stations, ...(runs.length > 1 && { runs: runs.map((run) => run.map((i) => stations[i].id)) }), minutes }));
+}
 await writeFile(`${folder}/timetable.json`, rows(timetable));
 console.log(`${line.name}, ${days14[0].date} to ${days14.at(-1).date}: ${Object.entries(days).map(([d, p]) => `${d} ${p.reduce((n, x) => n + x.starts.length, 0)} trips`).join(', ')}. Different: ${Object.entries(exceptions).map((e) => e.join(' runs as ')).join(', ') || 'none'}`);

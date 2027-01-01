@@ -1,0 +1,60 @@
+[
+  {
+    "id": "braintree-branch",
+    "from": "place-brntn",
+    "to": "place-nqncy",
+    "open": true,
+    "madeOf": { "seats": "seat-red", "loose": "suitcase", "page": "plaque" },
+    "wears": {
+      "crawler": "camera",
+      "lamp-eater": "screen",
+      "small-fry": "fuse",
+      "pickpocket": "farebox",
+      "door-holder": { "shell": "door-orange", "tone": { "L": "!", "O": "&", "o": "$" } },
+      "feeder": "battery",
+      "straphanger": "horn"
+    }
+  },
+  {
+    "id": "ashmont",
+    "from": "place-asmnl",
+    "to": "place-asmnl",
+    "open": true,
+    "madeOf": { "seats": "seat-red", "loose": "suitcase", "page": "plaque" }
+  },
+  {
+    "id": "shawmut",
+    "from": "place-smmnl",
+    "to": "place-smmnl",
+    "open": false,
+    "madeOf": { "seats": "seat-red", "loose": "suitcase", "page": "plaque" }
+  },
+  {
+    "id": "dorchester",
+    "from": "place-fldcr",
+    "to": "place-jfk",
+    "open": true,
+    "madeOf": { "seats": "seat-red", "loose": "suitcase", "page": "plaque" }
+  },
+  {
+    "id": "dorchester-tunnel",
+    "from": "place-andrw",
+    "to": "place-pktrm",
+    "open": false,
+    "madeOf": { "seats": "seat-red", "loose": "suitcase", "page": "plaque" }
+  },
+  {
+    "id": "bridge",
+    "from": "place-chmnl",
+    "to": "place-chmnl",
+    "open": true,
+    "madeOf": { "seats": "seat-red", "loose": "suitcase", "page": "plaque" }
+  },
+  {
+    "id": "cambridge-tunnel",
+    "from": "place-knncl",
+    "to": "place-alfcl",
+    "open": false,
+    "madeOf": { "seats": "seat-red", "loose": "suitcase", "page": "plaque" }
+  }
+]

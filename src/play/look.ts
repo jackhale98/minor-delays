@@ -82,13 +82,13 @@ export const addressOf = (look: Look): string => `?test&${new URLSearchParams(Ob
 /** The content with a room no place has used yet joined to the way in of one that could. */
 const spare = (content: FightContent, { room, at }: Look): FightContent => { const place = content.beyond[at]; return content.rooms[room]!.kind !== 'beyond' || place!.rooms[room] ? content : { ...content, beyond: { ...content.beyond, [at]: { ...place!, rooms: { ...place!.rooms, [room]: { left: { to: place!.in } } } } } }; };
 /** Only this one of its kind, so whatever picks a room picks it. A dark platform is the whole fight, unless it's the one that waits for a room off it. */
-const only = (content: FightContent, room: string): FightContent => ({ ...content, beyond: Object.fromEntries(Object.entries(content.beyond).map(([id, b]) => [id, b.lights && content.rooms[room]!.kind === 'station' ? { ...b, hidden: !waits(content, room) } : b])), rooms: Object.fromEntries(Object.entries(content.rooms).map(([id, r]) => [id, r.kind !== content.rooms[room]!.kind || overrun(content, id) || waits(content, id) ? r : { ...r, at: undefined, hidden: id !== room }])) });
+const only = (content: FightContent, room: string): FightContent => ({ ...content, beyond: Object.fromEntries(Object.entries(content.beyond).map(([id, b]) => [id, b.lights && content.rooms[room]!.kind === 'station' ? { ...b, hidden: !waits(content, room) } : b])), rooms: Object.fromEntries(Object.entries(content.rooms).map(([id, r]) => [id, r.kind !== content.rooms[room]!.kind || overrun(content, id) || waits(content, id) ? r : { ...r, at: undefined, line: undefined, hidden: id !== room }])) });
 /** Long enough that nobody's looking when it gets there. */
 const FOREVER = 1e6;
 
 /** What the balance bots would take into that room with that weapon. At home that's nothing, unless something's holding the room. */
 export function usualFor(content: FightContent, rails: Start['lines'], home: string, { room, at }: Look, weapon: string): ReturnType<typeof kitFor> {
-	const out = overrun(content, room) && content.rooms[room]!.boss ? HELD_OUT : wayOut(Object.values(rails).find((l) => l.stations.includes(at))!.stations, home, content.beyond[at]?.rooms[room] ? content.beyond[at]!.after ?? at : at);
+	const out = overrun(content, room) && content.rooms[room]!.boss ? HELD_OUT : wayOut(rails, Object.keys(rails).find((id) => rails[id]!.stations.includes(at))!, home, content.beyond[at]?.rooms[room] ? content.beyond[at]!.after ?? at : at);
 	return kitFor(out, weapon, content);
 }
 
@@ -101,7 +101,7 @@ export function stage(all: FightContent, from: Omit<Start, 'line' | 'home'>, hom
 	const shift = Shift.start(content, { ...start, lights: kind !== 'platform', lit: first ? [] : [home.station] }), { run } = shift;
 	if (first || kind === 'home' || kind === 'platform') return shift;
 	if (kind === 'passage') { enter(content, run, look.room, home.station).fight.player.x = 60; return shift; }
-	const line = Object.keys(run.lines).find((id) => run.lines[id]!.platforms[look.at])!;
+	const line = whole.rooms[look.room]!.line ?? Object.keys(run.lines).find((id) => run.lines[id]!.platforms[look.at])!;
 	run.at = stand(run.lines, line, look.at);
 	run.been.push(look.at);
 	run.train = null;

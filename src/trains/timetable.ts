@@ -35,19 +35,26 @@ export function runningTime(line: Line, timetable: Timetable, from: number, to: 
 	return closest ? (closest.stops.get(to)! - closest.at) / 1000 : null;
 }
 
-/** How many minutes along the line each of its stations is, by how long trains really take between each two, both ways, over a whole day. */
-export function along(patterns: readonly Pattern[], stations: number): number[] {
-	const out = [0];
-	for (let i = 1; i < stations; i++) {
+/** How many minutes along the line each of its stations is, by how long trains really take between each two, both ways, over a whole day. `runs` are the stations along each way its trains go, by their places in the list, if it forks. Each is counted from where it meets one that's been counted already. */
+export function along(patterns: readonly Pattern[], stations: number, runs: readonly (readonly number[])[] = [Array.from({ length: stations }, (_, i) => i)]): number[] {
+	const gap = (one: number, other: number): number => {
 		let trips = 0, minutes = 0;
 		for (const { stops, minutes: at, starts } of patterns) {
-			const a = stops.indexOf(i - 1), b = stops.indexOf(i);
+			const a = stops.indexOf(one), b = stops.indexOf(other);
 			if (a < 0 || b < 0 || Math.abs(a - b) !== 1) continue;
 			trips += starts.length;
 			minutes += Math.abs(at[b]! - at[a]!) * starts.length;
 		}
-		if (!trips) throw new Error(`No train runs between stations ${i - 1} and ${i}`);
-		out.push(out[i - 1]! + minutes / trips);
+		if (!trips) throw new Error(`No train runs between stations ${one} and ${other}`);
+		return minutes / trips;
+	};
+	const out = new Map<number, number>();
+	for (const run of runs) {
+		const meets = Math.max(0, run.findIndex((i) => out.has(i)));
+		if (!out.has(run[meets]!)) out.set(run[meets]!, 0);
+		for (let n = meets; n > 0; n--) if (!out.has(run[n - 1]!)) out.set(run[n - 1]!, out.get(run[n]!)! - gap(run[n - 1]!, run[n]!));
+		for (let n = meets + 1; n < run.length; n++) if (!out.has(run[n]!)) out.set(run[n]!, out.get(run[n - 1]!)! + gap(run[n - 1]!, run[n]!));
 	}
-	return out.map((m) => Math.round(m * 10) / 10);
+	const least = Math.min(...out.values());
+	return Array.from({ length: stations }, (_, i) => Math.round((out.get(i)! - least) * 10) / 10);
 }

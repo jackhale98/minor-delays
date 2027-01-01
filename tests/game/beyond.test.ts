@@ -7,7 +7,7 @@ import { worth } from '../../src/rules/boss.ts';
 import type { Art } from '../../src/art/check.ts';
 import type { Game } from '../../src/play/game.svelte.ts';
 import type { Save } from '../../src/play/save.ts';
-import type { FightContent, Upgrade } from '../../src/rules/content.ts';
+import type { Beyond, FightContent, Upgrade } from '../../src/rules/content.ts';
 import { beats } from '../../src/rules/parts.ts';
 import { ends } from '../../src/rules/parts/ends.ts';
 import { spawn } from '../../src/rules/growth.ts';
@@ -111,11 +111,11 @@ describe('beyond a station', () => {
 		for (const place of game.test.visits) {
 			game.test.drop(place);
 			const run = peek(game), fight = run.fight!, [tool] = Object.entries(fightContent.tools).find(([, { from }]) => from === place.at) ?? [''];
-			expect(run).toMatchObject({ at: { station: place.at }, health: run.full });
+			expect(run).toMatchObject({ at: { station: place.at, ...(place.line && { line: place.line }) }, health: run.full });
 			// Lit, it's to try something she needs a tool for.
 			if (place.as === 'lit') { expect([fight.kind, run.tools]).toEqual(['stop', game.test.gifts]); continue; }
 			expect(run.tools).not.toContain(tool);
-			const { rooms, boss, in: first } = fightContent.beyond[place.at]!, below = place.as === 'tool' || place.as === 'swap' || place.as === 'boss';
+			const { rooms = {}, boss, in: first }: Partial<Beyond> = fightContent.beyond[place.at] ?? {}, below = place.as === 'tool' || place.as === 'swap' || place.as === 'boss';
 			expect([fight.lights, fight.kind]).toEqual([below && fight.room === first ? 'on' : null, below ? 'beyond' : 'station']);
 			if (place.as === 'boss') { expect([Object.keys(rooms).includes(fight.room), fight.boss!.kind]).toEqual([true, boss]); continue; }
 			if (place.as === 'tool') expect(fight.things.map((t) => t.kind)).toContain(fightContent.tools[tool]!.thing);
@@ -1076,6 +1076,9 @@ describe('a station whose nests are in a room of their own', () => {
 			expect([peek(game).fight!.nests, game.progress]).toEqual([nests, Math.round(200 * (nests - 1) / nests) / 200]);
 			for (const e of peek(game).fight!.growth) Object.assign(e, { health: 0.01, rust: 1, rusting: 1 });
 			// The lights, the card that says so, and the board for the trains, all without leaving the room.
+			// The bar goes with the last of them, and doesn't wait there empty.
+			await until(() => { heal(game); return game.progress === 0; }, 3);
+			expect([game.screen, game.title]).toEqual(['play', '']);
 			await until(() => { heal(game); return game.screen === 'lit'; }, 8);
 			expect(game.here).toBe(name);
 			game.resume();

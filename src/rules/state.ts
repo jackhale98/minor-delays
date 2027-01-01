@@ -272,6 +272,8 @@ export interface Fight extends Pick<Here, 'wears' | 'twists'> {
 	time: number;
 	/** She's holding down the button for what's in reach. */
 	holds?: true;
+	/** Off the end of the platform where the line forks: the next station, the way she picked. */
+	to?: string;
 	/** A held breath after a heavy hit. Nothing moves. */
 	pause: number;
 	player: Player;
@@ -463,7 +465,7 @@ export interface Input {
 	/** The same along the bottom. */
 	below?: number;
 	/** On a platform: nothing is due that way for a while, so you can walk off that end into the tunnel. `up` is toward the end of the list of stations. */
-	tunnels?: { down: boolean; up: boolean };
+	tunnels?: { down: boolean; up: boolean; /** The next station the way she's picked, if the line forks here. */ to?: string };
 	/** Beyond a station: a train is going over her head this moment. */
 	overhead?: boolean;
 	/** On a platform: nothing runs until morning. There's no holding out for a train, so nothing comes. */

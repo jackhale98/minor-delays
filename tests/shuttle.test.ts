@@ -52,7 +52,7 @@ describe('where the buses are', () => {
 		expect(s.board({ ...TRAIN, loads: Array<string>(6).fill('busy') }, 100)).toBe(true);
 		expect(s.run.going).toEqual(ids(HOME + 1));
 		through(s); quiet(s); f(s).left = 0; settle(s);
-		expect(s.steps).toEqual([{ at: 0, number: null, load: room.load, to: stations[HOME + 2], pays: true, bus: true }]);
+		expect(s.steps).toEqual([{ at: 0, number: null, load: room.load, to: stations[HOME + 2], by: stations.at(-1), pays: true, bus: true }]);
 		s.ride(100);
 		expect([f(s).kind, f(s).room, s.run.going]).toEqual(['bus', name, ids(HOME + 2)]);
 		const none = start(undefined, { buses: [ids(HOME, HOME + 1)] });

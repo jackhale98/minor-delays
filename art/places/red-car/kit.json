@@ -1,0 +1,31 @@
+{
+  "car": {
+    "width": 448,
+    "floor": ["floor-new"],
+    "ways": [
+      ["end-left", "bay", "door", "screen", "door", "screen-right", "door", "cab", "end-right"],
+      ["end-left", "cab-left", "door", "screen", "door", "screen-right", "door", "bay", "end-right"]
+    ],
+    "lamps": {"bay": "lamp", "screen": "lamp", "screen-right": "lamp", "cab": "lamp", "cab-left": "lamp", "door": "lamp-door"},
+    "kinds": {
+      "blackout": {
+        "rooms": ["car-blackout"],
+        "events": ["folded@bay", "wide@bay"],
+        "worn": ["wide", "folded"],
+        "plain": ["wide", "folded"],
+        "doors": ["door", "door-sticker", "door-plain"],
+        "also": [[{"draw": "sign", "x": 241, "y": 2}], [{"draw": "sign", "x": 121, "y": 2}]],
+        "works": 1
+      },
+      "ordinary": {
+        "events": ["folded@bay", "wide@bay"],
+        "worn": ["wide", "folded"],
+        "plain": ["wide", "folded"],
+        "doors": ["door", "door-sticker", "door-plain"],
+        "also": [[{"draw": "sign", "x": 241, "y": 2}], [{"draw": "sign", "x": 121, "y": 2}]],
+        "works": 10,
+        "light": {"bright": true}
+      }
+    }
+  }
+}

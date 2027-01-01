@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { art } from '../src/art/index.ts';
 import { checkArt } from '../src/art/check.ts';
+import { carOf } from '../src/art/places.ts';
 import { checkCars } from '../src/content/checks/lines.ts';
 import { fightContent, lines } from '../src/content/index.ts';
 import { roomOf } from '../src/rules/cars.ts';
@@ -43,6 +44,12 @@ describe('a real car is the same car for good', () => {
 		expect(met.reduce((a, b) => a + b, 0) / trains.length).toBeCloseTo(2, 0);
 		// They run in pairs, 0700 with 0701, and no pair has two.
 		expect(new Set(all.map((n) => Number(n) >> 1)).size).toBe(all.length);
+	});
+	test('whoever rides the trains has somewhere to sit on every line, and can be seen there from the platform', () => {
+		for (const [id, { rides }] of Object.entries(fightContent.keeps)) if (rides) for (const line of Object.keys(fightContent.fleets)) {
+			expect(art.places[carOf(line)]![`in-${id}`], line).toBeDefined();
+			expect(art.trains[carOf(line)]!.shows, line).toHaveProperty(`in-${id}`);
+		}
 	});
 	test('every car the MBTA has out is in its line\'s file', () => {
 		for (const id of Object.keys(fightContent.fleets)) {

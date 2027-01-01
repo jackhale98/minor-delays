@@ -120,7 +120,9 @@ export function readShades(text: string): Shades {
 	const shades: Shades = {};
 	for (const line of text.split(/\r?\n/)) {
 		const [letter, ...four] = line.trim().split(/\s+/);
-		if (letter?.length === 1 && letter !== '#' && four.length >= 4 && four.slice(0, 4).every((c) => c.length === 1)) shades[letter] = four.slice(0, 4) as Shades[string];
+		if (letter?.length !== 1 || letter === '#' || four.length < 4 || !four.slice(0, 4).every((c) => c.length === 1)) continue;
+		if (shades[letter]) throw new Error(`Two lines in the shades are for ${letter}`);
+		shades[letter] = four.slice(0, 4) as Shades[string];
 	}
 	return shades;
 }

@@ -138,13 +138,13 @@ export class Switchboard extends Part {
 		const all = [...here, ...due.filter((r) => !this.game.trains.came(r)).map((r) => ({ row: r, left: (r.at - now) / 1e3, when: this.game.trains.when(r, now) }))].sort((a, b) => a.left - b.left), rows = all.map((a) => a.row), of = (r: BoardRow) => all.find((a) => a.row === r)!;
 		const picked = this.#picked && rows.find((r) => r.service === s.mine), first = soonest(rows), next = picked && !first.includes(picked) ? [...first.slice(0, -1), picked].sort((a, b) => of(a).left - of(b).left) : first;
 		// Once the last one's gone there's nothing to wait for, only what's still on its way in.
-		s.see(this.game.railway.timetable, now, this.game.live, this.game.closed ? [] : rows, this.game.live ? (trip) => this.game.railway.front(trip) : undefined, this.game.alerts.shut(this.game.line.stations));
+		s.see(this.game.railway.timetable, now, this.game.live, this.game.closed ? [] : rows, this.game.live ? (trip) => this.game.railway.front(trip) : undefined, this.game.alerts.closed);
 		if (!next.some((r) => r.service === s.mine)) this.#picked = false;
 		// The one she's been asked to see in is hers, though another may turn out to be a moment sooner.
 		if (!this.#picked) { const { job } = s.state, last = job?.last && next.find((r) => r.service === job.train); s.mine = this.game.closed ? null : (last || next[0])?.service ?? null; }
 		const hers = next.find((r) => r.service === s.mine);
 		s.left = hers ? of(hers).left - this.#early(hers) : Infinity;
-		this.awaited = this.game.closed ? [] : next.map((r, i) => ({ n: i + 1, service: r.service, to: this.game.line.stations[this.game.trains.ends(r)]!.name, when: of(r).when, left: of(r).left, mine: r.service === s.mine, direction: r.direction, homeward: this.game.trains.homeward(r.direction), aboard: s.state.trains[r.service]?.now ?? s.lamps.find((l) => l.id === r.service)?.load ?? 0, prize: this.prize(r, r.load), worth: this.prize(r, r.load, 1) }));
+		this.awaited = this.game.closed ? [] : next.map((r, i) => ({ n: i + 1, service: r.service, to: this.game.line.stations[this.game.trains.ends(r)]!.name, when: of(r).when, left: of(r).left, mine: r.service === s.mine, direction: r.direction, homeward: this.game.trains.homeward(r.direction, this.game.stations[r.to]), aboard: s.state.trains[r.service]?.now ?? s.lamps.find((l) => l.id === r.service)?.load ?? 0, prize: this.prize(r, r.load), worth: this.prize(r, r.load, 1) }));
 	}
 	switching(): void {
 		// The platform's still there. Its trains come in, open their doors and go, whoever's looking.
