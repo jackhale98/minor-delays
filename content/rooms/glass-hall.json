@@ -89,8 +89,8 @@
     {
       "does": "take",
       "x": 28,
-      "y": 105,
-      "reach": 26
+      "y": 112,
+      "reach": 18
     }
   ],
   "things": [
@@ -98,6 +98,7 @@
       "thing": "stairs-down",
       "x": 42,
       "y": 162, "box": [0, 124, 80, 170]},
+    { "role": "keep", "x": 28, "y": 104 },
     {
       "role": "page",
       "x": 446,
