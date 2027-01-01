@@ -5,6 +5,7 @@
     "to": "place-nqncy",
     "open": true,
     "madeOf": { "seats": "seat-red", "loose": "suitcase", "page": "plaque" },
+    "but": { "place-brntn": { "page": "journal-crate" }, "place-qamnl": { "page": "loose-sheet" }, "place-qnctr": { "page": "journal-drum" }, "place-wlsta": { "page": "loose-sheet-trodden" }, "place-nqncy": { "page": "journal-crate" } },
     "wears": {
       "crawler": "box",
       "lamp-eater": "lampshade",
@@ -28,6 +29,7 @@
     "to": "place-asmnl",
     "open": true,
     "madeOf": { "seats": "seat-red", "loose": "suitcase", "page": "plaque" },
+    "but": { "place-asmnl": { "page": "loose-sheet" } },
     "does": [
       { "do": "trundles", "first": 3, "rests": 3, "warns": 1.7, "many": 2, "has": [
         { "thing": "moving-fridge", "long": 30, "wide": 38, "speed": 50, "gathers": 190, "damage": 9, "sounds": { "warns": "fridge-rocks", "comes": "fridge-rolls", "over": "fridge-stops" } },
@@ -56,6 +58,7 @@
     "to": "place-jfk",
     "open": true,
     "madeOf": { "seats": "seat-red", "loose": "suitcase", "page": "plaque" },
+    "but": { "place-fldcr": { "page": "loose-sheet-trodden" }, "place-shmnl": { "page": "journal-drum" }, "place-jfk": { "page": "loose-sheet-held" } },
     "does": [
       { "do": "trundles", "first": 3, "rests": 3, "warns": 1.7, "many": 2, "has": [
         { "thing": "moving-fridge", "long": 30, "wide": 38, "speed": 50, "gathers": 190, "damage": 9, "sounds": { "warns": "fridge-rocks", "comes": "fridge-rolls", "over": "fridge-stops" } },
@@ -84,6 +87,7 @@
     "to": "place-chmnl",
     "open": true,
     "madeOf": { "seats": "seat-red", "loose": "suitcase", "page": "plaque" },
+    "but": { "place-chmnl": { "page": "loose-sheet" } },
     "does": [
       { "do": "trundles", "first": 3, "rests": 3, "warns": 1.7, "many": 2, "has": [
         { "thing": "moving-fridge", "long": 30, "wide": 38, "speed": 50, "gathers": 190, "damage": 9, "sounds": { "warns": "fridge-rocks", "comes": "fridge-rolls", "over": "fridge-stops" } },

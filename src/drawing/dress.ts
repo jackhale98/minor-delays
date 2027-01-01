@@ -1,6 +1,6 @@
 import type { Art } from '../art/check.ts';
 import { type Frame, note } from '../art/grids.ts';
-import { calls, carOf, deal, furnish, type Layout, plainOf, type Rooms, settle, type Settled } from '../art/places.ts';
+import { calls, carOf, deal, furnish, type Layout, openOf, plainOf, type Rooms, settle, type Settled } from '../art/places.ts';
 import type { Hour, Windows } from '../art/views.ts';
 import { carsOf } from '../rules/cars.ts';
 import { upNow } from '../rules/builds.ts';
@@ -54,19 +54,19 @@ function other(art: Art, { kind, theme, then, boss, read }: Where, run: Run): Dr
 /** Drawings a room takes from another place's folder, which it calls by that place's name first. */
 export const borrowed = (art: Art, names: string[]) => Object.fromEntries(names.filter((n) => n.includes('/')).map((n) => { const [place, draw] = n.split('/') as [string, string]; return [n, art.places[place]![draw]!]; }));
 
-/** A line's own plain platform. It's in a tunnel, so a station in the open hasn't one. */
+/** A line's own plain platform: one for its stations in a tunnel, and one for those in the open. */
 export function plain({ rooms, places }: Art, line: string, open: boolean): { kinds: Rooms; sheet: Record<string, Frame> } | null {
-	const id = plainOf(line), kinds = rooms[id], sheet = places[id];
-	return open || !kinds || !sheet ? null : { kinds, sheet };
+	const id = (open ? openOf : plainOf)(line), kinds = rooms[id], sheet = places[id];
+	return kinds && sheet ? { kinds, sheet } : null;
 }
 
-/** Finds what a room is made of. A car is dealt out by its number, for the layout the rules gave it, and a station has a folder with its MBTA id. That can have a layout for one of its rooms, by the room's name. Without one that fits, it's its line's plain platform, and if there's none of those, the stand-ins are used. */
+/** Finds what a room is made of. A car is dealt out by its number, for the layout the rules gave it, and a station has a folder with its MBTA id. That can have a layout for one of its rooms, by the room's name. Without one that fits, it's its line's plain platform, which can have a layout for each station, and if there's none of those, the stand-ins are used. */
 export function dress(art: Art, where: Where, run: Run): Dress | null {
 	if (where.kind === 'beyond') return under(art, where, run.fight!.room);
 	if (where.theme) return other(art, where, run);
 	const here = where.kind === 'car' ? carOf(run.at.line) : where.kind === 'bus' ? BUS : run.at.station, lived = run.at.station === run.home && (atHome(where) || where.kind === 'platform' || where.kind === 'station');
 	const from = (kinds: Rooms | undefined, sheet: Record<string, Frame> | undefined) => {
-		const room = (lived && where.kind !== 'station' ? kinds?.home : undefined) ?? (run.fight!.kind === where.kind ? kinds?.[run.fight!.room] : undefined) ?? kinds?.[where.kind] ?? (lights(where) ? kinds?.platform : undefined);
+		const room = (lived && where.kind !== 'station' ? kinds?.home : undefined) ?? (run.fight!.kind === where.kind ? kinds?.[run.fight!.room] : undefined) ?? kinds?.[run.at.station] ?? kinds?.[where.kind] ?? (lights(where) ? kinds?.platform : undefined);
 		// A layout is for one plan of a room. If the rules have another in mind, it doesn't fit.
 		return kinds && room && sheet && ('kinds' in room || room.width === where.width) ? { kinds, room, sheet } : null;
 	};

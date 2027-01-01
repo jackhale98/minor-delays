@@ -5,7 +5,7 @@ import type { Behavior, FightContent, Place, Room } from '../rules/content.ts';
 import { armsIn, EDGES, skin } from './arms.ts';
 import { checkCustomer } from './customer.ts';
 import type { Frame, Palette, Sheet } from './grids.ts';
-import { calls, type Camp, carOf, type Kit, type Rooms, type Shades, type Waits } from './places.ts';
+import { calls, type Camp, carOf, type Kit, openOf, type Rooms, type Shades, type Waits } from './places.ts';
 import { aboard, type Ride, shown, STRETCH } from './ride.ts';
 import { MIRRORED, RIDES as FEEDS } from './rides.ts';
 import { type Outside, pieces } from './trains.ts';
@@ -31,8 +31,8 @@ export function checkLayouts(art: Art, content: FightContent): string[] {
 		const where = `art/places/${place}/kit.json: ${kind}`, all = Object.values(content.rooms), fleet = Object.entries(content.fleets).find(([line]) => carOf(line) === place)?.[1];
 		const of = (kind: string) => { const some = all.filter((r) => r.kind === kind && (r.at ?? place) === place), own = some.filter((r) => r.at); return own.length ? own : some; };
 		if ('kinds' in room) { for (const id of fleet ? [...fleet.ordinary, ...Object.keys(fleet.special), ...Object.values(fleet.own)] : []) if (content.rooms[id] && content.rooms[id].width !== room.width) say(`${where} is ${room.width} wide, and content/rooms/${id}.json is ${content.rooms[id].width}.`); continue; }
-		// A platform's does for home and for a lit one, unless they've got their own. It goes by the windows of a quiet ride too.
-		const uses = content.rooms[kind]?.theme === place || content.rooms[kind]?.at === place ? [[content.rooms[kind]]] : kind === 'platform' ? [[{ width: STRETCH }, ...['stop', 'home'].flatMap((k) => (kinds[k] ? [] : of(k)))]] : [of(kind)];
+		// Out of doors a line has a layout for each station, dark or lit. A platform's does for home and for a lit one, unless they've got their own. It goes by the windows of a quiet ride too.
+		const uses = content.rooms[kind]?.theme === place || content.rooms[kind]?.at === place ? [[content.rooms[kind]]] : Object.keys(content.fleets).some((line) => openOf(line) === place) ? [of('station'), of('stop')] : kind === 'platform' ? [[{ width: STRETCH }, ...['stop', 'home'].flatMap((k) => (kinds[k] ? [] : of(k)))]] : [of(kind)];
 		// One that's only part of a room is drawn as the whole of it.
 		const whole = (r: { width: number }) => (r as Room).part === undefined ? r.width : all.find((h) => h.before !== undefined && content.rooms[h.before] === r)?.width ?? r.width;
 		for (const some of uses) if (!some.some((r) => whole(r) === room.width)) say(some[0] ? `${where} is ${room.width} wide, and the room's ${whole(some[0])}, so it would never be seen.` : `${where} is for a room there isn't.`);
