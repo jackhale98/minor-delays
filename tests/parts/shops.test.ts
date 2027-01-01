@@ -4,7 +4,7 @@ import { stage } from '../../src/play/look.ts';
 import { STEP } from '../../src/rules/fight.ts';
 import { hit } from '../../src/rules/hits.ts';
 import { aimed, hushed, offered } from '../../src/rules/parts.ts';
-import { type Danger, onCoat, POLISHER, reached, type Shopping, upright } from '../../src/rules/parts/shops.ts';
+import { type Danger, ENDS, onCoat, type Polisher, POLISHER, reached, type Shopping, upright } from '../../src/rules/parts/shops.ts';
 import { Shift } from '../../src/rules/shift.ts';
 import type { Input } from '../../src/rules/state.ts';
 import { f, put, RIVET, run, STILL } from '../rules.ts';
@@ -94,11 +94,20 @@ it('offers a polisher for a moment after she has dashed by, and the button alway
 	expect(o.is).toBe('starts');
 });
 
-it('never has the way out on the button while it is up, for a press that was meant for something else', () => {
-	const s = there(), now = hold(s), up = room.uses!.find((u) => u.does === 'up')!;
-	place(s, up.x, up.y);
-	run(s, 2);
-	expect([upright(now), s.near]).toEqual([true, null]);
+it('has the stairs well clear of anywhere a polisher can be, so the one button never changes to the other', () => {
+	const { x, y, reach } = room.uses!.find((u) => u.does === 'up')!, all = room.does!.flatMap((p) => (p.do === 'shops' ? p.polishers : []));
+	for (const [px, py] of all) for (const at of [px, ENDS, room.width - ENDS]) expect(Math.hypot(at - x, py - y), `${at}, ${py}`).toBeGreaterThan(POLISHER.near + reach);
+});
+
+it('starts the one the button was for when a press comes a third of a second late, even if another is nearer by then', () => {
+	const s = there(), now = hold(s), [a, b] = now.polishers.filter((o) => o.way > 0) as [Polisher, Polisher];
+	Object.assign(b, { x: a.x, y: a.y + 40 });
+	place(s, a.x, a.y);
+	s.step(STILL);
+	place(s, a.x, a.y + 24);
+	run(s, 1 / 3 - STEP);
+	s.press();
+	expect([a.is, b.is]).toEqual(['starts', 'dead']);
 });
 
 it('keeps what she is loaded with until the heap is down, and lets it go then if she is standing ready', () => {
@@ -115,7 +124,9 @@ it('gets marked down one price at a time, and takes two falls for each however h
 	const s = there(), now = startsOne(s), e = body(s);
 	until(s, () => now.is === 'heap');
 	hit(sim(s), e, 1e4, {}); run(s, 0.1);
-	expect([now.price, now.is]).toEqual([0, 'rises']);
+	expect([now.price, now.is]).toEqual([0, 'heap']);
+	run(s, 1);
+	expect([now.price, now.is, e.health > e.full * 0.8]).toEqual([0, 'rises', true]);
 	until(s, () => now.is === 'walks', 3);
 	startsOne(s, 300);
 	until(s, () => now.is === 'heap');

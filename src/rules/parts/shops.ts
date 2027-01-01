@@ -63,19 +63,23 @@ export const wrong = (c: FightContent, { polishers, leaves }: Shops, r: Room | n
 
 /** How near the end of the room a polisher stops. */
 export const ENDS = 26;
-/** How long a polisher takes to get going, how fast it goes, how near she has to be to start it, and how much longer she can after she's gone by. */
-export const POLISHER = { starts: 0.45, speed: 250, near: 34, grace: 0.3, hurts: 6, wide: 20, deep: 12 };
+/** How long a polisher takes to get going, how fast it goes, how near she has to be to start it, and how much longer she can after she's gone by. Somebody that's `on` another means that one straight away. */
+export const POLISHER = { starts: 0.45, speed: 250, near: 34, grace: 0.35, on: 14, hurts: 6, wide: 20, deep: 12 };
 /** For each price: how fast it walks, what she can't walk into, how far to either side and up and down its feet can be caught, how long it's down, how long it waits between turns, and how near it comes to her. */
 export const PRICES = [
 	{ pace: 30, body: { x: 84, y: 13 }, feet: { x: 62, y: 18 }, heap: 5, rest: 0.6, keeps: 140 },
 	{ pace: 46, body: { x: 88, y: 13 }, feet: { x: 62, y: 18 }, heap: 4.6, rest: 0.5, keeps: 120 },
 	{ pace: 54, body: { x: 74, y: 12 }, feet: { x: 54, y: 18 }, heap: 4.3, rest: 0.8, keeps: 130 },
-	{ pace: 102, body: { x: 15, y: 8 }, feet: { x: 16, y: 12 }, heap: 3.8, rest: 0.4, keeps: 34 }
+	{ pace: 102, body: { x: 15, y: 8 }, feet: { x: 16, y: 12 }, heap: 3.8, rest: 0.4, keeps: 46 }
 ] as const;
 /** Half the width and half the depth of the coat on the floor, once there's only one of them in it, and how far behind it that trails. */
 export const COAT = { x: 124, y: 34, trails: 46, minds: 0.35, again: 6, warns: 0.9, trips: 1.5 };
-/** How long it wobbles, how long it takes to be marked down, and how long after that until it's up. */
-const WOBBLES = 0.5, MARKED = 1.5, RISES = { warns: 0.95, wide: 92, deep: 44 }, LIES = 0.3;
+/** How long it takes to get up, and how much of the floor round it isn't safe while it does. */
+export const RISES = { warns: 1.1, wide: 92, deep: 44 };
+/** How long it's down for at the least, however hard she hits it. */
+const DOWN = 1;
+/** How long it wobbles, how long it takes to be marked down, and how long what's landed lies there. */
+const WOBBLES = 0.5, MARKED = 1.5, LIES = 0.3;
 /** The farthest the bag reaches, how wide a strip it's dragged along, how fast, and how fast it goes when it runs, with how much of it is in front of its middle and how deep the strip is. */
 export const BAG = { far: 236, deep: 15, speed: 250 }, RUN = { speed: 390, long: 50, deep: 21, sure: 0.65 };
 
@@ -96,13 +100,13 @@ const TURNS: readonly (readonly Does[])[][] = [
 	],
 	// Two: it runs at her.
 	[
-		[{ at: 0, do: 'run', warns: 1 }, { at: 0.35, do: 'run', warns: 0.8 }, { at: 0.35, do: 'run', warns: 0.75 }],
-		[{ at: 0, do: 'slam', warns: 0.8, reach: 34 }, { at: 0.6, do: 'slam', warns: 0.8, reach: 34, ahead: 0.4 }, { at: 1.1, do: 'run', warns: 0.85 }, { at: 0.35, do: 'run', warns: 0.75 }]
+		[{ at: 0, do: 'run', warns: 1.1 }, { at: 0.4, do: 'run', warns: 1 }, { at: 0.4, do: 'run', warns: 0.95 }],
+		[{ at: 0, do: 'slam', warns: 0.8, reach: 34 }, { at: 0.6, do: 'slam', warns: 0.8, reach: 34, ahead: 0.4 }, { at: 1.3, do: 'run', warns: 1 }, { at: 0.4, do: 'run', warns: 0.95 }]
 	],
 	// One, and it's furious.
 	[
-		[{ at: 0, do: 'slap', warns: 0.56, reach: 26 }, { at: 0.3, do: 'slap', warns: 0.56, reach: 26, ahead: 0.35 }, { at: 0.6, do: 'slap', warns: 0.56, reach: 26 }, { at: 0.9, do: 'slap', warns: 0.56, reach: 26, ahead: 0.35 }],
-		[{ at: 0, do: 'slap', warns: 0.56, reach: 26, ahead: 0.35 }, { at: 0.28, do: 'slap', warns: 0.56, reach: 26 }, { at: 0.9, do: 'slap', warns: 0.6, reach: 38 }]
+		[{ at: 0, do: 'slap', warns: 0.7, reach: 24 }, { at: 0.34, do: 'slap', warns: 0.7, reach: 24, ahead: 0.35 }, { at: 0.68, do: 'slap', warns: 0.7, reach: 24 }],
+		[{ at: 0, do: 'slap', warns: 0.7, reach: 24, ahead: 0.35 }, { at: 0.34, do: 'slap', warns: 0.7, reach: 24 }, { at: 1, do: 'slap', warns: 0.85, reach: 38 }]
 	]
 ];
 const LAST = PRICES.length - 1;
@@ -157,7 +161,7 @@ export function step(s: Sim, { part, now }: Doing, dt: number): void {
 		if (now.left <= 0) { Object.assign(now, { is: 'heap', left: now.tripped ? COAT.trips : PRICES[now.price]!.heap }); say(s, { type: 'land', x: now.x, y: now.y, size: 60 }); noise(s, 'heap-goes', now); looses(s); }
 	} else if (now.is === 'heap') {
 		if (end && e.health <= end) markdown(s, part, now, e);
-		else if (now.left <= 0 || (e.health <= least && e.health > 0)) rises(now, e);
+		else if (now.left <= 0 || (e.health <= least && e.health > 0 && now.left < (now.tripped ? COAT.trips : PRICES[now.price]!.heap) - DOWN)) rises(now, e);
 	} else if (now.is === 'marked') { if (now.left <= 0) rises(now, e); }
 	else if (now.is === 'rises' && now.left <= 0) Object.assign(now, { is: 'walks', left: 0.45, turn: now.turn + 1 });
 	Object.assign(e, { x: now.x, y: now.y });
@@ -174,7 +178,8 @@ function markdown(s: Sim, part: Shops, now: Shopping, e: Growth): void {
 	const way = now.x < fight.width / 2 ? 1 : -1;
 	spawn(s, part.leaves, clamp(now.x + way * 70, WALL + 8, fight.width - WALL - 8), clamp(now.y + 6, fight.top + 8, fight.bottom - 4), { stun: 1.1 });
 	now.loose = true;
-	fight.hearts.push({ x: clamp(now.x - way * 30, WALL, fight.width - WALL), y: clamp(now.y + 16, fight.top + 6, fight.bottom - 4), left: 14 });
+	// What she has for the last of them is what she brought to it.
+	if (now.price < LAST) fight.hearts.push({ x: clamp(now.x - way * 30, WALL, fight.width - WALL), y: clamp(now.y + 16, fight.top + 6, fight.bottom - 4), left: 14 });
 	say(s, { type: 'drink', x: e.x, y: e.y });
 	noise(s, 'kitchen-bell', now);
 }
@@ -348,11 +353,11 @@ function caught(s: Sim, now: Shopping, o: Polisher): void {
 	topples(s, now);
 }
 
-/** Which polisher she can start from where she is. It's still hers for a moment after she's gone by. */
+/** Which polisher she can start from where she is. It's still that one for a moment after she's gone by, or nearer to another, so a press that's late does what it was for. */
 function beside(now: Shopping, p: At, dt: number): void {
-	const near = now.polishers.map((o, i) => ({ i, d: o.is === 'dead' ? Math.hypot(o.x - p.x, (o.y - p.y) * 1.2) : Infinity })).sort((a, b) => a.d - b.d)[0]!;
-	if (near.d < POLISHER.near) Object.assign(now, { by: near.i, grace: POLISHER.grace });
-	else if ((now.grace -= dt) <= 0 || now.polishers[now.by]?.is !== 'dead') now.by = -1;
+	const near = now.polishers.map((o, i) => ({ i, d: o.is === 'dead' ? Math.hypot(o.x - p.x, (o.y - p.y) * 1.2) : Infinity })).sort((a, b) => a.d - b.d)[0]!, had = now.polishers[now.by]?.is === 'dead';
+	if (near.d < POLISHER.near && (near.i === now.by || near.d < POLISHER.on || !had)) Object.assign(now, { by: near.i, grace: POLISHER.grace });
+	else if ((now.grace -= dt) <= 0 || !had) now.by = -1;
 }
 /** With no customer up there's nothing to start one for, and it'd only be in the way of something else she could press. */
 export const offers = ({ fight }: Sim, { now }: Doing): At | null => (fight.over || now.is === 'asleep' || now.is === 'gone' ? null : now.polishers[now.by] ?? null);

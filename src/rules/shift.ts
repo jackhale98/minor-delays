@@ -1,4 +1,4 @@
-import { afoot, settle, underway, worth } from './boss.ts';
+import { settle, underway, worth } from './boss.ts';
 import { on, plans, stands, start as raise, upNow } from './builds.ts';
 import { hung, letGo, swap } from './cabinet.ts';
 import { giveBack, hers, lendTool } from './loan.ts';
@@ -207,7 +207,7 @@ export class Shift {
 	get #nearBeyond(): Near | null {
 		const { fight, phase } = this.run, s = this.#sim, found = openable(s), all = this.content.rooms[fight!.room]!.uses?.filter((u) => (u.does === 'up' || fight!.lights !== 'off') && (u.does !== 'take' || (this.#keep && !fight!.boss)) && (u.does !== 'read' || !underway(fight!)) && (u.does !== 'tool' || (this.#tool && (!fight!.boss || holdsOut(fight!)))) && (u.does !== 'unbar' || owed(s)) && (u.does !== 'swap' || !!hung(this.content, this.run)) && (u.does !== 'board' || atRamp(s)) && (u.does !== 'alight' || !fight!.boss) && this.#within(u)), use = all?.find((u) => !leaves(u)) ?? all?.[0];
 		// Nobody walks out in the middle of it.
-		if (fight!.rush || (fight!.lights && fight!.turning !== undefined) || afoot(s)) return null;
+		if (fight!.rush || (fight!.lights && fight!.turning !== undefined)) return null;
 		return fight!.over || phase !== 'fight' ? null : found ? { does: 'open', ...spot(s, found[0]), reach: 0 } : !use || (use.does === 'up' && fight!.player.knocked && fight!.lights === 'off') ? null : use.does === 'up' && nailed(fight!) ? { ...use, does: 'press', says: roofOf(fight!)!.part.pries!, out: true } : use;
 	}
 	/** Whether she's near enough to use it. Out of the open end of some stairs, the way up them counts across all of it, no farther off than the spot's `reach`. */

@@ -140,6 +140,8 @@ All of them are marked on the floor first, and the mark is exactly what gets hit
 
 **One that lives in a roof** has `roosts`, and `src/rules/roosts.ts` has the rules. Once glass over it has gone, it stays where it is until that lands. It never has more than two arms along the floor at once, counting ones its last turn left out. A sweep that would make three is left out of its turn. Its sweeps take the top of the floor or the bottom, right to the edge, and the next goes the same way as long as the last could still get to her. So one side of the floor is always clear, even right in front of it, and once an arm's gone by she can step in behind it. In a stage where it's down for good, a sweep can't be deeper than about half the floor, or there's no room between it and its body.
 
+**One that's on its feet** has `afoot`. A part of its room moves it and does everything it does, and its stages only say how much health each starts at. The customer in the bargain basement is the first, and its part is `shops`. Nothing gets through its coat. Started, a floor polisher takes its feet away, and it can only be hurt while it's down in a heap. It's still being tried out, so it's only on the test page.
+
 **What a boss pays** is in its own file, under `pays`, and comes on top of what its place pays.
 
 **One that isn't in the game yet** has `"hidden": true`. Only the test page wakes it. For everyone else it's a drawing on the wall, and the nests are the end of the place. To put it in the game, take that line out. Whoever has cleared the place already gets it when they go back.

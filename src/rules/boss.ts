@@ -70,7 +70,7 @@ export function toWater({ things }: FightContent, { width, top, bottom, things: 
 /** Whether she'd make it from there, once she's noticed. */
 export const inTime = (content: FightContent, room: Room, part: Attack): boolean => part.do !== 'fire' || Math.min(part.warns, part.first ?? Infinity) >= REACTS + toWater(content, room);
 export const isBoss = ({ enemies }: FightContent, kind: string): boolean => enemies[kind]!.behavior.do === 'boss';
-/** Whether it's up, and on its feet. Then there's no walking out on it: the way out could be what she pressed for when she meant something else. */
+/** Whether it's up, and on its feet. */
 export const afoot = ({ content, fight }: Pick<Sim, 'content' | 'fight'>): boolean => !!body(fight) && !!behaves(content, fight.boss!.kind).afoot;
 const behaves = ({ enemies }: FightContent, kind: string) => enemies[kind]!.behavior as Its, its = (s: Sim, boss: Pick<Boss, 'kind'>) => behaves(s.content, boss.kind);
 /** What she's done with, in a save. */

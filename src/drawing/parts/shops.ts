@@ -1,7 +1,7 @@
 import { type Frame, note } from '../../art/grids.ts';
 import { body, FLAT } from '../../rules/boss.ts';
 import { clamp } from '../../rules/hits.ts';
-import { BAG, COAT, type Danger, type Doing, ENDS, meets, PRICES, RUN, type Shopping, upright } from '../../rules/parts/shops.ts';
+import { BAG, COAT, type Danger, type Doing, ENDS, meets, PRICES, RISES, RUN, type Shopping, upright } from '../../rules/parts/shops.ts';
 import type { Happened, Sim } from '../../rules/state.ts';
 import { block, letter, line, oval, ring, stamp } from '../paint.ts';
 import type { Draw } from '../parts.ts';
@@ -144,7 +144,7 @@ export const draw: Draw<Doing> = ({ g, art, once, calm }) => {
 			for (const d of now.dangers) marks(s, now, d);
 			now.polishers.forEach((o, i) => {
 				if (o.is === 'runs' || s.fight.over) return;
-				const on = o.is === 'starts', mine = now.by === i, from = o.x + o.way * 26, end = o.way > 0 ? width - ENDS : ENDS;
+				const on = o.is === 'starts', mine = now.by === i && now.is !== 'asleep', from = o.x + o.way * 26, end = o.way > 0 ? width - ENDS : ENDS;
 				if (!on && !mine) { g.globalAlpha = 0.5; chevrons(palette.w!, from, from + o.way * 22, o.y, o.way, 0, 11, 4); g.globalAlpha = 1; return; }
 				g.globalAlpha = on ? 0.3 : 0.16; block(g, palette.w!, Math.min(from, end), o.y - 9, Math.abs(end - from), 18); g.globalAlpha = on ? 1 : 0.7;
 				chevrons(palette.w!, from, end, o.y, o.way, time, 26, 4);
@@ -193,7 +193,7 @@ export const draw: Draw<Doing> = ({ g, art, once, calm }) => {
 			else if (whirl) lean = Math.sin(time * (whirl.left > 0 ? 8 : 18)) * 8;
 			else if (hits && hits.left > 0 && hits.left < 0.5) lean = -Math.sign(hits.x - now.x) * 10;
 			else if (yank) lean = Math.sign(now.x - now.coat.x || 1) * 10 * (1 - yank.left / yank.of);
-			const rise = now.is === 'rises' ? mix(0.35, 1, clamp(1 - now.left / 0.95, 0, 1) ** 1.6) : 1;
+			const rise = now.is === 'rises' ? mix(0.35, 1, clamp(1 - now.left / RISES.warns, 0, 1) ** 1.6) : 1;
 			// The bag: up over its head, down where it lands, along the floor, round and round, or hanging from its hand.
 			const cuff = last ? null : at(here, name, 'cuff', now.x, now.y - bob, lean), high = last ? 0 : held(here);
 			if (cuff && !heap && now.is !== 'wobbles') {
@@ -217,11 +217,13 @@ export const draw: Draw<Doing> = ({ g, art, once, calm }) => {
 					oval(g, palette.k!, h.x, h.y, 7, 6); oval(g, palette.P!, h.x, h.y, 6, 5);
 				}]);
 			} else hand = null;
-			all.push([now.y + 2, () => {
+			// In a heap it's low enough for her to be in the thick of it, and she's drawn on top.
+			const low = heap ? now.y - 14 : now.y + 2;
+			all.push([low, () => {
 				g.globalAlpha = 0.45; oval(g, palette.k!, now.x, now.y + 2, heap ? 130 : last ? 26 : 96, heap ? 14 : last ? 6 : 11);
 				// With her behind it, it's thin enough to see her through.
-				const wide = last ? 30 : 110;
-				g.globalAlpha = !heap && !last && [p, ...fight.growth.filter((o) => o !== e)].some((o) => o.y < now.y + 2 && o.y > now.y - 130 && Math.abs(o.x - now.x) < wide) ? 0.55 : 1;
+				const wide = heap ? 130 : last ? 62 : 110, high = heap ? 64 : last ? 76 : 130;
+				g.globalAlpha = [p, ...fight.growth.filter((o) => o !== e)].some((o) => o.y < low && o.y > now.y - high && Math.abs(o.x - now.x) < wide) ? 0.55 : 1;
 				if (heap) {
 					const jolt = flash && !calm ? (Math.floor(time * 40) % 2 ? 2 : -2) : now.is === 'heap' && now.left < 0.7 && !calm ? Math.floor(time * 24) % 2 : 0, n = now.is === 'marked' ? now.price - 1 : now.price;
 					puts(here, `heap-${n}`, now.x + jolt, now.y + 8);
