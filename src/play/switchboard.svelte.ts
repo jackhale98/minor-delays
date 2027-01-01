@@ -8,8 +8,9 @@ import type { Sound } from './sound.ts';
 import { soonest, Switches, type Wait } from './switches.ts';
 import { Part } from './part.ts';
 
-/** The switchboard says her train's coming this long before it's put away, and with less than this to go it isn't worth taking out, in seconds. */
+/** The first train of the morning is tonight's too once it's within this, in milliseconds. */
 const HOUR = 60 * 6e4;
+/** The switchboard says her train's coming this long before it's put away, and with less than this to go it isn't worth taking out, in seconds. */
 const WARN = 20, LEAST = 13;
 /** How long it's up for once the round's over, to say how that went, and how long the platform's back before her train pulls in, in seconds. */
 const ENDS = 1.6, SEES = 0.8;
@@ -185,8 +186,8 @@ export class Switchboard extends Part {
 		if (ways.length === 1 && s.way === null) { s.way = ways[0]!.way; s.by = ways[0]!.by; }
 		const way = this.#hers(ways), asks = !way && !picked && ways.length > 1 && !job;
 		this.asking = asks ? ways.map(({ way, by, rows: [next] }) => ({ way, by, to: this.game.name(by), when: of(next!).when })) : [];
-		// The one she's tapped, for as long as it's still to come, and then the next one that gets her there. The one she's been asked to see in is hers, though another may turn out to be a moment sooner.
-		const hers = !ways.length || asks ? undefined : picked ?? ((job?.last && rows.find((r) => r.service === job.trains[0]!.train)) || way?.rows[0] || rows.find((r) => r.service === s.mine) || rows.find((r) => s.way === null || r.direction === s.way));
+		// The one she's tapped, for as long as it's still to come, and then the next one that gets her there. The one she's been asked to see in is hers, though another may turn out to be a moment sooner. With no more that go there it's none of them, and she's asked again once the round's over.
+		const hers = !ways.length || asks ? undefined : picked ?? ((job?.last && rows.find((r) => r.service === job.trains[0]!.train)) || way?.rows[0] || rows.find((r) => r.service === s.mine));
 		if (hers?.service !== s.mine) this.#picked = false;
 		s.mine = hers?.service ?? null;
 		const next = soonest(this.game.line, this.game.at, rows, s.mine).sort((a, b) => of(a).left - of(b).left);

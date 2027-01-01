@@ -27,8 +27,10 @@ const BEHIND = 25e3;
 const GRACE = 2e3;
 /** With nothing due your way for this long, in milliseconds, she's told she can walk. */
 const LONG = 10 * 6e4;
+/** Past this the board gives the hour it comes and not how long it'll be, in milliseconds. */
+const HOUR = 60 * 6e4;
 /** A skip won't reach a train later than this, in milliseconds. It's a wait and not a night. */
-const HOUR = 60 * 6e4, FAR = HOUR;
+const FAR = HOUR;
 /** Nor is it for a train that's this close, in milliseconds. That one's as good as in. */
 const CLOSE = 2e4;
 /** Where a train's going once buses have taken over from here. */
