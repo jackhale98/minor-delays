@@ -18,7 +18,7 @@ import { fromWater, inWater, past, rim, shockAt, thing, WALL } from './surroundi
 // has it in runaway.ts, and one that lives in a roof has it in roosts.ts.
 
 type Spot = { x: number; y: number };
-type Its = Extract<Behavior, { do: 'boss' }>;
+export type Its = Extract<Behavior, { do: 'boss' }>;
 
 /** How near she has to come to wake one whose nests are gone already. */
 const NEAR = 150;
@@ -72,7 +72,8 @@ export const inTime = (content: FightContent, room: Room, part: Attack): boolean
 export const isBoss = ({ enemies }: FightContent, kind: string): boolean => enemies[kind]!.behavior.do === 'boss';
 /** Whether it's up, and on its feet. */
 export const afoot = ({ content, fight }: Pick<Sim, 'content' | 'fight'>): boolean => !!body(fight) && !!behaves(content, fight.boss!.kind).afoot;
-const behaves = ({ enemies }: FightContent, kind: string) => enemies[kind]!.behavior as Its, its = (s: Sim, boss: Pick<Boss, 'kind'>) => behaves(s.content, boss.kind);
+export const behaves = ({ enemies }: FightContent, kind: string): Its => enemies[kind]!.behavior as Its;
+const its = (s: Sim, boss: Pick<Boss, 'kind'>) => behaves(s.content, boss.kind);
 /** What she's done with, in a save. */
 export const bossMark = (place: string, kind: string): string => `${place}/${kind}`;
 /** The one a place has. One that isn't in the game yet doesn't count. */

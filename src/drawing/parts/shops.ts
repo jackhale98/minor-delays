@@ -1,7 +1,7 @@
 import { type Frame, note } from '../../art/grids.ts';
 import { body, FLAT } from '../../rules/boss.ts';
 import { clamp } from '../../rules/hits.ts';
-import { BAG, COAT, type Danger, type Doing, offers, PRICES, RISES, RUN, type Shopping, would } from '../../rules/parts/shops.ts';
+import { BAG, COAT, type Danger, type Doing, LAST, offers, RISES, RUN, type Shopping, would } from '../../rules/parts/shops.ts';
 import type { Happened, Sim } from '../../rules/state.ts';
 import { block, letter, line, oval, ring, stamp } from '../paint.ts';
 import type { Draw } from '../parts.ts';
@@ -134,7 +134,7 @@ export const draw: Draw<Doing> = ({ g, art, once, calm }) => {
 		},
 		laid(_, here) {
 			const { now } = here;
-			if (now.price < PRICES.length - 1 || now.is === 'wobbles' || now.is === 'down' || now.is === 'marked') return;
+			if (now.price < LAST || now.is === 'wobbles' || now.is === 'down' || now.is === 'marked') return;
 			const c = cloth(here);
 			g.globalAlpha = 0.35; oval(g, palette.k!, now.coat.x, now.coat.y + 3, COAT.x, COAT.y); g.globalAlpha = 1;
 			g.drawImage(c, Math.round(now.coat.x - c.width / 2), Math.round(now.coat.y - c.height / 2));
@@ -179,7 +179,7 @@ export const draw: Draw<Doing> = ({ g, art, once, calm }) => {
 				}]);
 				return all;
 			}
-			const last = now.price === PRICES.length - 1, name = last ? 'small' : `price-${now.price}`, heap = now.is === 'down' || now.is === 'marked', run = now.dangers.find((d) => d.do === 'run'), whirl = now.dangers.find((d) => d.do === 'whirl'), drag = now.dangers.find((d) => d.do === 'drag'), hits = blow(now), yank = now.dangers.find((d) => d.do === 'yank');
+			const last = now.price === LAST, name = last ? 'small' : `price-${now.price}`, heap = now.is === 'down' || now.is === 'marked', run = now.dangers.find((d) => d.do === 'run'), whirl = now.dangers.find((d) => d.do === 'whirl'), drag = now.dangers.find((d) => d.do === 'drag'), hits = blow(now), yank = now.dangers.find((d) => d.do === 'yank');
 			const pace = run && run.left <= 0 ? 22 : last ? 16 : 7, walks = now.is === 'walks' || now.is === 'turns', bob = walks && !calm ? Math.abs(Math.sin(time * pace)) * (last ? 3 : 2) : 0;
 			let lean = calm ? 0 : Math.sin(time * pace) * 3;
 			if (now.is === 'wobbles') lean = Math.sin(time * 26) * 20;
@@ -251,9 +251,9 @@ export const draw: Draw<Doing> = ({ g, art, once, calm }) => {
 			if (s.fight.over) return;
 			for (const d of now.dangers) marks(s, now, d, 0.4);
 			const o = now.polishers[now.by];
-			if (!o || !would(now, o)) return;
+			if (!o || !would(s, now, o)) return;
 			// Round the bottom one of them, above its feet, and round the polisher, because either can be off the edge of the picture.
-			const last = now.price === PRICES.length - 1;
+			const last = now.price === LAST;
 			for (const [x, y, w, high] of [[now.x, now.y, last ? 30 : 44, last ? 46 : 42], [o.x, o.y + 2, 32, 40]] as const) for (const i of [-1, 1]) for (const low of [false, true]) {
 				const cx = Math.round(x + i * w), cy = Math.round(low ? y - 4 : y - high);
 				for (const [color, more] of [[palette.k!, 1], ['#ffffff', 0]] as const) { block(g, color, (i > 0 ? cx - 10 : cx) - more, cy - more, 11 + more * 2, 2 + more * 2); block(g, color, (i > 0 ? cx - 1 : cx) - more, (low ? cy - 8 : cy) - more, 2 + more * 2, 10 + more * 2); }

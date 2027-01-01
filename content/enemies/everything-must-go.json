@@ -14,7 +14,47 @@
     "do": "boss",
     "wakes": 5.714,
     "says": "Attention, shoppers.",
-    "afoot": true,
+    "afoot": {
+      "worth": { "falls": 0.42, "trips": 0.2, "bumps": 0.1, "leaves": [0.25, 0.3, 0.18] },
+      "hurts": 1.2,
+      "dizzy": 2.2,
+      "pulls": { "minds": 0.35, "again": 6, "warns": 0.9, "trips": 1.5 },
+      "prices": [
+        {
+          "pace": 30, "rest": 0.6, "keeps": 140, "body": [84, 13], "feet": [90, 30], "heap": 6.5,
+          "turns": [
+            [{ "do": "slam", "at": 0, "warns": 1.15, "reach": 38 }, { "do": "slam", "at": 1.15, "warns": 1.1, "reach": 38, "ahead": 0.4 }],
+            [{ "do": "slam", "at": 0, "warns": 1.1, "reach": 38, "drags": true }, { "do": "slam", "at": 1.8, "warns": 1.1, "reach": 38 }],
+            [{ "do": "slam", "at": 0, "warns": 1.1, "reach": 38, "ahead": 0.4 }, { "do": "slam", "at": 0.85, "warns": 1.1, "reach": 38 }, { "do": "slam", "at": 1.7, "warns": 1.1, "reach": 38, "drags": true }]
+          ],
+          "rises": [{ "do": "slam", "at": 0.6, "warns": 1.1, "reach": 38 }, { "do": "slam", "at": 1.6, "warns": 1.1, "reach": 38, "drags": true }]
+        },
+        {
+          "from": 0.78, "pace": 46, "rest": 0.5, "keeps": 120, "body": [88, 13], "feet": [92, 30], "heap": 6.2,
+          "turns": [
+            [{ "do": "slam", "at": 0, "warns": 0.85, "reach": 36 }, { "do": "whirl", "at": 0.8, "warns": 1.1, "lasts": 2.6 }],
+            [{ "do": "slam", "at": 0, "warns": 0.85, "reach": 36, "ahead": 0.5 }, { "do": "slam", "at": 0.6, "warns": 0.85, "reach": 36, "drags": true }, { "do": "whirl", "at": 2.2, "warns": 1.1, "lasts": 2.8 }]
+          ],
+          "rises": [{ "do": "slam", "at": 0.5, "warns": 0.95, "reach": 38 }, { "do": "slam", "at": 1.2, "warns": 0.95, "reach": 38, "ahead": 0.5 }, { "do": "whirl", "at": 1.9, "warns": 1.1, "lasts": 2.6 }]
+        },
+        {
+          "pace": 54, "rest": 0.8, "keeps": 130, "body": [74, 12], "feet": [78, 28], "heap": 6,
+          "turns": [
+            [{ "do": "run", "at": 0, "warns": 1.1 }, { "do": "run", "at": 0.4, "warns": 1 }, { "do": "run", "at": 0.4, "warns": 0.95 }],
+            [{ "do": "slam", "at": 0, "warns": 0.9, "reach": 34 }, { "do": "slam", "at": 0.6, "warns": 0.9, "reach": 34, "ahead": 0.4 }, { "do": "run", "at": 1.3, "warns": 1 }, { "do": "run", "at": 0.4, "warns": 0.95 }]
+          ],
+          "rises": [{ "do": "slam", "at": 0.5, "warns": 0.95, "reach": 36 }, { "do": "slam", "at": 1.2, "warns": 0.95, "reach": 36, "ahead": 0.5 }, { "do": "run", "at": 1.7, "warns": 1.1 }, { "do": "run", "at": 0.3, "warns": 1 }]
+        },
+        {
+          "pace": 96, "rest": 1.5, "keeps": 46, "body": [15, 8], "feet": [24, 18], "heap": 6,
+          "turns": [
+            [{ "do": "slap", "at": 0, "warns": 0.9, "reach": 24 }, { "do": "slap", "at": 0.55, "warns": 0.9, "reach": 24, "ahead": 0.35 }, { "do": "slap", "at": 1.1, "warns": 0.9, "reach": 24 }],
+            [{ "do": "slap", "at": 0, "warns": 0.9, "reach": 24, "ahead": 0.35 }, { "do": "slap", "at": 0.75, "warns": 1.05, "reach": 38 }]
+          ],
+          "rises": [{ "do": "slap", "at": 0.6, "warns": 0.9, "reach": 26 }, { "do": "slap", "at": 1.15, "warns": 0.9, "reach": 26, "ahead": 0.35 }, { "do": "slap", "at": 1.9, "warns": 1, "reach": 38 }]
+        }
+      ]
+    },
     "stages": [
       { "from": 1, "rest": 1, "tires": 1, "slumps": 1, "turns": [] },
       { "from": 0.55, "rest": 1, "tires": 1, "slumps": 1, "turns": [] },

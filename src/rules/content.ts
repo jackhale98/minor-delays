@@ -178,7 +178,37 @@ export type Behavior =
 	/** Hangs out of reach. Once she's been still for `still` seconds it drops something on her, comes down for it, stays `down` seconds and climbs back. After `patience` seconds it drops it anyway. */
 	| { do: 'hang'; speed: number; still: number; windup: number; reach: number; damage: number; climbs: number; down: number; rest: number; patience: number }
 	/** The big one at the end of a place, named in the place's file, or holding a room, named in the room's. It takes `wakes` seconds to get up, and `says` is what the voice has to say about it by then. When a train goes over it reaches up for the current for `feeds` seconds and does nothing else. */
-	| { do: 'boss'; wakes: number; feeds?: number; says?: string; stages: Stage[]; inside?: Inside; leaves?: Leaves; powered?: Powered; rides?: Rides; roosts?: Roosts; /** A part of its room has it on its feet and sees to everything it does. Its stages only say how much health each starts at. */ afoot?: boolean };
+	| { do: 'boss'; wakes: number; feeds?: number; says?: string; stages: Stage[]; inside?: Inside; leaves?: Leaves; powered?: Powered; rides?: Rides; roosts?: Roosts; /** A part of its room has it on its feet and sees to everything it does. Its stages only say how much health each starts at. */ afoot?: Afoot };
+
+/** One thing a boss on its feet does in a turn: how many seconds in, and how long she's warned. `ahead` is for where she's going to be by then, and with `drags` the bag's pulled back to it along the floor. A turn goes on from when a run's over. */
+export type Swing =
+	| { do: 'slam'; at: number; warns: number; reach: number; ahead?: number; drags?: boolean }
+	| { do: 'slap'; at: number; warns: number; reach: number; ahead?: number }
+	| { do: 'whirl'; at: number; warns: number; lasts: number }
+	| { do: 'run'; at: number; warns: number };
+/** How one on its feet goes about things at each price. */
+export interface Markdown {
+	/** How much of its health is left when it starts, out of 1. Without this it starts when the next of its stages does. */
+	from?: number;
+	/** How fast it walks, how long it waits between turns, and how near it comes to her. */
+	pace: number; rest: number; keeps: number;
+	/** Half the width and half the depth of what she can't walk into, and of what a polisher gets it by, which is as far as the coat looks to go. */
+	body: [wide: number, deep: number]; feet: [wide: number, deep: number];
+	/** How long it's down in a heap. */
+	heap: number;
+	/** What it does, one turn after another and then round again, and what it does on its way up. */
+	turns: Swing[][]; rises: Swing[];
+}
+/** One on its feet, in one long coat. */
+export interface Afoot {
+	prices: Markdown[];
+	/** How much of a price a fall takes off, one where it only trips over its coat, and a polisher going into the heap. None of them finishes a price: a fall always leaves the first of `leaves` for her to do, and anything else the second. From the third fall on it's the last of them. */
+	worth: { falls: number; trips: number; bumps: number; leaves: [falls: number, others: number, later: number] };
+	/** How many times over the heap's hurt, and how long it's dizzy after going round and round. */
+	hurts: number; dizzy: number;
+	/** The last of them pulls its coat from under her once she's been on it for `minds` seconds, and not again for `again`. She's warned for `warns`, and it's down for `trips` if there was nobody on it. */
+	pulls: { minds: number; again: number; warns: number; trips: number };
+}
 
 /** What a boss is inside of, when it isn't rooted: a train standing at the platform, say. Its eyes go from window to window, and it can only be hit while it leans out of a door. Its room's `lair` is the middle of it, and how far out onto the floor it leans. */
 export interface Inside {
