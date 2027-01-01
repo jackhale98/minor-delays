@@ -8,6 +8,7 @@ import { letter } from '../src/drawing/paint.ts';
 import { upClose } from '../src/drawing/pages.ts';
 import { Trains } from '../src/drawing/trains.ts';
 import { placeAt } from '../src/rules/track.ts';
+import { WALL } from '../src/rules/surroundings.ts';
 import { pieces as homes, stands } from '../src/rules/builds.ts';
 import { roomOf } from '../src/rules/cars.ts';
 import type { Where } from '../src/drawing/rooms.ts';
@@ -318,16 +319,16 @@ describe('trains from the platform', () => {
 	});
 });
 
-/** She stops at its box, so anything of it past that she'd be drawn standing on. */
+/** She stops at its box, so anything of it past that she'd be drawn standing on. Past the walls at the ends there's nowhere for her to be. */
 test('nothing big sticks out along the floor past where she\'s stopped', () => {
 	const LOW = 7, PAST = 4;
 	// These did already, so they may stay as they are and get no worse.
 	const KNOWN: Record<string, number> = { 'toy-hill': 9, 'wooden-escalator': 10 };
-	const out = Object.entries(fightContent.rooms).flatMap(([room, { things }]) => things.flatMap(({ thing, x, y, box }) => {
+	const out = Object.entries(fightContent.rooms).flatMap(([room, { things, width }]) => things.flatMap(({ thing, x, y, box }) => {
 		const { frames, notes } = art.things[thing ?? ''] ?? {}, rows = (frames?.whole ?? Object.values(frames ?? {})[0])?.rows;
 		if (!box || !rows) return [];
 		const left = x - Math.floor(rows[0]!.length / 2), bottom = y + Number(notes?.foot?.[0] ?? 0), low = rows.filter((_, i) => { const at = bottom - rows.length + i; return at >= box[3] - LOW && at < box[3]; });
-		const drawn = low.flatMap((row) => [...row].flatMap((letter, i) => (letter === '.' ? [] : [left + i]))), by = drawn.length ? Math.max(box[0] - Math.min(...drawn), Math.max(...drawn) + 1 - box[2]) : 0;
+		const drawn = low.flatMap((row) => [...row].flatMap((letter, i) => (letter === '.' || left + i < WALL || left + i >= width - WALL ? [] : [left + i]))), by = drawn.length ? Math.max(box[0] - Math.min(...drawn), Math.max(...drawn) + 1 - box[2]) : 0;
 		return by > (KNOWN[thing!] ?? PAST) ? [`${room}: its ${thing} sticks out ${by}`] : [];
 	}));
 	expect(out).toEqual([]);

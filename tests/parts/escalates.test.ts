@@ -34,7 +34,7 @@ describe('the stairs', () => {
 		const s = arrive(AT, fightContent, { weapon }), here = hereOf(s, 'escalates'), t = f(s).things.find((t) => t.kind === THING)!, [, , right, bottom] = t.box!;
 		Object.assign(f(s), { growth: f(s).growth.filter((e) => e.nest).map((e) => Object.assign(e, { x: 540, y: 90, timer: 1e6, second: 1e6, health: 1e6 })), coming: [], nextWave: 1e6 });
 		s.run.health = s.run.full = 1e6;
-		place(s, 30, 168);
+		place(s, fightContent.rooms[f(s).room]!.width - 30, 168);
 		return { s, here, t, foot: { x: right, y: bottom } };
 	};
 	type There = ReturnType<typeof alone>;
@@ -115,7 +115,7 @@ describe('the stairs', () => {
 			const all = alone(), { s, here: { part, now }, t, foot } = all;
 			now.jammed = jammed;
 			f(s).hearts = [{ ...on(t.box, part.way, 30), left: 20 } as never];
-			place(s, 30, 168);
+			place(s, fightContent.rooms[f(s).room]!.width - 30, 168);
 			quiet(all, 3);
 			const [h] = f(s).hearts;
 			expect([h!.y > foot.y, h!.x > foot.x, apart(h!, foot) < 16]).toEqual([true, true, true]);
@@ -147,7 +147,7 @@ describe('the stairs', () => {
 		expect(says({}, box(440, 76, 552, 104))).toMatch('no floor to get off onto');
 		expect(wrong(fightContent, PART, { ...ROOM, ...box(204, 76, 356, 104), kind: 'beyond', back: 240 } as Room).join()).toMatch(/across a way into the room.*against the back wall/);
 		expect(says({}, box(204, 110, 356, 150))).toMatch('of floor in front of it');
-		expect(says({}, { things: [...ROOM.things, { thing: 'column', x: 372, y: 108 }] })).toMatch('its column is in the way');
+		expect(says({}, { things: [...ROOM.things, { thing: 'column', x: ROOM.things.find((t) => t.thing === THING)!.box![2] + 16, y: 108 }] })).toMatch('its column is in the way');
 		expect(says({ sounds: { comes: 'nothing' } })).toMatch('"nothing"');
 	});
 });
