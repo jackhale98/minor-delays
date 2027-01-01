@@ -8,7 +8,7 @@ import { f, light, put, STILL } from '../rules.ts';
 import { everywhere } from './everywhere.ts';
 import { apart, arrive, at, CRAWLER, hereOf, partOf, place, rang } from './there.ts';
 
-const [ID, ROOM] = Object.entries(fightContent.rooms).find(([, r]) => r.does?.some((p) => p.do === 'plays'))!, PART = partOf(ROOM, 'plays'), PIANO = ROOM.things.find((t) => t.thing === PART.thing)!;
+const [ID, ROOM] = Object.entries(fightContent.rooms).find(([, r]) => r.kind === 'beyond' && r.does?.some((p) => p.do === 'plays'))!, PART = partOf(ROOM, 'plays'), PIANO = ROOM.things.find((t) => t.thing === PART.thing)!;
 // No room says this now, since the button shows it, but a part still can.
 PART.hint = 'Here\'s what it does.';
 const AT = Object.keys(fightContent.beyond).find((s) => fightContent.beyond[s]!.in === ID)!;

@@ -48,6 +48,8 @@
     {"does": "camp", "x": 430, "y": 122, "reach": 32},
     {"does": "read", "x": 500, "y": 128, "reach": 22},
     {"does": "take", "x": 532, "y": 114, "reach": 14},
-    {"does": "tool", "x": 70, "y": 150, "reach": 24}
+    {"does": "tool", "x": 70, "y": 150, "reach": 24},
+    { "does": "down", "x": 512, "y": 114, "reach": 62 },
+    { "does": "bus", "x": 80, "y": 91, "reach": 24, "way": { "thing": "street-stairs", "x": 32, "y": 108, "box": [0, 60, 63, 108], "sign": { "thing": "street-stairs-sign", "x": 72, "y": 84, "box": [63, 60, 93, 84] } } }
   ]
 }
