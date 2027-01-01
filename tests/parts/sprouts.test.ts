@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { fightContent } from '../../src/content/index.ts';
 import { STEP } from '../../src/rules/fight.ts';
-import { CLEAR, helps, smoky, type Sprouts, wrong } from '../../src/rules/parts/sprouts.ts';
+import { BUMPS, helps, smoky, type Sprouts, STEM, STIRS, THINS, thick, wrong } from '../../src/rules/parts/sprouts.ts';
 import type { Shift } from '../../src/rules/shift.ts';
 import type { Happened } from '../../src/rules/state.ts';
 import { f, put, STILL } from '../rules.ts';
@@ -27,7 +27,7 @@ describe('the mushrooms', () => {
 	const wait = ({ s }: There, seconds: number, fires = false): Happened[] => { const all: Happened[] = []; for (let t = STEP / 2; t < seconds; t += STEP) { if (!fires) f(s).player.fire = 9; s.step(STILL); all.push(...f(s).happened); } return all; };
 	/** Something's finished off there. */
 	const fell = (all: There, x: number, y: number) => { const e = put(all.s, CRAWLER, x, y, still); wait(all, STEP); Object.assign(e, { health: 0.01, rust: 9, rusting: 5 }); return wait(all, 1.2); };
-	const grown = (x: number, y: number, more = {}) => ({ id: 50, x, y, age: 9, ready: true, ...more });
+	const grown = (x: number, y: number, more = {}) => ({ id: 50, x, y, age: 9, ...more });
 	/** In what's come out of one. */
 	const puffed = () => { const all = alone(); all.here.now.puffs.push({ ...MID, age: 0.5 }); return all; };
 
@@ -54,15 +54,25 @@ describe('the mushrooms', () => {
 		for (const u of ROOM.uses!) fell(all, u.x + 3, u.y + 4);
 		expect(all.here.now.caps).toEqual([]);
 	});
-	test('a new one doesn\'t go off until she\'s been clear of it', () => {
+	test('one never comes up over her, and only the straw stirs while it would', () => {
 		const all = alone();
-		all.here.now.caps.push(grown(MID.x + 2, MID.y, { ready: false }));
-		wait(all, 1);
+		for (const [x, y] of [[2, 1], [-3, 30], [8, 44]] as const) {
+			all.here.now.caps = [];
+			fell(all, MID.x + x, MID.y + y);
+			expect(Math.abs(all.here.now.caps[0]!.x - MID.x)).toBeGreaterThanOrEqual(24);
+			expect(Math.sign(all.here.now.caps[0]!.x - MID.x)).toBe(Math.sign(x));
+		}
+		all.here.now.caps = [grown(MID.x + 2, MID.y + 20, { age: 0 })];
+		wait(all, 3);
+		expect(all.here.now.caps[0]!.age).toBeLessThanOrEqual(STIRS);
 		expect(all.here.now.puffs.length).toBe(0);
-		place(all.s, MID.x + CLEAR + 6, MID.y); wait(all, 0.1);
-		place(all.s, MID.x, MID.y);
-		expect(rang(wait(all, 0.1), PART.sounds!.over!)).toBe(1);
-		expect(all.here.now.puffs.length).toBe(1);
+		place(all.s, MID.x + 60, MID.y); wait(all, 0.5);
+		expect(all.here.now.caps[0]!.age).toBeGreaterThan(STIRS);
+	});
+	test('any of the stem sets one off, and going by behind its cap doesn\'t', () => {
+		const goes = (x: number, y: number) => { const all = alone(); all.here.now.caps.push(grown(MID.x - x, MID.y - y)); const heard = wait(all, 0.1); expect(rang(heard, PART.sounds!.over!)).toBe(all.here.now.puffs.length); return all.here.now.puffs.length; };
+		expect([goes(0, 0), goes(BUMPS - 1, 0), goes(1 - BUMPS, -STEM), goes(4, -STEM - 6), goes(4, BUMPS - 3)]).toEqual([1, 1, 1, 1, 1]);
+		expect([goes(BUMPS + 2, 0), goes(0, -STEM - BUMPS - 1), goes(14, -26), goes(0, BUMPS + 2)]).toEqual([0, 0, 0, 0]);
 	});
 	test('growth never sets one off, and nor does what she fires', () => {
 		const all = alone();
@@ -89,13 +99,32 @@ describe('the mushrooms', () => {
 		expect(f(all.s).spits.length + Number(Math.hypot(e.x - f(all.s).player.x, e.y - f(all.s).player.y) < 40)).toBeGreaterThan(0);
 	});
 	test('a hit nobody sees coming takes more out of them', () => {
-		const took = (all: There) => { const e = put(all.s, CRAWLER, MID.x + 30, MID.y, still); wait(all, 1.5, true); return 200 - e.health; };
-		expect(took(puffed()) / took(alone())).toBeCloseTo(PART.times, 1);
+		const took = (all: There) => { const e = put(all.s, CRAWLER, MID.x + 30, MID.y, still), heard = wait(all, 1.5, true); return { much: 200 - e.health, heard: rang(heard, PART.sounds!.hits!) }; }, [hid, seen] = [took(puffed()), took(alone())];
+		expect(hid.much / seen.much).toBeCloseTo(PART.times, 1);
+		expect(hid.heard).toBeGreaterThan(0);
+		expect(seen.heard).toBe(0);
 	});
 	test('it doesn\'t hurt her, and it clears', () => {
 		const all = puffed();
 		wait(all, PART.lasts + 0.5);
 		expect([all.s.run.health, all.here.now.puffs.length, smoky(all.here, MID, { x: 0, y: 0 })]).toEqual([100, 0, false]);
+	});
+	test('it gets thinner before it goes, and hides her as well as ever until it has', () => {
+		const all = puffed(), e = put(all.s, CRAWLER, MID.x + 70, MID.y, still);
+		wait(all, PART.lasts - 0.5 - THINS / 2);
+		expect(thick(PART, all.here.now.puffs[0]!)).toBeCloseTo(0.5, 1);
+		expect(all.here.now.lost.map((l) => l.id)).toEqual([e.id]);
+	});
+	test('when the last nest goes it clears at once, and a mushroom still puffs after that', () => {
+		const all = puffed();
+		for (const e of f(all.s).growth) if (e.nest) Object.assign(e, { asleep: false, health: 0.01, rust: 9, rusting: 5 });
+		for (let i = 0; i < 60 && f(all.s).over !== 'lit'; i++) wait(all, STEP);
+		// It's all held still for a moment as a nest goes.
+		wait(all, 0.15);
+		expect([f(all.s).over, all.here.now.puffs.length]).toEqual(['lit', 0]);
+		all.here.now.caps = [grown(f(all.s).player.x, f(all.s).player.y)];
+		wait(all, 0.1);
+		expect(all.here.now.puffs.length).toBe(1);
 	});
 	test('they\'re still up when she\'s been out and come back', () => {
 		const all = alone();

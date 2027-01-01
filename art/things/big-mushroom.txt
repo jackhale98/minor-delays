@@ -1,9 +1,11 @@
 # What comes up in the old streetcar tunnel at Broadway wherever something's finished off. Taller than she is, fat, crooked, and no two alike. They're pleased to
 # be here, and it's src/drawing/parts/sprouts.ts that shows it.
 # foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+# thin: how much of them shows through it as well, because that outline's pale and so is this.
 
 foot 2
 hides 12
+thin 0.4
 
 [whole]
 ....................................
