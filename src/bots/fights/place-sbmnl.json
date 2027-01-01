@@ -1,0 +1,6 @@
+{
+	"tries": 24,
+	"fights": {
+		"place-sbmnl": {"fire-hose, middling":[18,11.9,180],"fire-hose, practiced":[98,2.3,50],"rivet-gun, middling":[26,10.6,88],"rivet-gun, practiced":[93,4.8,71],"third-rail-coil, middling":[13,14.8,145],"third-rail-coil, practiced":[96,3.4,50],"track-hammer, middling":[100,0.8,31],"track-hammer, practiced":[100,0.9,38]}
+	}
+}

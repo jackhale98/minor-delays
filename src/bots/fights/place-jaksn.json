@@ -1,0 +1,6 @@
+{
+	"tries": 24,
+	"fights": {
+		"place-jaksn": {"fire-hose, middling":[99,2.8,80],"fire-hose, practiced":[100,1.8,57],"rivet-gun, middling":[100,1.1,73],"rivet-gun, practiced":[100,1.4,57],"third-rail-coil, middling":[100,3.1,80],"third-rail-coil, practiced":[100,1.6,56],"track-hammer, middling":[100,2.6,54],"track-hammer, practiced":[100,1.9,54]}
+	}
+}

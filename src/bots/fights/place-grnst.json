@@ -1,0 +1,6 @@
+{
+	"tries": 24,
+	"fights": {
+		"place-grnst": {"fire-hose, middling":[93,3.5,71],"fire-hose, practiced":[96,3.1,73],"rivet-gun, middling":[100,2.2,63],"rivet-gun, practiced":[100,2,63],"third-rail-coil, middling":[100,1.1,50],"third-rail-coil, practiced":[100,1,50],"track-hammer, middling":[37,7.6,139],"track-hammer, practiced":[51,6.8,135]}
+	}
+}
