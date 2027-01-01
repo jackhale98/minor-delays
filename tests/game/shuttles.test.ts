@@ -385,6 +385,8 @@ describe('shuttle buses', () => {
 		expect([game.screen, game.switchboard.switches!.lamps.every((l) => l.on < start || l.on >= start + 3)]).toEqual(['switchboard', true]);
 		expect(game.switchboard.awaited.length).toBeGreaterThan(0);
 		for (const a of game.switchboard.awaited) expect([a.direction, game.trains.board.some((r) => r.to === a.to)]).toEqual([0, true]);
+		// With trains only one way it doesn't ask.
+		expect([game.switchboard.asking, game.switchboard.switches!.way]).toEqual([[], 0]);
 		// Now they've taken over here as well, so it's put away, and that costs her nothing.
 		const { row } = game.switchboard.switches!.state;
 		await post(game, WHOLE);
@@ -398,6 +400,7 @@ describe('shuttle buses', () => {
 		expect(game.screen).toBe('switchboard');
 		expect(game.switchboard.awaited.filter((a) => a.direction).map((a) => a.to)).toEqual(game.switchboard.awaited.filter((a) => a.direction).map(() => name(start)));
 		expect(game.switchboard.awaited.some((a) => a.direction)).toBe(true);
+		expect(game.switchboard.asking.find((a) => a.way)!.to).toBe(name(start));
 	});
 	test('the way up is the first thing she\'s told, until she\'s been that way', async () => {
 		const STAIRS = 'Take the stairs up to the bus.', game = await at(from, OUT);
