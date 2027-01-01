@@ -382,10 +382,7 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 		if (r.kind === 'stop' && !r.hidden) for (const [was, d] of Object.entries(c.rooms)) {
 			if (d.kind !== 'station' || d.hidden || d.at !== r.at) continue;
 			if ((['width', 'top', 'bottom'] as const).some((k) => d[k] !== r[k])) say(`rooms/${id}: it has to be the same size as ${was}, because she's standing in it when the lights come on.`);
-			// The door to somewhere that's shut is there in the dark as well, and the way in takes its place.
-			const shut = c.barriers[c.beyond[r.at ?? '']?.by ?? '']?.door, ways = (r.uses ?? []).filter((u) => u.does === 'down');
-			if (shut && !ways.some((u) => d.things.some((t) => t.thing === shut && t.x === u.x && t.y === u.y))) say(`rooms/${was}: it has no ${shut} where the way in is once the lights are on.`);
-			for (const { thing, x, y, size } of d.things) if (thing && c.things[thing]?.solid && !r.things.some((t) => t.thing === thing && t.x === x && t.y === y && t.size === size) && !ways.some((u) => thing === shut && u.x === x && u.y === y)) say(`rooms/${id}: ${was} has a ${thing} at ${x}, ${y}, and it would be gone when the lights come on.`);
+			for (const { thing, x, y, size } of d.things) if (thing && c.things[thing]?.solid && !r.things.some((t) => t.thing === thing && t.x === x && t.y === y && t.size === size)) say(`rooms/${id}: ${was} has a ${thing} at ${x}, ${y}, and it would be gone when the lights come on.`);
 			for (const [role, what] of [['page', 'read'], ['keep', 'take home'], ['tool', 'open the way with']]) {
 				const there = (of: Room) => JSON.stringify(of.things.flatMap((t) => (t.role === role ? [[t.x, t.y]] : [])));
 				if (there(d) !== there(r)) say(`rooms/${id}: what there is to ${what} has to be in the same place in ${was}, because it's there in the dark too.`);

@@ -37,6 +37,10 @@
       "sounds": { "comes": "tape-starts", "over": "tape-stops" }
     }
   ],
-  "uses": [{ "does": "up", "x": 80, "y": 194, "reach": 20 }],
-  "things": [{ "thing": "stairs-up-loop", "x": 42, "y": 205, "box": [0, 132, 64, 212] }]
+  "uses": [{ "does": "up", "x": 72, "y": 195, "reach": 22 }],
+  "things": [
+    { "thing": "stairs-up-loop-top", "x": 42, "y": 162, "box": [0, 96, 64, 162] },
+    { "thing": "stairs-up-loop", "x": 42, "y": 205, "box": [0, 162, 64, 212] },
+    { "thing": "stairs-sign-left", "x": 69, "y": 183 }
+  ]
 }

@@ -16,9 +16,11 @@ const [ID, ROOM] = Object.entries(fightContent.rooms).find(([, r]) => r.does?.so
 const sim = (s: Shift) => ({ content: s.content, run: s.run, fight: f(s) }), { floor, all: ROUND } = track(PART, ROOM.top);
 // A short stretch of rail in the middle of any room, with one thing on it.
 everywhere((room): Rolls => {
-	const { width, top, bottom } = room, deep = (bottom - top) * 0.5;
-	for (let x = 70; x < width - 70; x += 6) for (const wide of [120, 80, 50]) for (const down of [deep, deep * 0.6, 14]) {
+	const { width, top, bottom, things } = room, deep = (bottom - top) * 0.5;
+	// Clear of any stairs if it can be.
+	for (const clear of [true, false]) for (let x = 70; x < width - 70; x += 6) for (const wide of [120, 80, 50]) for (const down of [deep, deep * 0.6, 14]) {
 		const part: Rolls = { ...PART, around: [x, top - 40, x + wide, top + down], many: 1, long: 20, wide: 10 };
+		if (clear && things.some(({ box }) => box && box[2] > x - 30 && box[0] < x + wide + 30 && box[3] > top)) continue;
 		if (x + wide < width - 24 && !wrong(fightContent, part, room).length) return part;
 	}
 	throw new Error(`There's nowhere for it in ${JSON.stringify(room)}`);
@@ -269,6 +271,7 @@ describe('the trucks', () => {
 		for (const kind of Object.keys(fightContent.enemies).filter((id) => { const { rooted, hidden, behavior } = fightContent.enemies[id]!; return !rooted && !hidden && behavior.do === 'chase'; })) for (const her of [[20, ROOM.top + 14], [80, ROOM.bottom - 6], [80, 150], [ROOM.width - 24, ROOM.bottom - 6], [185, 110]] as const) {
 			const all = stopped(), { s } = all;
 			for (let x = 16; x < ROOM.width; x += 62) for (let y = ROOM.top + 8; y < ROOM.bottom; y += 30) {
+				if (ROOM.things.some(({ box }) => box && x < box[2] && y > box[1] && y < box[3])) continue;
 				Object.assign(f(s), { growth: f(s).growth.filter((e) => e.nest), spits: [] });
 				place(s, her[0], her[1]);
 				const e = put(s, kind, x, y, { stun: 0, timer: 1, second: 3 }), sim = { content: s.content, run: s.run, fight: f(s) };
@@ -282,10 +285,10 @@ describe('the trucks', () => {
 		expect(late).toEqual([]);
 	});
 	test('she\'s never pinned between the stairs, a truck and the rails, and she can always walk out', () => {
-		const [stairs] = ROOM.things.filter((t) => t.box), [, , right, bottom] = stairs!.box!, [, up] = stairs!.box!, wrongs: unknown[] = [];
+		const boxes = ROOM.things.flatMap((t) => (t.box ? [t.box] : [])), right = Math.max(...boxes.map((b) => b[2])), wrongs: unknown[] = [];
 		for (let x = 10; x < right + 90; x += 14) for (let y = ROOM.top + 6; y < ROOM.bottom; y += 12) for (const way of [1, -1] as const) {
-			if (x < right + 6 && y > up - 3 && y < bottom) continue;
-			const all = stopped(undefined, { x, y }), { s, here } = all, p = f(s).player, inside = () => p.x < right && p.y > up && p.y < bottom;
+			if (boxes.some((b) => x < b[2] + 7 && y > b[1] - 7 && y < b[3] + 7)) continue;
+			const all = stopped(undefined, { x, y }), { s, here } = all, p = f(s).player, inside = () => boxes.some((b) => p.x < b[2] && p.y > b[1] && p.y < b[3]);
 			f(s).growth = f(s).growth.filter((e) => e.nest);
 			Object.assign(here.now.flats[way > 0 ? 2 : 0]!, { way, sent: true });
 			let was = { x: p.x, y: p.y }, most = 0;

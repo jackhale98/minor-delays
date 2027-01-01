@@ -33,7 +33,7 @@
     { "thing": "tent", "x": 450, "y": 118 }
   ],
   "uses": [
-    { "does": "camp", "x": 450, "y": 122, "reach": 32 },
+    { "does": "camp", "x": 450, "y": 122, "reach": 24 },
     { "does": "read", "x": 258, "y": 154, "reach": 26 },
     { "does": "take", "x": 344, "y": 146, "reach": 24 },
     { "does": "tool", "x": 158, "y": 146, "reach": 24 },

@@ -9,15 +9,15 @@ import { goOn, keepsOn } from './parts.ts';
 import { letDown, locks, rush, rushed } from './parts/locks.ts';
 import { between, pick, random } from './random.ts';
 import type { Fight, Input, Opening, Player, Run, Sim } from './state.ts';
-import { keepOut, place, RISES, stillBroken, WALL } from './surroundings.ts';
+import { beside, keepOut, place, RISES, stillBroken, WALL } from './surroundings.ts';
 
 // Going into a place off a station and walking about in it. The place is a file, in content/beyond/. What's in the way is in
 // content/barriers/, and what gets by it in content/tools/.
 
 /** How near the middle of a doorway counts as in it, and how far through it she has to go. */
 const DOOR = { half: 13, deep: 10 };
-/** How near something she has to be to pick it up, and how near a door to open it. */
-const REACH = { find: 13, door: 30 };
+/** How near something she has to be to pick it up, how near a door to open it, and how near the side of some stairs that are shut. */
+const REACH = { find: 13, door: 30, side: 9 };
 /** How near a way out growth has to be to be in it, and how long she has to push to get through, in seconds. */
 const GROWN = { near: 44, takes: 0.9 };
 /** Nothing sleeps this close to where she comes in. */
@@ -33,11 +33,13 @@ export const platformDoor = (station: string): string => `${station}/in`;
 export function shutOut(content: FightContent, run: Run, station = run.at.station): Barrier | undefined { const by = beyondAt(content, station)?.by; return by && !run.opened.includes(platformDoor(station)) ? content.barriers[by] : undefined; }
 /** Where that is on the platform she's on. */
 const outside = ({ content, fight }: Sim) => content.rooms[fight.room]!.uses?.find((u) => u.does === 'down');
+/** Whether she's right up against it. Stairs are so long that it's their sides that count, and not the middle of them. */
+const against = ({ fight }: Sim, at: { x: number; y: number }): boolean => { const t = fight.things.find((o) => o.box && o.x === at.x && o.y === at.y); return t ? beside(t, fight.player, REACH.side) : apart(at, fight.player) <= REACH.door; };
 /** She's pushing at it, and hasn't got what opens it. */
 export function knocks(s: Sim, input: Input, dt: number): void {
 	const { fight, run, content } = s, p = fight.player, b = shutOut(content, run), at = b && outside(s);
 	if (fight.told > 0) { fight.told -= dt; return; }
-	if (!at || fight.over || enough(b, run.tools) || apart(at, p) > REACH.door || (at.x - p.x) * input.x + (at.y - p.y) * input.y <= 0) return;
+	if (!at || fight.over || enough(b, run.tools) || !against(s, at) || (at.x - p.x) * input.x + (at.y - p.y) * input.y <= 0) return;
 	fight.told = 2.5;
 	say(s, { type: 'shut', barrier: beyondAt(content, run.at.station)!.by!, x: at.x, y: at.y });
 }

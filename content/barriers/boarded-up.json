@@ -3,6 +3,6 @@
     "pry-bar"
   ],
   "says": "Boarded up",
-  "door": "shop-door",
+  "door": "stairs-boarded",
   "button": "Pry it open"
 }
