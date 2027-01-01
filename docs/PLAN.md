@@ -393,7 +393,7 @@ The coil finds Beachmont harder than the rivet gun does, because it's all small 
 - The bots only say which way something leans. The coil's moved by up to 30 points as the bot learned when to stand still and shoot with it. It now does better than the rivet gun at the far end, and worse in the middle for a practiced player. The owner's own shifts should settle it.
 - Each stretch adds something new to deal with, and not just more health. On the Blue Line that's water and eels under the harbor, the overhead wire from Airport, and growth of its own at the beach.
 
-**Distance is real minutes from home, not stops.** The owner agreed. Each line's file has its minutes, worked out from the weekday timetable. Forest Hills is 17 from State, Wonderland 16 and Oak Grove 15, so the three ends come out about as hard as each other. Counting stops wouldn't work on the Green Line, which has 69 stations.
+**Distance is real minutes from home, not stops.** The owner agreed. Each line's file has its minutes, worked out from the weekday timetable. Forest Hills is 17 from State, Wonderland 16 and Oak Grove 15, so the three ends come out about as hard as each other. Counting stops wouldn't work on the Green Line, which has 69 stations. Minutes past 17.5 count for a third, so the far ends of longer lines can be got to and every stop is still harder than the last. Blue and Orange don't go that far. Both numbers are `eases` in `content/shifts.json`.
 
 ### Choosing a car
 

@@ -1,6 +1,6 @@
 {
 	"tries": 24,
 	"fights": {
-		"ride-Red": {"fire-hose, middling":[79,3.2,136],"fire-hose, practiced":[100,3.1,136],"rivet-gun, middling":[71,4,127],"rivet-gun, practiced":[79,3.8,130],"third-rail-coil, middling":[79,5,176],"third-rail-coil, practiced":[100,3.7,166],"track-hammer, middling":[100,2.2,131],"track-hammer, practiced":[100,1.9,131]}
+		"ride-Red": {"fire-hose, middling":[96,4.2,160],"fire-hose, practiced":[100,3.3,152],"rivet-gun, middling":[100,2.9,130],"rivet-gun, practiced":[100,2.6,131],"third-rail-coil, middling":[100,3.9,161],"third-rail-coil, practiced":[100,3,164],"track-hammer, middling":[100,1.9,130],"track-hammer, practiced":[100,1.7,131]}
 	}
 }
