@@ -43,6 +43,8 @@ const LEAVES = { least: 0.05, each: 0.045, many: 5, short: 10 };
 export const GETS = 1.2;
 /** The least of its pace there is before it stops. */
 const LAST = 0.3;
+/** How long after she's done firing she's told again. */
+const LATER = 1.5;
 /** How long a bot with nothing to hit stands about for, over what it has for hitting. */
 const SPARE = 0.6;
 
@@ -74,9 +76,9 @@ export function step(s: Sim, here: Doing, dt: number): void {
 		return;
 	}
 	now.stood += dt;
-	const had = full(s, here);
+	const was = now.since;
 	if (fight.shots.length || now.hung.length) now.since += dt;
-	if (!had && full(s, here)) hints(s, here);
+	if (was < part.hits + LATER && now.since >= part.hits + LATER) hints(s, here);
 	for (const [i, o] of fight.shots.entries()) {
 		const hung = o.hangs ?? 0;
 		if (hung < LEAVES.least + LEAVES.each * (i % LEAVES.many) && o.left > dt && !nears(s, o)) { o.x += o.vx * dt; o.y += o.vy * dt; o.left -= dt; }
@@ -87,8 +89,8 @@ export function step(s: Sim, here: Doing, dt: number): void {
 	fight.spits = fight.spits.filter((o) => o.left > 0);
 	now.done = [...after(s, here)].flatMap(([e, has]) => (has <= 0 ? [e.id] : []));
 }
-/** What she's told when it stops, and again once she's done firing, until she's wound it once. */
-const hints = (s: Sim, { part, now }: Doing): void => { const { x, y } = s.fight.player; if (part.hint && !now.wound) say(s, { type: 'hint', of: part.do, says: part.hint, once: false, x, y }); };
+/** What she's told when it stops, and again once she's done firing, until she's wound it once. The first has to have gone for the second to show. */
+const hints = (s: Sim, { part, now }: Doing): void => { const { x, y } = s.fight.player; if (part.hint && !now.wound) say(s, { type: 'hint', of: part.do, says: part.hint, once: false, also: true, x, y }); };
 /** Whether it's about to hit somebody, which has to wait. */
 const nears = (s: Sim, o: At): boolean => s.fight.growth.some((e) => e.health > 0 && far(e, o) < s.content.enemies[e.kind]!.size + LEAVES.short);
 /** What everybody will have left once what's hanging has landed. Nobody's moving, so what each shot will hit is plain to see. */
