@@ -1,6 +1,6 @@
 {
   "crossing": {
-    "width": 540, "sky": "open", "floor": ["floor"], "bays": [["wall"]],
+    "width": 540, "ends": { "wall-left": "end-left", "wall-right": "end-right" }, "sky": "open", "floor": ["floor"], "bays": [["wall"]],
     "also": [
       { "draw": "lamp", "x": 247, "y": 4 },
       { "draw": "lamp", "x": 329, "y": 4 },

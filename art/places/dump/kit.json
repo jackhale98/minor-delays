@@ -1,6 +1,6 @@
 {
   "dump": {
-    "width": 448, "looks": {"stairs-down": "stairs-down-concrete"},
+    "width": 448, "ends": { "wall-left": "end-left", "wall-right": "end-right" }, "looks": {"stairs-down": "stairs-down-concrete"},
     "sky": "open",
     "floor": [
       "ground"

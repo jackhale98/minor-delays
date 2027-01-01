@@ -61,6 +61,7 @@ Most of these are here because a room got it wrong.
 
 - Look at it at night. Something that's ready to use is brighter than something that isn't. `bright 1` in a drawing keeps it lit in the dark.
 - She's never drawn standing on something big, or inside it.
+- Where the floor stops, something drawn stops her: a wall, a fence, a heap, crates. It can't be told from the files, so stand her against each end and look, by day and at night, on a wide phone, whose notch side shows past the left end. A kit's `ends` says which drawing in `ends.txt` goes there.
 - A sound that keeps coming back is about as loud as the rivet gun, or quieter.
 - What it sends home doesn't stand on chalk that's for something else.
 
