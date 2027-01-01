@@ -8,7 +8,7 @@ import { GETS } from './effects.ts';
 import { type Dying, gone } from './growing.ts';
 import { block } from './paint.ts';
 import type { Picture } from './picture.ts';
-import type { Sprite } from './sprites.ts';
+import type { Look, Sprite } from './sprites.ts';
 import type { Water } from './water.ts';
 
 /** How high growth goes that's been sent up over everything. */
@@ -23,13 +23,14 @@ export function rise(art: Art, o: Fight['spits'][number]): number { return o.y -
 export class Growths {
 	constructor(private readonly pic: Picture, private readonly water: Water) {}
 
-	draw(fight: Fight, e: Growth, x: number, y: number, edge = false): void {
+	/** With `edge`, that's all there is of it: no shadow, no bar, nothing round it. */
+	draw(fight: Fight, e: Growth, x: number, y: number, edge?: Look): void {
 		if (this.pic.monsters.hangs(e)) { if (!edge) this.pic.monsters.hang(fight, e); return; }
 		const { g } = this.pic, { palette } = this.pic.art, worn = this.pic.worn(e), { sheet } = worn, { behavior, rooted, size } = this.pic.content.enemies[e.kind]!, poised = e.stage === 1 && !e.asleep;
 		// A rush shows where it's going, and turns white when it can't be changed any more.
 		if (behavior.do === 'lunge' && poised && !edge) { const set = e.timer < 0.3; for (let i = 8; i < 120; i += set ? 5 : 8) block(g, set ? '#ffffff' : palette.P!, e.x + e.ax * i, e.y - 3 + e.ay * i, 2, 2); }
 		const how = this.pic.parts.looks({ content: this.pic.content, fight }, e), held = typeof how === 'object' ? how : null, look = typeof how === 'object' ? how?.look : how;
-		const name = held && sheet.frames[held.as] ? held.as : this.pic.growing.frame(e, sheet, this.pic.parts.shut({ content: this.pic.content, fight }, e)), s = this.pic.sprites.growth(worn, name, this.pic.growing.left(e), edge ? 'edge' : this.pic.effects.flash.has(e.id) ? 'struck' : look ?? 'plain'), usual = this.pic.sprites.growth(worn, 'move1').image;
+		const name = held && sheet.frames[held.as] ? held.as : this.pic.growing.frame(e, sheet, this.pic.parts.shut({ content: this.pic.content, fight }, e)), s = this.pic.sprites.growth(worn, name, this.pic.growing.left(e), edge ? edge : this.pic.effects.flash.has(e.id) ? 'struck' : look ?? 'plain'), usual = this.pic.sprites.growth(worn, 'move1').image;
 		// Stopped dead, all at once, and pale with it.
 		const froze = !e.asleep && e.stun > 0 && frozen(fight);
 		const jitter = this.pic.calm || e.asleep || froze || held ? 0 : e.stun > 0 ? Math.random() * 2 - 1 : poised ? Math.random() - 0.5 : this.pic.parts.shakes({ fight }, e), hop = this.pic.calm || froze || held || !/move|loot/.test(name) ? 0 : Math.abs(Math.sin(e.phase * 9)) * note(sheet.notes, 'hop', 0), down = this.pic.parts.sunk({ content: this.pic.content, fight }, e) * usual.height, top = y - Math.max(usual.height, s.image.height) + down;

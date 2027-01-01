@@ -1,4 +1,5 @@
 import { type Doing, halves, pieceOf, type Loose, path, SETS } from '../../rules/parts/trundles.ts';
+import { note } from '../../art/grids.ts';
 import type { Sim } from '../../rules/state.ts';
 import { block, oval } from '../paint.ts';
 import type { Draw } from '../parts.ts';
@@ -31,7 +32,7 @@ export const draw: Draw<Doing> = ({ g, art: { palette, things }, sprites, calm, 
 		oval(g, '#04161b', x, foot - 1, long + 3, 4);
 		g.globalAlpha = 1;
 		g.drawImage(pic.image, x + pic.x, foot + pic.y - (o.is === 'goes' && !calm && Math.floor(o.x / 9) % 3 === 0 ? 1 : 0));
-		behind(s, { x, y: foot }, pic.image);
+		behind(s, { x, y: foot }, pic.image, note(things[piece.thing]!.notes, 'thin', 0));
 		if (calm || o.is !== 'goes' || o.speed < FAST) return;
 		for (let k = 0; k < 5; k++) { const far = 5 + ((time * 90 + k * 13) % 30); block(g, palette.s!, x - way * (long + far) - (way < 0 ? 0 : 7), foot - 4 - k * 6, 7 - far / 6, 1); }
 	};

@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { soon, wrong } from '../../src/rules/parts.ts';
-import { fightContent } from '../../src/content/index.ts';
+import { note } from '../../src/art/grids.ts';
+import { art } from '../../src/art/index.ts';
+import { fightContent, lines } from '../../src/content/index.ts';
 import type { Loose, Moving, Piece, Trundles } from '../../src/rules/parts/trundles.ts';
 import type { Shift } from '../../src/rules/shift.ts';
 import { place as puts } from '../../src/rules/surroundings.ts';
@@ -16,6 +18,12 @@ const PART: Trundles = { do: 'trundles', has: [FRIDGE, CHAIR, MATTRESS], many: 2
 everywhere(() => PART);
 
 describe('what somebody was moving', () => {
+	test('whoever\'s behind a pale one shows through it, out to both its ends', () => {
+		const light = (letter: string) => parseInt(art.palette[letter]!.slice(3, 5), 16), all = [...lines.values()].flatMap(({ places }) => places.flatMap((p) => p.does ?? [])).flatMap((part) => (part.do === 'trundles' ? part.has : []));
+		const pale = [...new Map(all.map((p) => [p.thing, p])).values()].filter(({ thing }) => { const drawn = [...art.things[thing]!.frames.whole!.rows.join('').replaceAll('.', '')]; return drawn.filter((c) => light(c) > 150).length > drawn.length * 0.4; });
+		expect(pale.map((p) => p.thing)).toContain('loose-mattress');
+		for (const { thing, long } of pale) { const { notes } = art.things[thing]!; expect([thing, note(notes, 'thin', 0) > 0, note(notes, 'hides', 0) >= long / 2 - 2]).toEqual([thing, true, true]); }
+	});
 	/** An empty car with one of them standing at this spot, and her out of the way. */
 	const one = (piece: Piece, x = 40, y = 112) => {
 		const s = car({ ...PART, has: [piece], many: 1 }), now = f(s).does[0]!.now as Moving;

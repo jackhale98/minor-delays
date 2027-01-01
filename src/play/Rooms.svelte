@@ -22,6 +22,7 @@
 		{@render pick('Weapon', look.weapon || game.save.weapon, Object.entries(game.content.weapons).map(([id, { name }]) => ({ id, name })), (weapon) => game.test.lookAt({ weapon }))}
 		{@render pick('Growth', look.growth, [{ id: '', name: 'As in the game' }, { id: NONE, name: 'None' }, ...game.test.kinds], (growth) => game.test.lookAt({ growth }))}
 		{@render pick('Power', look.power ?? '', [{ id: USUAL, name: 'The usual' }, { id: '', name: 'None' }, ...powersIn(game.content)], (power) => game.test.lookAt({ power }))}
+		{#if game.test.lots.length}{@render pick('Loose', look.loose ?? '', [{ id: '', name: 'As in the game' }, ...game.test.lots], (loose) => game.test.lookAt({ loose }))}{/if}
 		<div class="row">{#if usual}<p>{usual}</p>{:else if look.power && look.power !== USUAL}<p>{game.power(look.power, 1).text}</p>{/if}<button class="go" onclick={() => game.resume()}>Look</button></div>
 	</section>
 </div>

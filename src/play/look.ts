@@ -5,7 +5,9 @@ import { bossIn } from '../rules/boss.ts';
 import type { FightContent, Way } from '../rules/content.ts';
 import { enter } from '../rules/fight.ts';
 import { gatesOf, roomFor } from '../rules/home.ts';
+import type { Trundles } from '../rules/parts/trundles.ts';
 import { Shift, type Start } from '../rules/shift.ts';
+import type { Fight } from '../rules/state.ts';
 import { ahead, stand, trackOf } from '../rules/track.ts';
 import { bring, owned, say } from './trial.ts';
 
@@ -13,8 +15,8 @@ import { bring, owned, say } from './trial.ts';
 // link opens exactly that. A page opened that way keeps its save to itself, and nothing in it is written down.
 
 export const HOURS = ['day', 'dusk', 'night'] as const;
-/** The room, the station it's at or the one before it, the sky, what she's holding, what's in there with her, and a power to try. An empty one is as it'd be in the game. */
-export interface Look { room: string; at: string; hour: '' | (typeof HOURS)[number]; weapon: string; growth: string; power?: string }
+/** The room, the station it's at or the one before it, the sky, what she's holding, what's in there with her, a power to try, and which things are loose in it, with commas between. An empty one is as it'd be in the game. */
+export interface Look { room: string; at: string; hour: '' | (typeof HOURS)[number]; weapon: string; growth: string; power?: string; loose?: string }
 /** Nothing to fight but the nests. */
 export const NONE = 'none';
 /** As her power: whatever somebody would have by then, things bought too. */
@@ -68,8 +70,8 @@ export const powersIn = ({ powers }: FightContent): { id: string; name: string }
 export function asked(content: FightContent, lines: Lines, home: string, search: string): Look | null {
 	const q = new URLSearchParams(search), room = q.get('room') ?? '', of = <T extends string>(key: string, all: readonly T[]): T | '' => all.find((v) => v === q.get(key)) ?? '';
 	if (!Object.hasOwn(content.rooms, room)) return null;
-	const power = of('power', [USUAL, ...powersIn(content).map(({ id }) => id)]);
-	return fits(content, lines, home, { room, at: q.get('at') ?? '', hour: of('hour', HOURS), weapon: of('weapon', Object.keys(content.weapons)), growth: of('growth', [NONE, ...Object.keys(content.enemies)]), ...(power && { power }) });
+	const power = of('power', [USUAL, ...powersIn(content).map(({ id }) => id)]), out = (q.get('loose') ?? '').split(',').filter((id) => Object.hasOwn(content.things, id)).join();
+	return fits(content, lines, home, { room, at: q.get('at') ?? '', hour: of('hour', HOURS), weapon: of('weapon', Object.keys(content.weapons)), growth: of('growth', [NONE, ...Object.keys(content.enemies)]), ...(power && { power }), ...(out && { loose: out }) });
 }
 /** The same, with a station the room can be at. */
 export function fits(content: FightContent, lines: Lines, home: string, look: Look): Look {
@@ -90,6 +92,14 @@ const FOREVER = 1e6;
 export function usualFor(content: FightContent, rails: Start['lines'], home: string, { room, at }: Look, weapon: string): ReturnType<typeof kitFor> {
 	const out = overrun(content, room) && content.rooms[room]!.boss ? HELD_OUT : wayOut(rails, Object.keys(rails).find((id) => rails[id]!.stations.includes(at))!, home, at);
 	return kitFor(out, weapon, content);
+}
+
+/** Whatever a room has that only puts some of its things out at a time. */
+const loose = ({ does }: Pick<Fight, 'does'>) => does.flatMap((here) => (here.part.do === 'trundles' ? [here as { part: Trundles }] : []))[0];
+/** Every lot of things that could be loose in the room she's in, as the address has them. */
+export function lots(fight: Pick<Fight, 'does'>): { id: string; name: string }[] {
+	const part = loose(fight)?.part, some = (left: string[], many: number): string[][] => (many ? left.flatMap((id, i) => some(left.slice(i + 1), many - 1).map((more) => [id, ...more])) : [[]]);
+	return part ? some(part.has.map(({ thing }) => thing), part.many).map((all) => ({ id: all.join(), name: all.map(say).join(', ') })) : [];
 }
 
 /** Puts her in a room the way the game would. */
@@ -131,14 +141,19 @@ export function stage(all: FightContent, from: Omit<Start, 'line' | 'home'>, hom
 		run.phase = 'fork';
 		if (kind === 'tunnel') shift.ride(0); else shift.getOff();
 	}
+	const here = look.loose && run.fight && loose(run.fight);
+	if (here) { const has = here.part.has.filter(({ thing }) => look.loose!.split(',').includes(thing)); if (has.length) here.part = { ...here.part, has, many: has.length }; }
 	return shift;
 }
 
 /** A room she's looking at. */
 export class Looking {
 	readonly shift: Shift;
+	/** What could be loose in it. */
+	readonly lots: ReturnType<typeof lots>;
 	constructor(readonly content: FightContent, from: Omit<Start, 'line' | 'home'>, home: { line: string; station: string }, readonly look: Look) {
 		this.shift = stage(content, from, home, look);
+		this.lots = look.loose ? lots(stage(content, from, home, { ...look, loose: '' }).run.fight!) : lots(this.shift.run.fight!);
 		const { run } = this.shift, fight = run.fight!;
 		// Some are no use without another.
 		const powers = !look.power ? [] : look.power === USUAL ? Object.keys(usualFor(content, from.lines, home.station, look, run.weapon).powers) : [...content.powers[look.power]!.needs ?? [], look.power];

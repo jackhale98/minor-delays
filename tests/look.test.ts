@@ -48,6 +48,19 @@ test('an address opens what it says, and anything it gets wrong is as it is in t
 	expect(asked(content, lines, HOME, '?test&room=constructor')).toBeNull();
 	expect(asked(content, lines, HOME, '?test&room=station&at=nowhere&hour=noon&weapon=spoon&growth=moss&power=flight')).toEqual({ room: 'station', at: look({ room: 'station' }).at, hour: '', weapon: '', growth: '' });
 });
+test('where only some things are loose at a time, a link can say which', () => {
+	const one = look({ room: 'car-aisle', at: 'place-sstat', growth: NONE }), at = (over: Partial<Look>) => new Looking(content, from, own, { ...one, ...over }), { lots } = at({});
+	expect(lots.length).toBeGreaterThan(1);
+	for (const { id } of lots) {
+		const its = at({ loose: id }), link = { ...one, loose: id };
+		expect(asked(content, lines, HOME, addressOf(link))).toEqual(link);
+		expect(its.lots).toEqual(lots);
+		its.shift.step({ x: 0, y: 0 });
+		expect(its.shift.run.fight!.things.map((t) => t.kind).filter((kind) => lots.some((l) => l.id.split(',').includes(kind))).sort()).toEqual(id.split(',').sort());
+	}
+	expect(asked(content, lines, HOME, `${addressOf(one)}&loose=spoon`)).toEqual(one);
+	expect(at({ loose: 'bench' }).shift.run.fight!.does).toEqual(at({}).shift.run.fight!.does);
+});
 test('she can have a power to try, with whatever it needs', () => {
 	const plain = go(look({}), 1), having = (power: string) => { const run = go(look({ power }), 1); return [run.powers, run.full - plain.full, run.health - plain.health]; };
 	for (const { id } of powersIn(content)) { const all = [...content.powers[id]!.needs ?? [], id], more = all.reduce((sum, id) => sum + (content.powers[id]!.gives.health ?? 0), 0); expect(having(id)).toEqual([Object.fromEntries(all.map((id) => [id, 1])), more, more]); }

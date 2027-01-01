@@ -182,6 +182,8 @@ export class TestPage extends Part {
 	get spot(): string { return whereIs(this.game.content, this.looking!); }
 	/** Goes somewhere else, and looks at the first thing there. At a station that's its fight. */
 	goLook(where: string): void { const [first] = this.roomsOf(where); if (first) this.lookAt({ room: first.id, at: where }); }
+	/** What could be loose in there. */
+	get lots() { const { looking, trial } = this; if (!looking || !(trial instanceof Looking)) return []; return trial.lots; }
 	stationsOf(room: string) { return stationsFor(this.game.content, this.game.world.lines, this.game.home, room); }
 	lookAt(change: Partial<Look>): void {
 		const look = this.looking = fits(this.game.content, this.game.world.lines, this.game.home, { room: this.rooms[0]!.rooms[0]!.id, at: '', hour: '', weapon: '', growth: '', ...this.looking, ...change }), { alerts: _, ...today } = this.game.today();

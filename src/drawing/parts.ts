@@ -13,8 +13,8 @@ export interface Pen {
 	calm: boolean;
 	/** What the sky's like now, for whatever comes in through a window: day, dusk or night. */
 	hour: () => string;
-	/** Outlines whoever's behind a drawing whose foot is there. */
-	behind: (s: Sim, at: { x: number; y: number }, image: HTMLCanvasElement) => void;
+	/** Outlines whoever's behind a drawing whose foot is there. `thin` is its note for that, if it's something pale. */
+	behind: (s: Sim, at: { x: number; y: number }, image: HTMLCanvasElement, thin?: number) => void;
 	/** Something that always looks the same, painted the first time it's asked for and kept. */
 	once: (part: Part, what: string, paint: () => HTMLCanvasElement) => HTMLCanvasElement;
 }
