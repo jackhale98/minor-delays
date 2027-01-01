@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [types, parts-1, parts-2, game, long, rest]
+        part: [types, parts-1, parts-2, game-1, game-2, others]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
