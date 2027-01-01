@@ -1,12 +1,12 @@
 import { fightContent, home, lines, rails } from '../content/index.ts';
-import { getOffAt, owned, toEnd, toRoom } from '../play/trial.ts';
+import { getOffAt, owned, setOut, toEnd, toRoom, wonFor } from '../play/trial.ts';
 import { beaten, beyondAt, burnt, holdsOut } from '../rules/beyond.ts';
 import { bossOf } from '../rules/boss.ts';
 import type { Beyond, FightContent } from '../rules/content.ts';
 import { safe } from '../rules/fight.ts';
 import { pick } from '../rules/random.ts';
 import { Shift } from '../rules/shift.ts';
-import { joins, stand, trackOf } from '../rules/track.ts';
+import { trackOf } from '../rules/track.ts';
 import { HELD, meet } from './boss.ts';
 import { Bot, buttons } from './bot.ts';
 import { Explorer, press } from './explorer.ts';
@@ -29,7 +29,7 @@ const named = (room: string, but = '') => room.split('-').filter((word) => word 
 export function bouts(content: FightContent = fightContent): Bout[] {
 	const all: Bout[] = [], seen = new Set([home.station]), railways = everywhere();
 	for (const [line, { line: { name, stations }, places }] of lines) {
-		const where = (id: string) => ({ line, at: id, ...wayOut(railways, line, home.station, id) }), far = (id: string) => where(id).stops;
+		const where = (id: string) => ({ line, at: id, ...wayOut(railways, line, home.station, id, content) }), far = (id: string) => where(id).stops;
 		// A line that doesn't stop at home is ridden from where she'd change for it.
 		const at = stations.reduce((best, s, i) => (far(s.id) < far(stations[best]!.id) ? i : best), 0);
 		if (at + RIDE < stations.length) {
@@ -79,8 +79,8 @@ export function fight(b: Bout, seed: number, { weapon, skill, bought, powers, us
 	const theirs = b.kind === 'room' ? Object.keys(content.weapons).filter((id) => content.weapons[id]!.from === b.at) : [];
 	const owns = [...new Set([...owned(content, bought, weapon), ...theirs])], bot = new Bot(seed + 7, skill, uses), luck = { seed: seed + 99 };
 	const fresh = () => {
-		const from = b.from ?? home.station, direct = lines.get(b.line)!.line.stations.some((s) => s.id === from), shift = Shift.start(content, { seed, weapon, kind: 'day', lines: everywhere(), line: direct ? b.line : home.line, home: from, lit: [from, ...(b.kind === 'end' || b.kind === 'room' ? [b.at] : [])], lights: true, owns }), { run } = shift;
-		if (!direct) { const to = joins(run, b.line); run.lit.push(to); Object.assign(run, { at: stand(run.lines, b.line, to), phase: 'fork' }); shift.getOff(); }
+		const from = b.from ?? home.station, direct = lines.get(b.line)!.line.stations.some((s) => s.id === from), shift = Shift.start(content, { seed, weapon, kind: 'day', lines: everywhere(), line: direct ? b.line : home.line, home: from, ...(!direct && { won: wonFor(content, home.line, b.line) }), lit: [from, ...(b.kind === 'end' || b.kind === 'room' ? [b.at] : [])], lights: true, owns });
+		if (!direct) setOut(shift, b.line);
 		return shift;
 	};
 	const shift = b.kind === 'held' ? meet(b.id, seed, weapon, bought, content) : fresh(), { run } = shift, explorer = new Explorer(bot), from = run.at.station;

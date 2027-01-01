@@ -119,9 +119,10 @@ A small game for the wait, at home and at any lit station. You cut the power to 
 | Every third train in a row | A fare card, and at most two in a wait. Three small cards fill up as they count, and go once you've had both |
 | Every round before the last | One growth off the train you're waiting for, if the round was clean. What's on that train is always on show, and you see it come off |
 
-- **It asks which way you're going,** with a button for each place the trains end up, and when the next one is. Where the line forks that's three: Ashmont, Braintree and Alewife. Nothing starts until you've said. Your train's the next one that gets you there, and if that one goes, the one after it. A train to anywhere else comes and goes behind the board. It asks once for a wait, a tap on the sign changes it, and skipping to a train says it too. With trains to only one place there's nothing to ask.
+- **It asks which way you're going,** with a button for each place the trains end up, and when the next one is. Where the line forks that's three: Ashmont, Braintree and Alewife. Nothing starts until you've said. Your train's the next one that gets you there, and if that one goes, the one after it. Once nothing more goes there that night, none of the rest are yours. It asks again if they go to two places, and if it's only one, the board stays out until you put it away or tap a train. A train to anywhere else comes and goes behind the board. It asks once for a wait, a tap on the sign changes it, and skipping to a train says it too. With trains to only one place there's nothing to ask.
 - **After the first round you choose: one train, or both.** Both is two trains a few stops apart that get in at about the same time, and it counts as two in a row. Growth that turns back from one goes for the other, so you can herd it between them, or send trouble from one to the next. It mostly comes up between the two.
 - **Four on a train and the round's over.** The next one starts straight away. If it was your own train and there's time, that round starts again.
+- **The switches by your train are as wide as a thumb,** on any phone. The rest of the line makes room for them, so it's always all there, and it moves only as fast as the train does. With two trains, both have it.
 - **A switch you press too early waits, half down,** and goes as soon as it can. Press it again to take it back.
 - **You hold three picks at most.** Take a fourth and you say which to leave out.
 - **What the odd ones do is in how they look, and nothing says it.** The eel's puddle shrinks and the color goes out of it as it dries up, so it can be left alone. An arrow over its switch shows which way it jumps if you cut it. The two switches a door-holder's drawing on are joined by a bar, and half of it goes dark with each.
@@ -411,7 +412,7 @@ The coil finds Beachmont harder than the rivet gun does, because it's all small 
 - The bots only say which way something leans. The coil's moved by up to 30 points as the bot learned when to stand still and shoot with it. It now does better than the rivet gun at the far end, and worse in the middle for a practiced player. The owner's own shifts should settle it.
 - Each stretch adds something new to deal with, and not just more health. On the Blue Line that's water and eels under the harbor, the overhead wire from Airport, and growth of its own at the beach.
 
-**Distance is real minutes from home, not stops.** The owner agreed. Each line's file has its minutes, worked out from the weekday timetable. Forest Hills is 17 from State, Wonderland 16 and Oak Grove 15, so the three ends come out about as hard as each other. Counting stops wouldn't work on the Green Line, which has 69 stations.
+**Distance is real minutes from home, not stops.** The owner agreed. Each line's file has its minutes, worked out from the weekday timetable. Forest Hills is 17 from State, Wonderland 16 and Oak Grove 15, so the three ends come out about as hard as each other. Counting stops wouldn't work on the Green Line, which has 69 stations. Minutes past 17.5 count for a third, so the far ends of longer lines can be got to and every stop is still harder than the last. Blue and Orange don't go that far. Both numbers are `eases` in `content/shifts.json`. It counts from whichever of her platforms is nearest, so winning the one at Downtown Crossing, or at Park Street, brings everything past it closer. `content/rooms/home-red.json` says where Red's is. It's empty and hidden until Main street's built.
 
 ### Choosing a car
 
@@ -483,7 +484,7 @@ The owner wants changing lines to be slick. *Suggested, not agreed:*
 - **Changing at home is still coming home.** The trip ends there and so do its powers. You keep what you've earned, and set off again on the other line.
 - **A station is lit once,** for every line it's on. Saves already work this way. Home is the exception: each new platform at State, Downtown Crossing and Park Street has a boss on it.
 
-A trip knows its line, station and platform, and a station is as hard as it is far from home, by the quickest way over every line. Changing lines counts as 3 more minutes. One request to the MBTA covers every line that's hers.
+A trip knows its line, station and platform, and a station is as hard as it is far from the nearest platform at home that's hers, by the quickest way over every line. Changing lines counts as 3 more minutes. One request to the MBTA covers every line that's hers.
 
 ### Beyond the stations
 

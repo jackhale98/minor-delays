@@ -331,6 +331,8 @@ describe('one train after another', () => {
 		expect(go(3)).toEqual(['plow', 3, ['tie', 'roll', 'burst'], null, []]);
 		// A wait that had more goes on with the first three.
 		expect(begin(1, 4, 0, { ...keeps(begin(1, 4)), picks: Object.keys(BOARD.picks) }).picks).toHaveLength(RULES.holds);
+		// A train could have more on it once than loses a round now. It starts as it was when she first saw it.
+		expect(begin(1, 4, 0, { ...keeps(begin(1, 4)), trains: { full: { now: 6, was: 2 }, fuller: { now: 5, was: 5 }, some: { now: 3, was: 2 } } }).trains).toEqual({ full: { now: 2, was: 2 }, fuller: { now: 3, was: 5 }, some: { now: 3, was: 2 } });
 	});
 	test('it gets harder the better she does and the more she\'s picked, and eases off after one she\'s missed', () => {
 		const s = begin(1, ROW.length), jobs = (n: number) => { s.jobs = n; return hard(s); };

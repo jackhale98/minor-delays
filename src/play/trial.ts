@@ -4,6 +4,7 @@ import { goIn, nestless } from '../rules/beyond.ts';
 import { bossIn, bossMark } from '../rules/boss.ts';
 import type { Door, FightContent, Place, Way, Worn } from '../rules/content.ts';
 import { apart, suits } from '../rules/hits.ts';
+import { roomFor } from '../rules/home.ts';
 import { between as among, pick } from '../rules/random.ts';
 import { Shift } from '../rules/shift.ts';
 import { type Sale, shelf } from '../rules/shop.ts';
@@ -47,10 +48,21 @@ export function owned(content: FightContent, what: string, weapon: string): stri
 export const boughtBy = (far: number): 'nothing' | 'half' | 'everything' => (far < 0.34 ? 'nothing' : far < 0.67 ? 'half' : 'everything');
 export const powersBy = (stops: number): number => Math.ceil(stops / 2);
 
+/** For testing: the rooms at home that are hers by the time she's out on a line from there. She'd have its platform, so that's one of them even if it isn't built yet. */
+export const wonFor = (content: FightContent, from: string, line: string): string[] => [...new Set([roomFor(content, from), ...Object.keys(content.rooms).filter((id) => content.rooms[id]!.kind === 'home' && content.rooms[id]!.line === line)])];
+
 /** For testing: the content with the bosses that aren't in the game yet. */
 export const withBosses = (content: FightContent): FightContent => ({ ...content, enemies: Object.fromEntries(Object.entries(content.enemies).map(([id, e]) => [id, e.behavior.do === 'boss' ? { ...e, hidden: false } : e])) });
 /** For testing: the content with the stations whose own fights aren't in the game yet. */
 export const rough = (content: FightContent): FightContent => ({ ...content, beyond: Object.fromEntries(Object.entries(content.beyond).map(([id, b]) => [id, b.lights ? { ...b, hidden: false } : b])) });
+/** For testing: waiting with the lights on where she'd get on a line that doesn't stop at home. If that's a platform of her own she hasn't come home to it, she's setting out from it. */
+export function setOut(shift: Shift, line: string, way: 0 | 1 = 1): void {
+	const { run } = shift, { homes } = run, from = joins(run, line);
+	if (!run.lit.includes(from)) run.lit.push(from);
+	Object.assign(run, { at: stand(run.lines, line, from, way), phase: 'fork', been: [from], homes: homes.filter((id) => id !== from) });
+	shift.getOff();
+	run.homes = homes;
+}
 /** For testing: off a train at a dark station, with a power for each stop on the way there, or none. */
 export function getOffAt(shift: Shift, station: string, more = true): void {
 	const { content, run } = shift, { line } = run.at, { way, stops } = between(trackOf(run), joins(run, line), station) ?? { way: 1 as const, stops: [] }, can = Object.entries(content.powers).filter(([id, { hidden, needs }]) => !hidden && !needs && suits(shift, id));
@@ -60,7 +72,7 @@ export function getOffAt(shift: Shift, station: string, more = true): void {
 		run.full += health;
 		run.health += health;
 	}
-	Object.assign(run, { at: stand(run.lines, line, station, way), direction: way, stops: stops.length, been: [run.home, ...stops], phase: 'fork' });
+	Object.assign(run, { at: stand(run.lines, line, station, way), direction: way, stops: stops.length, been: [joins(run, line), ...stops], phase: 'fork' });
 	shift.getOff();
 }
 /** For testing: straight into one of the rooms off the platform, by the way in from the one before unless it says. If there's only the one, that's straight off the platform. */

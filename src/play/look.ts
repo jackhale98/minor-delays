@@ -9,7 +9,7 @@ import type { Trundles } from '../rules/parts/trundles.ts';
 import { Shift, type Start } from '../rules/shift.ts';
 import type { Fight } from '../rules/state.ts';
 import { ahead, stand, trackOf } from '../rules/track.ts';
-import { bring, owned, say } from './trial.ts';
+import { bring, owned, say, wonFor } from './trial.ts';
 
 // For looking at rooms, behind ?test: any one of them, anywhere it could be, at any hour. What's chosen is in the page's address, so a
 // link opens exactly that. A page opened that way keeps its save to itself, and nothing in it is written down.
@@ -90,7 +90,7 @@ const FOREVER = 1e6;
 
 /** What the balance bots would take into that room with that weapon. At home that's nothing, unless something's holding the room. */
 export function usualFor(content: FightContent, rails: Start['lines'], home: string, { room, at }: Look, weapon: string): ReturnType<typeof kitFor> {
-	const out = overrun(content, room) && content.rooms[room]!.boss ? HELD_OUT : wayOut(rails, Object.keys(rails).find((id) => rails[id]!.stations.includes(at))!, home, content.beyond[at]?.rooms[room] ? content.beyond[at]!.after ?? at : at);
+	const out = overrun(content, room) && content.rooms[room]!.boss ? HELD_OUT : wayOut(rails, Object.keys(rails).find((id) => rails[id]!.stations.includes(at))!, home, content.beyond[at]?.rooms[room] ? content.beyond[at]!.after ?? at : at, content);
 	return kitFor(out, weapon, content);
 }
 
@@ -104,11 +104,11 @@ export function lots(fight: Pick<Fight, 'does'>): { id: string; name: string }[]
 
 /** Puts her in a room the way the game would. */
 export function stage(all: FightContent, from: Omit<Start, 'line' | 'home'>, home: { line: string; station: string }, look: Look): Shift {
-	const whole = spare(all, look), { kind } = whole.rooms[look.room]!, content = kind === 'car' ? whole : only(whole, look.room), first = overrun(whole, look.room), its = kind === 'home' ? look.room : later(whole, look.room), start = { ...from, line: (its && whole.rooms[its]!.line) || home.line, home: home.station, won: its && !first ? [its] : undefined, alerts: [], weapon: look.weapon || from.weapon };
+	const whole = spare(all, look), { kind } = whole.rooms[look.room]!, content = kind === 'car' ? whole : only(whole, look.room), first = overrun(whole, look.room), its = kind === 'home' ? look.room : later(whole, look.room), station = (its && whole.rooms[its]!.at) || home.station, start = { ...from, line: (its && whole.rooms[its]!.line) || home.line, home: station, won: first ? undefined : its ? [its] : wonFor(whole, home.line, Object.keys(from.lines).find((id) => from.lines[id]!.stations.includes(look.at)) ?? home.line), alerts: [], weapon: look.weapon || from.weapon };
 	// If it's another line's room, or on that line, she came through the gate to it.
 	if (its && its !== roomFor(whole, home.line)) start.opened = gatesOf(whole, its);
 	if (look.power === USUAL) start.owns = [...start.owns ?? [], ...owned(content, usualFor(whole, start.lines, home.station, look, start.weapon).bought, start.weapon)];
-	const shift = Shift.start(content, { ...start, lights: kind !== 'platform', lit: first ? [] : [home.station] }), { run } = shift;
+	const shift = Shift.start(content, { ...start, lights: kind !== 'platform', lit: first ? [] : [station] }), { run } = shift;
 	if (first || kind === 'home' || kind === 'platform') return shift;
 	if (kind === 'passage') { enter(content, run, look.room, home.station).fight.player.x = 60; return shift; }
 	const line = whole.rooms[look.room]!.line ?? Object.keys(run.lines).find((id) => run.lines[id]!.platforms[look.at])!;
