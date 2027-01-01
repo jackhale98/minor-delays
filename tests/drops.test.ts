@@ -10,6 +10,8 @@ import { f, STILL } from './rules.ts';
 
 test.each(ways)('%s: what it drops is where she can get it', (_, there) => {
 	const s = there(), boss = () => f(s).boss!, its = () => fightContent.enemies[boss().kind]!, { stages } = its().behavior as Extract<Behavior, { do: 'boss' }>;
+	// One on its feet can only be got at when its part says so, and that's in the part's own tests.
+	if ((its().behavior as Extract<Behavior, { do: 'boss' }>).afoot) return;
 	for (const e of f(s).growth) if (e.nest) Object.assign(e, { health: 0.01, rust: 1, rusting: 1 });
 	f(s).nextWave = 1e6;
 	const keep = () => { s.run.health = s.run.full; }, step = (seconds: number, done: () => boolean) => { for (let i = 0; i < seconds * 60 && !done(); i++) { keep(); s.step(STILL); } };

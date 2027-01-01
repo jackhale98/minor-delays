@@ -1,0 +1,14 @@
+{
+  "hidden": true,
+  "door": "stairs-down",
+  "boss": "reading-express",
+  "pays": {
+    "powers": 1,
+    "finds": 2,
+    "skips": 0
+  },
+  "in": "reading-platform",
+  "rooms": {
+    "reading-platform": {}
+  }
+}

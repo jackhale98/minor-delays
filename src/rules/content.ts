@@ -178,7 +178,7 @@ export type Behavior =
 	/** Hangs out of reach. Once she's been still for `still` seconds it drops something on her, comes down for it, stays `down` seconds and climbs back. After `patience` seconds it drops it anyway. */
 	| { do: 'hang'; speed: number; still: number; windup: number; reach: number; damage: number; climbs: number; down: number; rest: number; patience: number }
 	/** The big one at the end of a place, named in the place's file, or holding a room, named in the room's. It takes `wakes` seconds to get up, and `says` is what the voice has to say about it by then. When a train goes over it reaches up for the current for `feeds` seconds and does nothing else. */
-	| { do: 'boss'; wakes: number; feeds?: number; says?: string; stages: Stage[]; inside?: Inside; leaves?: Leaves; powered?: Powered; rides?: Rides; roosts?: Roosts };
+	| { do: 'boss'; wakes: number; feeds?: number; says?: string; stages: Stage[]; inside?: Inside; leaves?: Leaves; powered?: Powered; rides?: Rides; roosts?: Roosts; /** A part of its room has it on its feet and sees to everything it does. Its stages only say how much health each starts at. */ afoot?: boolean };
 
 /** What a boss is inside of, when it isn't rooted: a train standing at the platform, say. Its eyes go from window to window, and it can only be hit while it leans out of a door. Its room's `lair` is the middle of it, and how far out onto the floor it leans. */
 export interface Inside {
@@ -630,6 +630,8 @@ export interface Beyond {
 	rooms: Record<string, Partial<Record<Way, Door>>>;
 	/** What it's like once the tool that's found here is hers: the rooms that have other ways out by then, and all of them. It happens around her when she picks it up, and it's for good. It goes by the tool and nothing else, so there's nothing about it in a save. */
 	turns?: { rooms: Record<string, Partial<Record<Way, Door>>> };
+	/** The station she'll have been to by the time there's any getting in here, if that's farther out than this one is. The bots and the test page's "The usual" bring what she'd have by then. */
+	after?: string;
 	/** Not in the game yet, so the station is like any other. */
 	hidden?: boolean;
 }

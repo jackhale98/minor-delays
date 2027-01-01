@@ -648,6 +648,13 @@ The Blue Line's rule holds here too: a fight has to make sense where it is. Abou
 
 **The boss is the Reading Express, at Oak Grove.** Community College has [a whole platform](https://en.wikipedia.org/wiki/Community_College_station) for express trains to Reading that never ran. Now one's running, and it isn't stopping. A polite voice announces what it's about to do, and halfway through it starts lying.
 
+- **Go by who's waiting, not by what's announced.** Growth is waiting for it too, and always lines up where it's really going to be. They can't be hurt and they can't hurt her.
+- **First it goes by, and what's said is true.** Cross to the other side and shoot the first car as it passes. What's streaming out of its doors has its own side and past the middle, so nowhere's out of both.
+- **Then it makes all stops.** It stands there with three doors and says which one she should board at. About half of that isn't so. The door that opens has the growth in it, and luggage comes rolling out of the other two, so where to shoot from is where to stand. The owner said the middle of the first one was too much like the beginning.
+- **Then it runs express, in the dark,** faster, and now it lies about the track.
+- **The second track along this platform is made up for the fight.** It never goes on the station's page as a fact.
+- **There's a rough one to play,** with plain drawings. Its way in off the platform isn't made yet.
+
 **Forest Hills has one too, called Fall Schedule.** The growth has filled the greenhouse and lives up in the roof. Shoot out the glass over it, and the panes come down on it. It shakes the roof, and they come down on you. Pull a board off the wall and hold it over your head, and it stops glass and arms alike. An arm along the floor you have to get out of the way of. The pry bar's in there with you. It's built. With no glass left it's down on the floor for good, and it's you and the arms. You can pry the way out open and leave whenever you like, and it all starts over when you're back.
 
 **What the line adds to buy:**

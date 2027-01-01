@@ -198,6 +198,8 @@ export function checkGrowth(art: Art, content: FightContent, places: Record<stri
 		const does = content.enemies[boss]?.behavior;
 		// One that's inside something is in pieces, and so is what it's inside of.
 		if (does?.do === 'boss' && does.inside) { for (const piece of INSIDE) if (!art.places[theme!]?.[piece]) say(`art/places/${theme} [${piece}]: it's part of the boss at ${id}, and there's no drawing of it.`); continue; }
+		// One that's on its feet is drawn by the part that has it on them.
+		if (does?.do === 'boss' && does.afoot) continue;
 		if (does?.do === 'boss' && does.rides) {
 			const its = art.places[theme!] ?? {}, drum = art.things[does.rides.drum], [many = 0] = (drum?.notes.turns ?? []).map(Number);
 			for (const piece of RIDES) if (!its[piece]) say(`art/places/${theme} [${piece}]: it's part of the boss at ${id}, and there's no drawing of it.`);

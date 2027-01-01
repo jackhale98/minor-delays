@@ -2,7 +2,7 @@ import type { WeaponPart } from './content.ts';
 import { aloft } from './habits.ts';
 import { apart, arc, gift, hit, nearest, push, say } from './hits.ts';
 import { bursts, dribbles, pumps, sprays } from './hose.ts';
-import { ducked, loners } from './parts.ts';
+import { ducked, loners, offShot } from './parts.ts';
 import { random } from './random.ts';
 import { comesDown, swings } from './heft.ts';
 import type { Fight, Growth, Sim } from './state.ts';
@@ -181,18 +181,18 @@ export function special(s: Sim): void {
 
 /** Shots in the air. They hit growth, and whatever in the room is in the way. One that breaks something carries on through it. They go as high as there's growth to hit, which can be on its way down some stairs. */
 export function shots(s: Sim, dt: number): void {
-	const { fight } = s, swats = gift(s, 'swats'), high = fight.growth.reduce((y, e) => Math.min(y, e.y), fight.top);
+	const { fight } = s, swats = gift(s, 'swats'), high = fight.growth.reduce((y, e) => Math.min(y, e.y), fight.top), low = fight.growth.reduce((y, e) => Math.max(y, e.y), fight.bottom);
 	for (const shot of fight.shots) {
 		shot.x += shot.vx * dt;
 		shot.y += shot.vy * dt;
 		shot.left -= dt;
-		if (shot.x < 8 || shot.x > fight.width - 8 || shot.y < high - 10 || shot.y > fight.bottom + 10) shot.left = 0;
+		if (shot.x < 8 || shot.x > fight.width - 8 || shot.y < high - 10 || shot.y > low + 10) shot.left = 0;
 		for (const t of [...fight.things]) {
 			if (shot.left <= 0 || (t.health !== null && t.health <= 0) || !thing(s, t).stops?.includes('shots') || !beside(t, shot, 2)) continue;
 			if (!strikeThing(s, t, 'strike', shot.damage)) shot.left = 0;
 		}
 		if (swats && shot.left > 0) for (const o of fight.spits) if (o.left > 0 && apart(shot, o) < swats) { o.left = 0; arc(s, shot, o); }
-		into(s, shot, (e) => apart(shot, e));
+		into(s, shot, (e) => offShot(s, shot, e));
 	}
 	fight.shots = fight.shots.filter((shot) => shot.left > 0);
 }

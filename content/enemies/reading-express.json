@@ -1,0 +1,24 @@
+{
+  "name": "Reading Express",
+  "tune": "mox-movebimur",
+  "health": 310,
+  "size": 20,
+  "skin": 14,
+  "drops": 0,
+  "rooted": true,
+  "harmless": true,
+  "steady": true,
+  "plain": true,
+  "behavior": {
+    "do": "boss",
+    "wakes": 5.714,
+    "says": "Reading, Track 1. Not stopping.",
+    "afoot": true,
+    "stages": [
+      { "from": 1, "rest": 1, "tires": 1, "slumps": 1, "turns": [] },
+      { "from": 0.87, "rest": 1, "tires": 1, "slumps": 1, "turns": [] },
+      { "from": 0.5, "rest": 1, "tires": 1, "slumps": 1, "turns": [] }
+    ]
+  },
+  "found": {}
+}

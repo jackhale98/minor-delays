@@ -119,7 +119,7 @@ export class Scene {
 	#daylight(run: Run, here: Station): void {
 		const pic = this.#pic;
 		const fight = run.fight!, where = pic.where!, { theme } = this.content.rooms[fight.room]!;
-		const over = fight.kind === 'beyond' ? skyOver(this.art, theme!, fight.room) : undefined, hour = over ? over.hours[here.sky ?? 'night'] ?? null : fight.kind === 'beyond' ? null : hourOf(this.art, run.at.line, fight.open, here.sky), car = fight.kind === 'car', id = over ? theme! : carOf(run.at.line), view = over ?? this.art.views[id];
+		const over = fight.kind === 'beyond' ? skyOver(this.art, theme!, fight.room) : undefined, hour = over ? over.hours[here.sky ?? 'night'] ?? null : fight.kind === 'beyond' && theme ? null : hourOf(this.art, run.at.line, fight.open || fight.kind === 'beyond', here.sky), car = fight.kind === 'car', id = over ? theme! : carOf(run.at.line), view = over ?? this.art.views[id];
 		const outside = view && (car || hour) ? new Passing(this.art.palette, this.art.shades, { ...this.art.places[id]!, ...borrowed(this.art, passing(view)) }, view, hour, (car || fight.kind === 'tunnel' ? run.going[0] ?? ahead(trackOf(run), run.at.station, run.direction)[0] : run.at.station) ?? '') : null;
 		this.#passing = car || over ? outside : null;
 		if (!car) where.behind = outside;
@@ -256,7 +256,7 @@ export class Scene {
 		pic.camera = this.#street ? this.#street.camera(p.x, fight.width, room, columns, pic.clear) : camera(p.x, fight.width + (pic.dressed?.layout.shows ?? 0), columns, Math.max(pic.clear.left, pic.dressed?.layout.before ?? 0), pic.clear.right, Math.max(pic.clear.buttons, fight.things.some((t) => t.x > fight.width) ? PAST : 0));
 		if (pic.shut) pic.camera = this.#opens(p.x, fight, columns);
 		pic.camera = pic.boss?.leans?.(pic.camera, p.x, columns, pic.clear.left) ?? pic.camera;
-		const cx = pic.camera + Math.round((Math.random() - 0.5) * shake), tall = room.tall ?? room.image.height, lean = this.#street?.lean ?? 0, high = pic.parts.reads(s) ?? Infinity, cy = Math.min(pic.boss?.lowest ?? Infinity, tall > ROOM ? Math.min(tilt(p.y, fight.bottom, rows, tall, ease(this.#stays ??= +this.#sign)), high) : -(this.#street ? Math.max(drop, HEAD) : drop)) + Math.round((Math.random() - 0.5) * shake) + rumble - lean;
+		const cx = pic.camera + Math.round((Math.random() - 0.5) * shake), tall = room.tall ?? room.image.height, lean = this.#street?.lean ?? 0, high = pic.parts.reads(s) ?? Infinity, frames = tall > rows ? pic.parts.frames(s, rows) : null, cy = (frames ?? Math.min(pic.boss?.lowest ?? Infinity, tall > ROOM ? Math.min(tilt(p.y, fight.bottom, rows, tall, ease(this.#stays ??= +this.#sign)), high) : -(this.#street ? Math.max(drop, HEAD) : drop))) + Math.round((Math.random() - 0.5) * shake) + rumble - lean;
 		this.#top = cy;
 		g.setTransform(1, 0, 0, 1, 0, 0);
 		block(g, '#04161b', 0, 0, columns, rows);

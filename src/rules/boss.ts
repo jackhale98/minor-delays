@@ -7,6 +7,7 @@ import { begin as within, departs, doors, goIn, hangs, isOut, lean, LEANS, looks
 import { begin as perches, climbs, goesOn, lane, moves, stranded, stuck, wakesAt } from './roosts.ts';
 import { blocks, roofOf, shake } from './parts/glazes.ts';
 import { begin as powers, pulls, run as power, start as starts } from './powered.ts';
+import { settled } from './parts.ts';
 import { between, pick } from './random.ts';
 import { begin as boarded, boards, brake, crowds, lands, LANE, rollsOut, runs, spent, stow, swerve } from './runaway.ts';
 import type { Boss, Fight, Growth, Mark, Run, Sim } from './state.ts';
@@ -70,7 +71,9 @@ export function toWater({ things }: FightContent, { width, top, bottom, things: 
 /** Whether she'd make it from there, once she's noticed. */
 export const inTime = (content: FightContent, room: Room, part: Attack): boolean => part.do !== 'fire' || Math.min(part.warns, part.first ?? Infinity) >= REACTS + toWater(content, room);
 export const isBoss = ({ enemies }: FightContent, kind: string): boolean => enemies[kind]!.behavior.do === 'boss';
-const its = (s: Sim, boss: Pick<Boss, 'kind'>) => s.content.enemies[boss.kind]!.behavior as Its;
+/** Whether it's up, and on its feet. */
+export const afoot = ({ content, fight }: Pick<Sim, 'content' | 'fight'>): boolean => !!body(fight) && !!behaves(content, fight.boss!.kind).afoot;
+const behaves = ({ enemies }: FightContent, kind: string) => enemies[kind]!.behavior as Its, its = (s: Sim, boss: Pick<Boss, 'kind'>) => behaves(s.content, boss.kind);
 /** What she's done with, in a save. */
 export const bossMark = (place: string, kind: string): string => `${place}/${kind}`;
 /** The one a place has. One that isn't in the game yet doesn't count. */
@@ -127,6 +130,8 @@ export function stir(s: Sim): void {
 
 /** Keeps her from walking into it, asleep or not. Whatever one was behind is still there once it's gone. */
 export function keepOff({ content, fight, run }: Pick<Sim, 'content' | 'fight'> & { run?: Run }, p: Spot): void {
+	// One that's on its feet sees to that itself.
+	if (fight.boss && fight.boss.id !== null && behaves(content, fight.boss.kind).afoot) return;
 	const { top } = fight, was = run && !fight.boss ? bossIn(content, run.beyond?.place, fight.room) : undefined, { behavior } = content.enemies[was?.kind ?? ''] ?? {}, boss = fight.boss ?? (behavior?.do === 'boss' && behavior.powered ? { ...was!, gone: undefined, within: undefined, riding: undefined } : null);
 	if (!boss || boss.gone !== undefined || boss.riding || (boss.within && !isOut(fight))) return;
 	const { out } = boss.within ?? {}, { size } = content.enemies[boss.kind]!, off = Math.max(0, Math.abs(p.x - boss.x) - (out?.wide ?? 0)) / (size * BODY.wide), far = out ? Math.min(1, out.since / LEANS) : 1;
@@ -152,7 +157,7 @@ export function loom(s: Sim, ready: boolean, overhead: boolean, dt: number): boo
 		if ((boss.wakes -= dt) <= 0) { boss.id = spawn(s, boss.kind, boss.x, boss.y).id; say(s, { type: 'drink', x: boss.x, y: boss.y }); }
 		return false;
 	}
-	if (!body(fight)) { const { leaves } = its(s, boss); boss.marks = []; return boss.riding ? rollsOut(s, boss, dt) : !leaves || departs(s, boss, leaves, dt); }
+	if (!body(fight)) { const { leaves } = its(s, boss); boss.marks = []; return boss.riding ? rollsOut(s, boss, dt) : leaves ? departs(s, boss, leaves, dt) : settled(s); }
 	if (overhead) feed(s, boss);
 	doors(boss, dt);
 	if (boss.power) pulls(s, boss, dt);
@@ -212,7 +217,7 @@ const crossing = ({ width }: Fight, { x, speed, long = 0 }: Extract<Mark, { do: 
 /** Its turns. Growth does this when nothing has stunned it. `to` is where she is, or her bait. */
 export function turns(s: Sim, e: Growth, b: Its, dt: number, to: Spot): void {
 	const { boss } = s.fight;
-	if (boss?.id !== e.id || s.fight.over) return;
+	if (boss?.id !== e.id || s.fight.over || b.afoot) return;
 	const next = stranded(s.fight, boss) ? b.stages.length - 1 : b.stages.findLastIndex(({ from }) => e.health <= e.full * from), stage = b.stages[Math.max(boss.stage, next)]!;
 	if (next > boss.stage) { boss.stage = next; return drink(s, boss, stage); }
 	if (boss.within) { hangs(s, boss, e, dt); looks(s, boss, stage.turns, dt); }
