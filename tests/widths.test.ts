@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { lines } from '../src/content/index.ts';
 import { stretches } from '../src/play/switches.ts';
-import { near, widths } from '../src/play/widths.ts';
+import { aimed, near, widths } from '../src/play/widths.ts';
 
 describe.each([...lines.values()].map(({ line }) => [line.name, stretches(line)] as const))('how wide the switches are on the %s', (_, line) => {
 	// The smallest phone it's made for, and a usual one, in the page's pixels.
@@ -26,4 +26,13 @@ describe.each([...lines.values()].map(({ line }) => [line.name, stretches(line)]
 		let was: number[] | null = null;
 		for (const on of line.keys()) for (let at = 0; at <= 1; at += 0.02) { const all = widths(near(line, [{ on, at }]), 540, gaps); if (was && line[on]![0] === line[Math.max(0, on - 1)]![1]) for (const [i, w] of all.entries()) expect(Math.abs(w - was[i]!)).toBeLessThan(3); was = all; }
 	});
+});
+
+test('a press goes by how the line was a moment before, and by how it is once it\'s still', () => {
+	// It moves over at 10 seconds, a bit more every frame.
+	const seen = [{ at: 0, is: 'before' }], at = (now: number) => aimed(seen, now);
+	expect(at(9.99)).toBe('before');
+	for (const [n, is] of ['a', 'b', 'c'].entries()) { seen.push({ at: 10 + n * 0.1, is }); expect(at(10 + n * 0.1)).toBe('before'); }
+	expect([at(10.24), at(10.26), at(10.36), at(10.46), at(99)]).toEqual(['before', 'a', 'b', 'c', 'c']);
+	expect(seen).toHaveLength(1);
 });

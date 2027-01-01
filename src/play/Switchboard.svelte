@@ -8,7 +8,7 @@
 	import Dots from './Dots.svelte';
 	import type { Game } from './game.svelte.ts';
 	import type { Lamp } from './switches.ts';
-	import { near, widths } from './widths.ts';
+	import { aimed, near, widths } from './widths.ts';
 	import { keepClean } from './words.ts';
 
 	// A rough one, in plain shapes and the monsters she already knows. It answers three things at a glance. The train to look after is
@@ -32,14 +32,18 @@
 	/** How wide each stretch is, and after them one that a gap goes by. The ones near the trains she's looking after have more of the room, and `by` is how near each is. */
 	let wide = $state.raw(board.line.map(() => 0)), by = board.line.map(() => 0);
 	/** Where each stretch starts. */
-	const starts = $derived(board.line.map((_, i) => box.x + wide.slice(0, i).reduce((a, b) => a + b, 0) + gaps[i]! * (wide[count] ?? 0)));
+	const begins = (wide: number[]) => board.line.map((_, i) => box.x + wide.slice(0, i).reduce((a, b) => a + b, 0) + gaps[i]! * (wide[count] ?? 0)), starts = $derived(begins(wide));
+	/** What's under a thumb is as it was a moment ago, when she aimed. The line can move over as a round starts. */
+	let under = $state.raw(board.line.map(() => 0));
+	const aims = $derived(begins(under)), seen: { at: number; is: number[] }[] = [];
 	/** Gives the room to these, a little at a time. With none it stays as it was. */
-	function make(room: readonly Lamp[], dt: number) {
+	function make(room: readonly Lamp[], t: number, dt: number) {
 		const to = room.length ? near(board.line, room) : by;
 		by = by.map((n, i) => (Math.abs(to[i]! - n) < 2e-3 ? to[i]! : n + (to[i]! - n) * Math.min(1, dt * 7)));
 		const now = widths(by, box.w * dot, gaps.at(-1)).map((w) => w / dot);
 		let off = 0;
-		if (now.length !== wide.length || now.some((w, i) => Math.abs((off += w - wide[i]!)) > 0.2)) wide = now;
+		if (now.length !== wide.length || now.some((w, i) => Math.abs((off += w - wide[i]!)) > 0.2)) seen.push({ at: t, is: (wide = now) });
+		under = aimed(seen, t);
 	}
 	const LANE = 13, asks = $derived(game.switchboard.asking.length), asked = $derived(asks || game.switchboard.choices.length || roads.length), one = $derived(goal?.trains.length === 1 ? goal.trains[0]! : null);
 
@@ -104,7 +108,7 @@
 		const joins = (color: string, only?: number) => { for (const [s, [to, ...others]] of posts.entries()) if (only === undefined || only === s) for (const from of others) { const [a, b] = [to!, from].map((x) => Math.round(across(x))).sort((a, b) => a - b) as [number, number]; for (const y of [-27, -24]) block(color, a, middle + y, b - a, 1); } };
 		const digits = (n: number, color: string, x: number, y: number, big = 1) => [...String(n)].forEach((d, j) => [...DIGITS[Number(d)]!].forEach((on, i) => { if (on === '1') block(color, x + (j * 4 + (i % 3)) * big, y + Math.floor(i / 3) * big, big, big); }));
 		const held = spot(slots), hung = spot(sign), slot = (n: number): [number, number] => [held.left + n * LEFT, held.top];
-		make((job ? job.trains.filter((t) => !t.in) : state.roads.flatMap((j) => j.trains)).flatMap((t) => lamps.filter((l) => l.id === t.train)), calm ? 1 : dt);
+		make((job ? job.trains.filter((t) => !t.in) : state.roads.flatMap((j) => j.trains)).flatMap((t) => lamps.filter((l) => l.id === t.train)), t, calm ? 1 : dt);
 		for (const h of board.news()) {
 			if (h.type === 'kept' || h.type === 'missed') { over = h.type; ended = 1.6; }
 			if (h.type === 'waits' && state.fuses < 1) flash.set('spent', 0.35);
@@ -284,7 +288,7 @@
 	<canvas bind:this={canvas} style:width="{box.width * dot}px" style:height="{box.height * dot}px"></canvas>
 	{#each names as { i, name, x, side } (i)}<span class={['name', side, flags.includes(i) && 'goal']} style:left="{x}px" style:bottom="calc(100% - {(middle - (flags.includes(i) ? 36 : long > count ? 30 : 26)) * dot}px)">{name}</span>{/each}
 	{#if !asked}{#each { length: count }, i}
-		<button class="stretch" aria-label="{stations[board.line[i]![0]]!.name} to {stations[board.line[i]![1]]!.name}{dark[i] ? ', dark' : ''}" tabindex="-1" style:left="{place(i, 0) * dot}px" style:width="{wide[i]! * dot}px" style:top="{(middle - 26) * dot}px" onpointerdown={(e) => { e.preventDefault(); keys = false; at = i; press(i); }} onclick={(e) => { if (!e.detail) press(i); }}></button>
+		<button class="stretch" aria-label="{stations[board.line[i]![0]]!.name} to {stations[board.line[i]![1]]!.name}{dark[i] ? ', dark' : ''}" tabindex="-1" style:left="{aims[i]! * dot}px" style:width="{under[i]! * dot}px" style:top="{(middle - 26) * dot}px" onpointerdown={(e) => { e.preventDefault(); keys = false; at = i; press(i); }} onclick={(e) => { if (!e.detail) press(i); }}></button>
 	{/each}{/if}
 	<div class={['top', posts[here]![0]! * 2 > long && 'turned']}>
 		<button class="close" onclick={() => game.switchboard.putDown()}>Close</button>
