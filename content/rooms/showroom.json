@@ -26,11 +26,12 @@
   "uses": [
     { "does": "up", "x": 90, "y": 190, "reach": 20 },
     { "does": "read", "x": 102, "y": 98, "reach": 22 },
-    { "does": "take", "x": 408, "y": 112, "reach": 34 },
+    { "does": "take", "x": 408, "y": 100, "reach": 18 },
     { "does": "tool", "x": 330, "y": 188, "reach": 24 }
   ],
   "things": [
     { "thing": "stairs-down", "x": 42, "y": 198, "box": [0, 160, 80, 212]},
+    { "role": "keep", "x": 408, "y": 92 },
     { "role": "page", "x": 102, "y": 92 },
     { "thing": "grand-piano", "x": 250, "y": 134, "box": [212, 116, 288, 134] }
   ]
