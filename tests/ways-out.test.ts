@@ -62,8 +62,9 @@ test.each(all)('%s: pressing again after something else never takes her out, and
 		// It can go from under her thumb by itself, too.
 		if (gone) { delete f(s).key; Object.assign(e, { health: e.full }); back(); expect(s.near?.does).toBe('lock'); run(s, 0.1); }
 		f(s).growth = [far];
-		for (let t = 0; t < MEANS - 0.3; t += 0.1) { back(); expect([t, s.near]).toEqual([t, null]); s.goUp(); expect(f(s).room).toBe(room); run(s, 0.1); }
-		run(s, 0.5);
+		// Long enough for a second tap.
+		for (let t = 0; t < 0.7; t += 0.1) { back(); expect([t, s.near]).toEqual([t, null]); s.goUp(); expect(f(s).room).toBe(room); run(s, 0.1); }
+		run(s, MEANS);
 		back();
 		expect(s.near?.does).toBe('up');
 		f(s).growth = [far, e];
