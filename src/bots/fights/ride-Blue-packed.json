@@ -1,0 +1,6 @@
+{
+	"tries": 24,
+	"fights": {
+		"ride-Blue/packed": {"rivet-gun, middling":[100,1.2,125],"rivet-gun, practiced":[100,1,125],"third-rail-coil, middling":[100,3,150],"third-rail-coil, practiced":[100,2.6,144],"fire-hose, middling":[100,1.9,128],"fire-hose, practiced":[100,1.4,128],"track-hammer, middling":[96,3.2,130],"track-hammer, practiced":[100,2.5,130]}
+	}
+}

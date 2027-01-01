@@ -147,12 +147,12 @@
 	{:else if game.screen === 'fork'}
 		<section class={{ home: game.hereHome }}>
 			<h2>{game.here}{#if game.hereHome}<span class="sign"><Dots rows={KETTLE} label="" /> Home</span>{/if}</h2>
-			<p>{game.hereAlert ? game.hereAlert : game.hereHome && game.homely ? game.homely : game.hereLit ? 'The lights are on.' : 'The platform is dark.'}{game.next ? game.aboard && stopsNext ? ` Next stop ${game.next}${game.ride && `, ${game.ride}`}.${game.nextAlert ? ` ${game.nextAlert}` : ''}` : '' : ' Last stop.'}</p>
+			<p>{game.hereAlert ? game.hereAlert : game.hereHome && game.homely ? game.homely : game.hereLit ? 'The lights are on.' : 'The platform is dark.'}{game.next ? game.aboard && stopsNext ? ` Next stop ${game.next}${game.ride && `, ${game.ride}`}.${game.nextAlert ? ` ${game.nextAlert}` : ''}` : '' : game.last ? ' Last stop.' : ''}</p>
 			{#if game.pockets.length}<p>{game.hereHome ? `Get off and you keep it all: ${list(game.pockets)}.` : `On you: ${list(game.pockets)}.`}</p>{/if}
 			<div class="row">
 				<button class={['go', game.hereLit && !game.hereHome && 'alt']} onclick={() => game.getOff()}>{game.aboard ? 'Get off' : 'Climb up'}{game.hereLit ? '' : ' and fight'}{game.hereHome ? ', home' : ''}</button>
 				{#each game.trains.cars as car (car.at)}<button class={['go', 'car', (!game.hereLit || game.hereHome) && 'alt']} onclick={() => game.onward(car.at)}>{#if car.picture}<img src={car.picture.src} alt="" style:width="{car.picture.width}px">{/if}<span>{car.name}<small>{car.load}</small></span>{#if car.finds || car.to}<span><small>{car.finds ?? ''}</small>{#if car.to}<small>To {car.to}</small>{/if}</span>{/if}</button>
-				{:else}{#if game.next}<button class={['go', (!game.hereLit || game.hereHome) && 'alt']} onclick={() => game.onward()}>Walk on to {game.next}</button>{/if}{/each}
+				{:else}{#each game.onFoot as { id, name } (id)}<button class={['go', (!game.hereLit || game.hereHome) && 'alt']} onclick={() => game.onward(undefined, id)}>Walk on to {name}</button>{/each}{/each}
 			</div>
 		</section>
 	{:else if game.screen === 'lit'}
@@ -184,10 +184,15 @@
 		</section>
 	{:else if game.screen === 'walk' && game.walk}
 		<section>
-			<h2>Walk to {game.walk.to}?{#if game.walk.homeward} <Dots rows={KETTLE} label="Toward home" />{/if}</h2>
-			{#if game.walk.when}<p>The next train there: {game.walk.when}.</p>{/if}
+			{#if game.walk.all.length > 1}
+				<h2>Walk to</h2>
+				{#each game.walk.all.filter((w) => w.when) as { id, to, when } (id)}<p>The next train to {to}: {when}.</p>{/each}
+			{:else}{#each game.walk.all as { id, to, homeward, when } (id)}
+				<h2>Walk to {to}?{#if homeward} <Dots rows={KETTLE} label="Toward home" />{/if}</h2>
+				{#if when}<p>The next train there: {when}.</p>{/if}
+			{/each}{/if}
 			<!-- Walk is second, clear of the thumb that was steering her there. -->
-			<div class="row"><button class="go alt" onclick={() => game.resume()}>Stay</button><button class="go" onclick={() => game.setOff()}>Walk</button></div>
+			<div class="row"><button class="go alt" onclick={() => game.resume()}>Stay</button>{#each game.walk.all as { id, to, homeward } (id)}<button class="go" onclick={() => game.setOff(id)}>{#if game.walk.all.length > 1}{to}{#if homeward} <Dots rows={KETTLE} label="Toward home" />{/if}{:else}Walk{/if}</button>{/each}</div>
 		</section>
 	{:else if game.screen === 'stairs'}
 		<section>
@@ -197,7 +202,7 @@
 	{:else if game.screen === 'bus'}
 		<section>
 			<h2>Shuttle bus</h2>
-			<div class="row"><button class="go alt" onclick={() => game.resume()}>Stay</button>{#each game.alerts.buses as { way, to, homeward } (way)}<button class="go" onclick={() => game.catch(way)}>{to}{#if homeward} <Dots rows={KETTLE} label="Toward home" />{/if}</button>{/each}</div>
+			<div class="row"><button class="go alt" onclick={() => game.resume()}>Stay</button>{#each game.alerts.buses as { way, by, to, homeward } (`${way} ${by}`)}<button class="go" onclick={() => game.catch(way, by)}>{to}{#if homeward} <Dots rows={KETTLE} label="Toward home" />{/if}</button>{/each}</div>
 		</section>
 	{:else if game.screen === 'camp'}
 		<section>

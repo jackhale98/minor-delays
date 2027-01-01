@@ -5,7 +5,7 @@ import { apart, arc, clamp, die, dodged, frozen, gift, hit, hurt, say, wake } fr
 import { BRUISED } from './hose.ts';
 import { between, hash, pick, random } from './random.ts';
 import { shutIn } from './key.ts';
-import { bracing, led, lets, slows, walks, wants } from './parts.ts';
+import { bracing, led, lets, slows, tame, walks, wants } from './parts.ts';
 import { post } from './parts/doors.ts';
 import type { Growth, Sim, ThingHere } from './state.ts';
 import { beside, clearOf, crash, crosses, edge, ends, keepOut, onFloor, place, shockAt, thing, under, WALL } from './surroundings.ts';
@@ -373,7 +373,7 @@ export function live(s: Sim, e: Growth, dt: number, push: number): void {
 	const going = Math.hypot(e.vx, e.vy);
 	if (x !== e.x && fast) { if (fight.lurch > 0 || e.thrown || e.flung) slam(s, e); e.vx *= -0.2; }
 	if (e.shoved) shoved(s, e, !!at || x !== e.x || y !== e.y, going);
-	if (e.health > 0 && e.stun <= 0 && !harmless && apart(e, p) < size + 4) hurt(s, e, named(e));
+	if (e.health > 0 && e.stun <= 0 && !harmless && apart(e, p) < size + 4 && !tame(s, e)) hurt(s, e, named(e));
 }
 /** How fast it has to be going to slide out over a gap. It doesn't go that fast by itself. */
 const THROWN = 60;

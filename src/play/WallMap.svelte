@@ -26,16 +26,17 @@
 	const raised = $derived(!map.up && game.feed !== 'live' ? board : 0);
 	/** What the names and the signs keep clear of. */
 	const busy = $derived.by((): Box[] => { const { dot } = screen; return [{ x: 0, y: 0, w: screen.left + 4 + button.width / dot, h: screen.top + 4 + button.height / dot }, ...(posted.length ? [{ x: screen.width - screen.right - 11 - pin.width / dot, y: screen.height - screen.bottom - 13 - (raised + pin.height) / dot, w: 11 + pin.width / dot, h: 13 + (raised + pin.height) / dot }] : [])]; });
-	const shape = $derived(map.up ? close(system, screen, map.up, letters, game.home, screen.height - screen.bottom - (board ? board / screen.dot + 4 : 0), map.slide, trouble) : whole(system, screen));
+	const shape = $derived(map.up ? close(system, screen, map.up, letters, game.home, screen.height - screen.bottom - (board ? board / screen.dot + 4 : 0), map.slide, trouble, map.lead) : whole(system, screen));
 	const layout = $derived(arrange(system, screen, shape, showing, letters, art, busy));
 
 	/** Stepping from one view to the other. */
-	let from: Shape | null = null, was: Shape | null = null, last: string | null | undefined, moving = $state(false);
-	$effect.pre(() => { if (last !== undefined && last !== map.up && was && map.turned(0) !== null) { from = was; moving = true; step(performance.now()); } last = map.up; });
+	let from: Shape | null = null, was: Shape | null = null, of: typeof system | null = null, last: number | undefined, moving = $state(false);
+	$effect.pre(() => { if (last !== undefined && last !== map.lead && was && of === system && map.turned(0) !== null) { from = was; moving = true; step(performance.now()); } last = map.lead; });
 	function step(began: number) {
 		requestAnimationFrame((now) => {
 			const at = map.turned(Math.max(0, now - began));
-			if (at === null || !from || !canvas) { moving = false; return; }
+			// The lines themselves can change under it, and then there's nothing to turn from.
+			if (at === null || !from || of !== system || !canvas) { moving = false; return; }
 			const turned = turning(from, shape, at);
 			// A sign keeps clear of the names, and they aren't up yet.
 			show(arrange(system, screen, turned, { ...showing, trouble: new Map() }, letters, art), true);
@@ -45,6 +46,7 @@
 	const picked = $derived(map.over ?? (map.reading ? map.picked : null));
 	function show(on: typeof layout, turning: boolean) {
 		was = on.shape;
+		of = system;
 		paint(system, screen, on, { ...showing, trains: game.dots, picked: turning ? null : picked, reading: map.reading, flicker, moving: turning }, art.palette).show(canvas);
 	}
 	$effect(() => { if (!moving) show(layout, false); });
@@ -122,7 +124,8 @@
 	<!-- It's always here, or a screen reader wouldn't notice what's put in it. -->
 	<div class="tags" aria-live="polite">{#if sign}<span class="enamel tag" style="{colors(sign.id)};left:{Math.round(sign.x * screen.dot)}px;top:{Math.round(sign.y * screen.dot)}px">{sign.name}</span>{/if}</div>
 	<div class="top"><button class="steel" bind:offsetWidth={button.width} bind:offsetHeight={button.height} onclick={back}>{map.up ? 'Whole map' : 'Close'}</button>
-		{#if testing}<Tests {game} />{/if}</div>
+		<!-- They'd be on top of the line they've just opened. -->
+		{#if testing && !(map.up && map.up === game.also)}<Tests {game} />{/if}</div>
 	{#if (map.up && (game.closed || game.ways.length)) || game.feed !== 'live'}
 		<div class={['board', !map.up && 'far']} bind:offsetHeight={board}>
 			{#if game.feed !== 'live'}<p class="wide source">On the timetable</p>{/if}

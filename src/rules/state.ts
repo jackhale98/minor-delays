@@ -226,7 +226,7 @@ export type Happened =
 	/** The train comes to a stand because something's holding its doors, and pulls away once they've shut. */
 	| { type: 'stops' | 'starts'; x: number; y: number }
 	/** The train says something. */
-	| { type: 'voice'; says: string; x: number; y: number }
+	| { type: 'voice'; says: string; /** It's a recording, and it's this many seconds long. */ for?: number; x: number; y: number }
 	/** She's pressed what a part of the room has for her to press, and this is what there is to know about it. With `once`, being told is all there is to it. */
 	| { type: 'hint'; of: string; says: string; once: boolean; /** She's stuck without it, so she's told however often she has been before. */ again?: true; /** It's for later on in the same fight as another. */ also?: true; x: number; y: number }
 	/** She's done what a part of the room told her to, so it needn't say it any longer. */
@@ -272,6 +272,8 @@ export interface Fight extends Pick<Here, 'wears' | 'twists'> {
 	time: number;
 	/** She's holding down the button for what's in reach. */
 	holds?: true;
+	/** Off the end of the platform where the line forks: the next station, the way she picked. */
+	to?: string;
 	/** A held breath after a heavy hit. Nothing moves. */
 	pause: number;
 	player: Player;
@@ -463,7 +465,7 @@ export interface Input {
 	/** The same along the bottom. */
 	below?: number;
 	/** On a platform: nothing is due that way for a while, so you can walk off that end into the tunnel. `up` is toward the end of the list of stations. */
-	tunnels?: { down: boolean; up: boolean };
+	tunnels?: { down: boolean; up: boolean; /** The next station the way she's picked, if the line forks here. */ to?: string };
 	/** Beyond a station: a train is going over her head this moment. */
 	overhead?: boolean;
 	/** On a platform: nothing runs until morning. There's no holding out for a train, so nothing comes. */

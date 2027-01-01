@@ -5,6 +5,7 @@ import { STEP } from '../rules/fight.ts';
 import { fixing } from '../rules/finds.ts';
 import type { Trouble } from '../rules/state.ts';
 import { bused } from '../rules/track.ts';
+import { endsOf, stopsApart, stretchesOf } from '../trains/ways.ts';
 import { about, type Posted, short, told } from './notice.ts';
 import { list, money } from './words.ts';
 import { type LiveAlert, underway } from '../trains/alerts.ts';
@@ -14,8 +15,8 @@ import { Part } from './part.ts';
 const STILL = 0.8;
 /** What the MBTA has posted, as it's told to her: trouble at the stations, buses in place of trains, and what she's been told or has sorted out. */
 export class Alerts extends Part {
-	/** Where there are buses in place of trains from here, for the sign and for upstairs: each way there's one, and the station it goes to. */
-	buses = $state<{ way: 0 | 1; to: string; homeward: boolean }[]>([]);
+	/** Where there are buses in place of trains from here, for the sign and for upstairs: each way there's one, by which end of the line, and the station it goes to. */
+	buses = $state<{ way: 0 | 1; by: string; to: string; homeward: boolean }[]>([]);
 	/** What the sign says about them. */
 	shuttle = $state('');
 	/** The trouble on her line, the worst first: along all of it, then the nearest. None of it reaches home, and what she's sorted out isn't there for her any more. */
@@ -37,12 +38,14 @@ export class Alerts extends Part {
 	stretches(id?: string): string[][] { return this.#shuttles(id).map((a) => a.shuttle!.stations); }
 	/** Whether it's buses between each of these stations on a line and the next. */
 	shut(stations: readonly { id: string }[], id?: string): boolean[] { const buses = this.stretches(id); return stations.slice(1).map((s, i) => bused(buses, stations[i]!.id, s.id)); }
+	/** The same for every stretch of her line, a branch at a time if it forks. */
+	get closed(): boolean[] { const buses = this.stretches(), { stations } = this.game.line; return stretchesOf(this.game.line).map(([a, b]) => bused(buses, stations[a]!.id, stations[b]!.id)); }
 	/** Tells the rules where the buses are, and the sign. They're asked again every second, because an alert can come, go or change at any time. The stairs stay where they are while she's on them. */
 	reroute(): void {
 		if (this.game.climb) return;
 		const shift = this.game.shift!;
 		shift.replace(this.stretches());
-		const buses = this.game.waiting || (this.game.offHome && !this.game.between) ? ([1, 0] as const).flatMap((way) => { const to = shift.busTo(way); return to ? [{ way, to: this.game.name(to), homeward: this.game.trains.homeward(way) }] : []; }) : [];
+		const buses = this.game.waiting || (this.game.offHome && !this.game.between) ? shift.buses.map(({ way, by, to }) => ({ way, by, to: this.game.name(to), homeward: this.game.trains.homeward(way, by) })) : [];
 		if (JSON.stringify(buses) === JSON.stringify(this.buses)) return;
 		this.buses = buses;
 		// The trains on the sign are out of date.
@@ -52,8 +55,8 @@ export class Alerts extends Part {
 	}
 	/** What's said about one, on the sign and over the speakers. */
 	#replaces(stretch: readonly string[], line = this.game.line): string {
-		const [first, last] = [stretch[0], stretch.at(-1)];
-		return `Shuttle buses replace trains and some riders ${first && last ? `between ${this.game.name(first)} and ${this.game.name(last)}` : `on the ${line.name}`}.`;
+		const ends = endsOf(line, stretch).map((some) => `${some.length === 2 ? 'both ' : ''}${list(some.map((id) => this.game.name(id)))}`);
+		return `Shuttle buses replace trains and some riders ${ends.length ? `between ${ends.join(' and ')}` : `on the ${line.name}`}.`;
 	}
 	/** For testing: what was posted once, in place of what is now. */
 	replay: { line: string; said: LiveAlert[] } | null = null;
@@ -72,20 +75,20 @@ export class Alerts extends Part {
 		const rows = this.#rowsOf();
 		if (JSON.stringify(rows) !== JSON.stringify(this.posted)) this.posted = rows;
 		// The map has all of hers on it, the one she's on first.
-		const others = (this.game.screen === 'map' ? this.game.hers : []).filter((id) => id !== this.game.line.id).map((id) => { const { line } = this.game.world.lines.get(id)!, alerts = this.#remains(this.#said(id), line); return { line, alerts, posted: this.#rowsOf(alerts, line) }; }), all = [{ line: this.game.line, alerts: this.list, posted: this.posted }, ...others];
+		const others = (this.game.screen === 'map' ? this.game.charted : []).filter((id) => id !== this.game.line.id).map((id) => { const { line } = this.game.world.lines.get(id)!, alerts = this.#remains(this.#said(id), line); return { line, alerts, posted: this.#rowsOf(alerts, line) }; }), all = [{ line: this.game.line, alerts: this.list, posted: this.posted }, ...others];
 		if (JSON.stringify(all.map((t) => [t.alerts, t.posted])) !== JSON.stringify(this.troubles.map((t) => [t.alerts, t.posted]))) this.troubles = all;
 	}
 	/** Where she is on a line, or where she'd set out from. */
 	#place({ stations }: Line): number { const at = stations.findIndex((s) => s.id === this.game.shift?.here); return at < 0 ? stations.findIndex((s) => s.id === this.game.home) : at; }
 	/** What's still wrong on a line, out of what's been posted for it: along all of it, and then the nearest first. */
 	#remains(posted: readonly LiveAlert[], line = this.game.line): LiveAlert[] {
-		const { homes } = this.game.shift!.run, { fixed } = this.game.save.alerts, at = this.#place(line), id = (i: number) => line.stations[i]!.id, far = (a: LiveAlert) => (a.stations.length ? Math.min(...a.stations.map((i) => Math.abs(i - at))) : -1);
+		const { homes } = this.game.shift!.run, { fixed } = this.game.save.alerts, at = this.#place(line), id = (i: number) => line.stations[i]!.id, far = (a: LiveAlert) => (a.stations.length ? Math.min(...a.stations.map((i) => stopsApart(line, i, at))) : -1);
 		return posted.map((a) => ({ ...a, stations: a.stations.filter((i) => !homes.includes(id(i)) && !fixed.includes(this.#mark(a, id(i)))), all: !a.stations.length })).filter((a) => a.all || a.stations.length).sort((a, b) => far(a) - far(b));
 	}
 	/** What a station pays, or null if it's dark. Being paid for lighting it is another matter. */
 	#pays(id: string): number | null { return this.game.save.lit.includes(id) ? fixing(this.game.content, this.game.shift!.run.out[id]!).worth : null; }
 	#rowsOf(alerts: readonly LiveAlert[] = this.list, line = this.game.line, heard: readonly string[] = []): Posted[] {
-		const from = this.#place(line), id = (i: number) => line.stations[i]!.id, near = (i: number) => Math.abs(i - from), paid = new Set<number>(), one = (a: LiveAlert, at: number | null): Posted => {
+		const from = this.#place(line), id = (i: number) => line.stations[i]!.id, near = (i: number) => stopsApart(line, i, from), paid = new Set<number>(), one = (a: LiveAlert, at: number | null): Posted => {
 			const first = at !== null && !paid.has(at);
 			if (first) paid.add(at);
 			return { id: at === null ? a.id : this.#mark(a, id(at)), text: told(a), station: at === null ? null : line.stations[at]!.name, at: at === null ? null : id(at), sign: about(a).sign, pays: first ? money(this.#pays(id(at))!) : null };
@@ -129,7 +132,7 @@ export class Alerts extends Part {
 	}
 	/** The trouble, in words, before she gets to it: a stop away, or down the stairs here, or on the whole line. Anything farther off is on the map. */
 	get #near(): string {
-		const { here, run } = this.game.shift!, near = [this.game.beside(0), here, this.game.beside(1)].flatMap((id) => { const words = id && (id !== here || run.fight!.back || beyondAt(this.game.content, here)) ? this.troubleAt(id) : ''; return words ? [{ name: this.game.name(id!), words }] : []; });
+		const { here, run } = this.game.shift!, near = [...this.game.nextTo(0), here, ...this.game.nextTo(1)].flatMap((id) => { const words = id !== here || run.fight!.back || beyondAt(this.game.content, here) ? this.troubleAt(id) : ''; return words ? [{ name: this.game.name(id), words }] : []; });
 		const [whole] = this.list, says = [...new Set(near.map((n) => n.words))].map((words) => `${list(near.filter((n) => n.words === words).map((n) => n.name))}. ${words}`);
 		return says.length ? says.join(' ') : whole && !whole.stations.length ? `${this.game.line.name}. ${this.game.content.shifts.alerts[whole.kind]!.name}.` : '';
 	}

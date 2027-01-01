@@ -1,7 +1,17 @@
 import { inTime, isBoss, toWater } from '../rules/boss.ts';
-import type { FightContent, Use } from '../rules/content.ts';
+import { type Barrier, type Beyond, type Door, type FightContent, GIFTS, type Recipe, type Tool, type Use } from '../rules/content.ts';
 import { homeRooms } from '../rules/home.ts';
-import { after, lay, OTHER, reach, WAYS } from '../rules/layout.ts';
+import { after, enough, lay, OTHER, reach, WAYS } from '../rules/layout.ts';
+import { amount, each, fields, flag, list, maybe, more, number, word } from './shape.ts';
+
+const ways = each(fields<Door>({ to: maybe(word), by: maybe(word), barred: maybe(flag), won: maybe(flag), train: maybe(flag) }), WAYS);
+export const toolShape = fields<Tool>({ name: word, text: word, gives: each(number, Object.keys(GIFTS)), thing: maybe(word), from: maybe(word), leaves: maybe(word), hidden: maybe(flag) });
+export const barrierShape = fields<Barrier>({ needs: list(word), says: word, then: maybe(word), fills: maybe(fields<NonNullable<Barrier['fills']>>({ thing: word, reach: more })), door: maybe(word), button: maybe(word), climbs: maybe(fields<NonNullable<Barrier['climbs']>>({ high: more, takes: more, sound: word })) });
+export const beyondShape = fields<Beyond>({
+	recipe: maybe(fields<Recipe>({ seed: word, theme: word, dry: amount, path: more, spurs: amount, water: word, shortcut: word, locked: word })), door: word, by: maybe(word), box: maybe(list(amount, 4)), sign: maybe(fields<NonNullable<Beyond['sign']>>({ thing: word, x: amount, y: amount, box: list(amount, 4) })), lights: maybe(flag), platform: maybe(list(fields<NonNullable<Beyond['platform']>[number]>({ kind: word, x: amount, y: amount }), 1)), boss: maybe(word), hidden: maybe(flag),
+	pays: maybe(fields<NonNullable<Beyond['pays']>>({ powers: amount, finds: amount, skips: amount, minutes: maybe(amount) })), name: maybe(word), goes: maybe(fields<NonNullable<Beyond['goes']>>({ in: word, out: word })), in: word, rooms: each(ways),
+	turns: maybe(fields<NonNullable<Beyond['turns']>>({ rooms: each(ways) }))
+});
 
 /** Whether these rooms can hold a boss: it needs somewhere to be, and she needs somewhere to stand. */
 export function housed(c: FightContent, boss: string, rooms: string[], where: string, say: (text: string) => void): void {
@@ -19,9 +29,11 @@ export function checkBeyond(c: FightContent, stations: readonly string[]): strin
 	const problems: string[] = [], say = (text: string) => void problems.push(text);
 	/** The tools that are lying somewhere, and those she can get to in some order, starting with none. One that's down in a place takes whatever's needed to reach its room. */
 	const tools = Object.keys(c.tools).filter((id) => c.tools[id]!.from && !c.tools[id]!.hidden), got: string[] = [];
+	/** Where she can get to in one from its platform, with these. There can be something in the way out there too. */
+	const into = (place: Beyond, so: Pick<Beyond, 'in' | 'rooms'>, tools: string[]): Set<string> => (place.by && !enough(c.barriers[place.by], tools) ? new Set() : reach(so, c.barriers, tools));
 	for (let was = -1; was < got.length;) {
 		was = got.length;
-		for (const id of tools) { const place = c.beyond[c.tools[id]!.from!]; if (!got.includes(id) && (!place || [...reach(place, c.barriers, got)].some((r) => c.rooms[r]?.uses?.some((u) => u.does === 'tool')))) got.push(id); }
+		for (const id of tools) { const place = c.beyond[c.tools[id]!.from!]; if (!got.includes(id) && (!place || [...into(place, place, got)].some((r) => c.rooms[r]?.uses?.some((u) => u.does === 'tool')))) got.push(id); }
 	}
 	const known = (all: object, id: string | undefined, where: string, what: string): boolean => { const ok = id === undefined || Object.hasOwn(all, id); if (!ok) say(`${where}: there's no ${what} called "${id}".`); return ok; };
 
@@ -72,6 +84,8 @@ export function checkBeyond(c: FightContent, stations: readonly string[]): strin
 		const where = `beyond/${id}`, ids = Object.keys(place.rooms), sofar = problems.length;
 		if (!stations.includes(id)) say(`${where}: there's no station called that.`);
 		known(c.things, place.door, where, 'thing');
+		if (known(c.barriers, place.by, where, 'barrier') && place.by && !c.barriers[place.by]!.door) say(`${where}: ${place.by} isn't a door, so there'd be nothing on the platform to open.`);
+		if (place.by && place.lights) say(`${where}: its first room keeps the station dark, so nothing can be in the way of it.`);
 		if (!known(place.rooms, place.in, where, 'room in it') || ids.map((r) => known(c.rooms, r, where, 'room')).includes(false)) continue;
 		const then = after(place), [tool] = tools.filter((t) => c.tools[t]!.from === id);
 		if (place.turns && !tool) say(`${where}: it turns once she has the tool that's in it, and there isn't one.`);
@@ -94,7 +108,7 @@ export function checkBeyond(c: FightContent, stations: readonly string[]): strin
 			}
 		}
 		if (problems.length > sofar) continue;
-		if (c.rooms[place.in]!.fits !== 'in' && !(ids.length === 1 && place.boss && !place.lights)) say(`${where}: she comes in at ${place.in}, which has no way up.`);
+		if (c.rooms[place.in]!.fits !== 'in' && !(ids.length === 1 && (place.boss || c.rooms[place.in]!.nests) && !place.lights)) say(`${where}: she comes in at ${place.in}, which has no way up.`);
 		const ends = ids.filter((r) => c.rooms[r]!.fits === 'end');
 		// The end of it, or whatever comes in once she has the tool.
 		const last = ends.length || c.rooms[place.in]!.does?.some((part) => part.do === 'locks' && part.rush);
@@ -105,11 +119,12 @@ export function checkBeyond(c: FightContent, stations: readonly string[]): strin
 		if (place.boss && known(c.enemies, place.boss, where, 'enemy')) {
 			housed(c, place.boss, ends, where, say);
 		}
-		const all = reach(place, c.barriers, got), turned = place.turns ? reach(then, c.barriers, got) : all;
+		const all = into(place, place, got), turned = place.turns ? into(place, then, got) : all;
 		for (const r of ids) if (!all.has(r) && !turned.has(r)) say(`${where}: she could never get to ${r}, with every tool there's a way to get.`);
 		// What's to be read and taken home at a station is in the place below it, once there is one.
 		const spots = (does: Use['does']) => ids.filter((r) => c.rooms[r]!.uses?.some((u) => u.does === does)), dry = reach(place, c.barriers, []), pages = spots('read'), keep = Object.keys(c.keeps).find((k) => c.keeps[k]!.at === id && !c.keeps[k]!.hidden);
-		if (pages.length !== 1) say(`${where}: the station's page is down there, so exactly one of its rooms needs a "read" spot, and ${pages.length} have one.`);
+		if (place.by) { if (pages.length || spots('take').length) say(`${where}: ${place.by} is in the way of it, so the station's page and what's there to take home are on its platform, and not in ${pages[0] ?? spots('take')[0]}.`); }
+		else if (pages.length !== 1) say(`${where}: the station's page is down there, so exactly one of its rooms needs a "read" spot, and ${pages.length} have one.`);
 		else if (!dry.has(pages[0]!)) say(`${where}: the station's page is in ${pages[0]}, which takes a tool to get to.`);
 		const [found] = tools.filter((t) => c.tools[t]!.from === id), lies = spots('tool');
 		if (found && lies.length !== 1) say(`${where}: ${found} is down there, so exactly one of its rooms needs a "tool" spot, and ${lies.length} have one.`);
@@ -125,7 +140,7 @@ export function checkBeyond(c: FightContent, stations: readonly string[]): strin
 		for (const [so, hers, from] of [[place, [], place.in], [place, got, place.in], ...(place.turns ? [[then, mine, place.in], [then, mine, lair], [then, got, place.in]] as const : [])] as const) for (const r of reach(so, c.barriers, hers, from)) if (!reach(so, c.barriers, hers, r).has(place.in)) say(`${where}${so === place ? '' : ", once it's turned"}: she could be stuck in ${r}, with ${hers.join(' and ') || 'no tools'}.`);
 		const [arms] = Object.keys(c.weapons).filter((w) => c.weapons[w]!.from === id && !c.weapons[w]!.hidden), racks = spots('swap');
 		if (arms ? racks.length !== 1 || !all.has(racks[0]!) : racks.length) say(arms ? `${where}: ${arms} is down there, so exactly one of its rooms needs a "swap" spot, where she can get to it.` : `${where}: there's a "swap" spot in ${racks[0]}, and no weapon is from here.`);
-		if (keep && spots('take').length !== 1) say(`${where}: ${c.keeps[keep]!.name} is down there, so exactly one of its rooms needs a "take" spot, and ${spots('take').length} have one.`);
+		if (keep && !place.by && spots('take').length !== 1) say(`${where}: ${c.keeps[keep]!.name} is down there, so exactly one of its rooms needs a "take" spot, and ${spots('take').length} have one.`);
 		// It says what it was made from, so it can be made again. Rooms added since don't count.
 		if (place.recipe) try {
 			const again = lay(place.recipe, Object.fromEntries(ids.map((r) => [r, c.rooms[r]!])));

@@ -50,3 +50,10 @@ I      #a48e68   cream floor tile, lit, its joints
 e      #86ad5c   leaves: somebody's plants, and nothing else green
 E      #3f7355   leaves, shaded
 x      #fff6d6   the growth's eyes, in a view that changes with the hour and mustn't take them with it
+!      #bf3a20   Red Line paint
+&      #8c2a1a   Red Line paint, shaded
+$      #dc5a38   Red Line paint, where the light's on it
+@      #54201a   Red Line paint, in the dark
+<      #96705c   red quarry tile
+>      #7c5a4c   red quarry tile, worn
+|      #8a6450   red quarry tile, at its edges

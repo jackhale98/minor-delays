@@ -6,6 +6,7 @@ import type { FightContent, Room } from '../../src/rules/content.ts';
 import type { Doing, Part } from '../../src/rules/parts.ts';
 import type { Shift } from '../../src/rules/shift.ts';
 import type { Happened } from '../../src/rules/state.ts';
+import { between, lay } from '../../src/rules/track.ts';
 import { f, RIVET, start, stations } from '../rules.ts';
 
 // Getting to the stations with a fight of their own, for their tests. That's the ones that are still rough too.
@@ -20,10 +21,14 @@ export const place = (s: Shift, x: number, y: number) => Object.assign(f(s).play
 export const clear = (s: Shift): Shift => { Object.assign(f(s), { growth: [], coming: [] }); return s; };
 /** By the only way on from a platform without nests, with nothing left on it, and through it. */
 export function goOn(s: Shift): Shift { if (!f(s).nests) { clear(s); const { x, y } = s.content.rooms[f(s).room]!.uses!.find((u) => u.does === 'down')!; place(s, x, y + 16); s.goDown(); } return s; }
-/** What a shift needs to start near a station on any line: from the first of the others on the Blue Line for its own, and from home for the rest. `along` is every stop between the two, with where it starts first. */
+/**
+ * What a shift needs to start near a station on any line: from the first of the others on the Blue Line for its own, from home for a line that
+ * stops there, and from where she'd change for the rest. `along` is every stop between the two, with where it starts first.
+ */
 export function near(station: string) {
-	const line = Object.keys(every).find((id) => every[id]!.stations.includes(station))!, all = every[line]!.stations, first = all.includes(stations[0]!) ? stations.find((id) => id !== station)! : home.station, [from, to] = [all.indexOf(first), all.indexOf(station)];
-	return { from: { lines: every, line, home: first, lit: [first] }, along: from < to ? all.slice(from, to + 1) : all.slice(to, from + 1).reverse(), to };
+	const line = Object.keys(every).find((id) => every[id]!.stations.includes(station))!, all = every[line]!.stations, meets = (id: string) => Object.keys(every).some((other) => other !== line && every[other]!.stations.includes(id));
+	const first = all.includes(stations[0]!) ? stations.find((id) => id !== station)! : all.includes(home.station) ? home.station : all.find(meets)!;
+	return { from: { lines: every, line, home: first, lit: [first] }, along: [first, ...(between(lay(every[line]!), first, station)?.stops ?? [])], to: all.indexOf(station) };
 }
 /** Off a train at a dark station, and up or along to where its nests are, if that's somewhere else. */
 export function arrive(station: string, content: FightContent = ALL, from: Partial<Parameters<typeof start>[1]> = {}): Shift {

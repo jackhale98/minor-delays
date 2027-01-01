@@ -4,7 +4,7 @@ import { gzipSync } from 'node:zlib';
 import { read, SPARE, split } from '../scripts/by-line.ts';
 import type { Art } from '../src/art/check.ts';
 import { add, art, artOf } from '../src/art/index.ts';
-import { carOf } from '../src/art/places.ts';
+import { carOf, plainOf } from '../src/art/places.ts';
 import { pack, unpack } from '../src/art/pack.ts';
 import { home, lines, published, rails } from '../src/content/index.ts';
 import { Scene } from '../src/drawing/scene.ts';
@@ -65,6 +65,14 @@ describe('another line', () => {
 		expect(own.map(moved).filter((p) => !its.has(p))).toEqual([]);
 		expect(bigger.spare).toEqual(all.spare);
 	});
+});
+
+test('a line\'s own plain platform comes with that line, and no other', () => {
+	for (const id of lines.keys()) {
+		const path = `art/places/${plainOf(id)}/platform.txt`, more = split({ ...files, [path]: '[bay]\nkk\n' });
+		expect(more.first).toEqual(all.first);
+		for (const line of lines.keys()) expect(more.lines[line]!.includes(path), `${path} with ${line}`).toBe(line === id);
+	}
 });
 
 test('the game doesn\'t start with any line\'s places, or with more than it did with two lines', () => {
@@ -130,9 +138,9 @@ describe('with only one line\'s drawings', () => {
 		const here = into(firstArt(), all.lines[id]!), { things, places, rooms, trains, views, rides } = here;
 		for (const [place, frames] of Object.entries(places)) places[place] = noted(frames, art.places[place]!, place);
 		const some = { ...here, things: noted(things, art.things, 'things'), places: noted(places, art.places, 'places'), rooms: noted(rooms, art.rooms, 'rooms'), trains: noted(trains, art.trains, 'trains'), views: noted(views, art.views, 'views'), rides: noted(rides, art.rides, 'rides') };
-		const { stations } = lines.get(id)!.line, scene = new Scene(canvas(), some, content), every = Object.keys(content.keeps), passages = Object.keys(content.rooms).filter((r) => { const { kind, line, leads } = content.rooms[r]!; return line === id || (kind === 'passage' && Object.values(leads!).some((l) => content.rooms[l.room]!.line === id) && Object.values(leads!).every((l) => [id, home.line].includes(content.rooms[l.room]!.line!))); });
+		const { stations } = lines.get(id)!.line, scene = new Scene(canvas(), some, content), every = Object.keys(content.keeps), passages = Object.keys(content.rooms).filter((r) => { const { kind, line, leads } = content.rooms[r]!; return (kind === 'home' && line === id) || (kind === 'passage' && Object.values(leads!).some((l) => content.rooms[l.room]!.line === id) && Object.values(leads!).every((l) => [id, home.line].includes(content.rooms[l.room]!.line!))); });
 		scene.resize(1136, 520);
-		const looks = [...passages.map((room) => ({ room, at: home.station })), ...stations.flatMap((s) => roomsWhere(content, lines, home.station, s.id).map((r) => ({ room: r.id, at: s.id }))), ...roomsWhere(content, lines, home.station, WAY).filter((r) => content.rooms[r.id]!.kind !== 'car').flatMap((r) => [1, stations.length >> 1].map((i) => ({ room: r.id, at: stations[i]!.id }))),
+		const looks = [...passages.map((room) => ({ room, at: home.station })), ...stations.flatMap((s) => roomsWhere(content, lines, home.station, s.id).filter((r) => (content.rooms[r.id]!.line ?? id) === id).map((r) => ({ room: r.id, at: s.id }))), ...roomsWhere(content, lines, home.station, WAY).filter((r) => content.rooms[r.id]!.kind !== 'car').flatMap((r) => [1, stations.length >> 1].map((i) => ({ room: r.id, at: stations[i]!.id }))),
 			...[...content.fleets[id]!.ordinary, ...Object.keys(content.fleets[id]!.special)].map((room) => ({ room, at: stations[1]!.id }))];
 		for (const [i, look] of looks.entries()) {
 			const mine = stations.some((s) => s.id === home.station), on = Object.fromEntries([...lines].filter(([l]) => !mine || l === id || look.at === home.station).map(([l, folder]) => [l, rails(folder)]));

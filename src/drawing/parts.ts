@@ -13,8 +13,8 @@ export interface Pen {
 	calm: boolean;
 	/** What the sky's like now, for whatever comes in through a window: day, dusk or night. */
 	hour: () => string;
-	/** Outlines whoever's behind a drawing whose foot is there. */
-	behind: (s: Sim, at: { x: number; y: number }, image: HTMLCanvasElement) => void;
+	/** Outlines whoever's behind a drawing whose foot is there. `thin` is its note for that, if it's something pale. */
+	behind: (s: Sim, at: { x: number; y: number }, image: HTMLCanvasElement, thin?: number) => void;
 	/** Something that always looks the same, painted the first time it's asked for and kept. */
 	once: (part: Part, what: string, paint: () => HTMLCanvasElement) => HTMLCanvasElement;
 }
@@ -37,6 +37,8 @@ export interface Drawing<D extends Doing = Doing> {
 	flat?(s: Pick<Sim, 'fight' | 'content'>, here: D, e: Growth): number;
 	/** Whether a nest has its door shut because of it. */
 	shut?(s: Pick<Sim, 'fight' | 'content'>, here: D, e: Growth): boolean;
+	/** Whether it's off behind something, where the part draws it itself. */
+	away?(s: Pick<Sim, 'fight' | 'content'>, here: D, e: Growth): boolean;
 	/** Whether it keeps how much it has left to itself. */
 	bare?(s: Pick<Sim, 'fight' | 'content'>, here: D, e: Growth): boolean;
 	/** How far up somebody the water comes that the room has running over its floor, and its letters: the water, the light on it and the dark. */
@@ -78,6 +80,7 @@ export class Parts {
 	sunk(s: Pick<Sim, 'fight' | 'content'>, who: Growth | Player): number { return Math.max(0, ...this.#going(s).map((here) => this.#of(here).sunk?.(s, here, who) ?? 0)); }
 	flat(s: Pick<Sim, 'fight' | 'content'>, e: Growth): number { return Math.min(1, ...this.#going(s).map((here) => this.#of(here).flat?.(s, here, e) ?? 1)); }
 	shut(s: Pick<Sim, 'fight' | 'content'>, e: Growth): boolean { return this.#going(s).some((here) => !!this.#of(here).shut?.(s, here, e)); }
+	away(s: Pick<Sim, 'fight' | 'content'>, e: Growth): boolean { return this.#going(s).some((here) => !!this.#of(here).away?.(s, here, e)); }
 	bare(s: Pick<Sim, 'fight' | 'content'>, e: Growth): boolean { return this.#going(s).some((here) => !!this.#of(here).bare?.(s, here, e)); }
 	wades(s: Pick<Sim, 'fight' | 'content'>, who: { x: number; y: number; nest?: boolean }): Wet | null { for (const here of this.#going(s)) { const wet = this.#of(here).wades?.(s, here, who); if (wet) return wet; } return null; }
 	shakes(s: Pick<Sim, 'fight'>, e: Growth): number { return this.#going(s).reduce((sum, here) => sum + (this.#of(here).shakes?.(s, here, e) ?? 0), 0); }

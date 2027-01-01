@@ -1,0 +1,6 @@
+{
+	"tries": 24,
+	"fights": {
+		"ride-Blue/car-swallowed": {"rivet-gun, middling":[100,0.7,125],"rivet-gun, practiced":[100,0.5,125],"third-rail-coil, middling":[100,2.7,138],"third-rail-coil, practiced":[100,2.3,130],"fire-hose, middling":[100,0.5,125],"fire-hose, practiced":[100,0.6,126],"track-hammer, middling":[100,2.4,128],"track-hammer, practiced":[96,3.3,128]}
+	}
+}

@@ -1,6 +1,6 @@
 import type { FightContent, Place, Use } from '../rules/content.ts';
 import { homeRooms } from '../rules/home.ts';
-import type { Rails } from '../rules/track.ts';
+import { ahead, lay, type Rails } from '../rules/track.ts';
 import type { AlertKind } from '../trains/alerts.ts';
 import type { ShiftKind } from '../trains/shift.ts';
 import type { Load } from '../trains/types.ts';
@@ -8,7 +8,9 @@ import where from '../../content/home.json' with { type: 'json' };
 import waiting from '../../content/tries.json' with { type: 'json' };
 import { checkHome, checkLine, checkShared } from './check.ts';
 import { checkBeyond } from './beyond.ts';
-import { balanceOf, checkCars, checkFight, checkKeeps, checkPlaces, fightContent } from './fight.ts';
+import { checkKeeps } from './checks/keeps.ts';
+import { checkCars, checkPlaces } from './checks/lines.ts';
+import { balanceOf, checkFight, fightContent } from './fight.ts';
 import { checkMap, type DrawnLine, drawn, ground, type Note, notes, system } from './map.ts';
 import { checkSwitchboard, type Switchboards, switchboards } from './switchboard.ts';
 import type { Home, Line, LineFolder, StationFacts, Timetable, Try, Visit } from './types.ts';
@@ -16,6 +18,11 @@ import type { Home, Line, LineFolder, StationFacts, Timetable, Try, Visit } from
 // Every folder in content/lines is a line. Adding one adds it to the game: nothing here names any of them.
 const files = import.meta.glob('/content/lines/*/*.json', { eager: true, import: 'default' });
 
+/** Which platforms each way along a line has to itself, if it forks and the map says. */
+function apartOn({ id, runs }: Line): Line['apart'] {
+	const drawing = Object.values(drawn).find((l) => l.id === id), ways = runs?.map((run) => drawing?.runs.find(({ stops }) => stops?.join() === run.join())?.platforms ?? {}), at = new Set(ways?.flatMap((w) => Object.keys(w)));
+	return at.size ? Object.fromEntries([...at].map((station) => [station, ways!.map((w) => w[station] ?? [])])) : undefined;
+}
 function readLines(): Map<string, LineFolder> {
 	const folders = new Set(Object.keys(files).map((path) => path.slice(0, path.lastIndexOf('/'))));
 	const lines = new Map<string, LineFolder>();
@@ -27,7 +34,8 @@ function readLines(): Map<string, LineFolder> {
 		};
 		const read = { line: file('line') as Line, timetable: file('timetable') as Timetable, places: file('places') as Place[], stations: file('stations') as Record<string, StationFacts>, switchboard: files[`${folder}/switchboard.json`] as string[] | undefined };
 		if (lines.has(read.line.id)) throw new Error(`Two folders are both the ${read.line.id} line`);
-		lines.set(read.line.id, read);
+		const apart = apartOn(read.line);
+		lines.set(read.line.id, apart ? { ...read, line: { ...read.line, apart } } : read);
 	}
 	return lines;
 }
@@ -38,7 +46,7 @@ export const home: Home = where;
 export interface World { home: Home; lines: Map<string, LineFolder>; content: FightContent; /** The lines on the map at home, and what's pinned to it. */ drawn: Record<string, DrawnLine>; notes: Record<string, Note>; /** What grows on a switchboard, and what there is to pick for one. */ switchboards: Switchboards; /** Rides to try on the ?test page, and places to. */ tries?: Try[]; visits?: Visit[] }
 const toTry = waiting as (Try | Visit)[];
 /** What's in content/, which is what people play. */
-export const published: World = { home, lines, content: fightContent, drawn, notes, switchboards, tries: toTry.filter((t): t is Try => 'line' in t), visits: toTry.filter((t): t is Visit => 'at' in t) };
+export const published: World = { home, lines, content: fightContent, drawn, notes, switchboards, tries: toTry.filter((t): t is Try => 'from' in t), visits: toTry.filter((t): t is Visit => 'at' in t) };
 /** The lines she can ever ride: the one home's on, and any that home has a room for. Trips only start from home, so a line with nothing but a folder has to wait. */
 export const ridden = ({ home, lines, content }: Pick<World, 'home' | 'lines' | 'content'>): Map<string, LineFolder> => { const rooms = homeRooms(content).map((id) => content.rooms[id]!.line); return new Map([...lines].filter(([id]) => id === home.line || rooms.includes(id))); };
 export const rideable = ridden(published);
@@ -69,9 +77,9 @@ export function contentProblems({ home, lines, content, drawn, notes, switchboar
 		...checkKeeps(content, stations),
 		...checkCars(content, [...lines.keys()]),
 		...checkBeyond(content, stations),
-		...tries.filter(({ line, from, way }) => { const all = lines.get(line)?.line.stations.map((s) => s.id) ?? []; return !all[all.indexOf(from) + (way ? 1 : -1)] || !all.includes(from); }).map(({ name }) => `tries: "${name}" doesn't go anywhere.`),
+		...tries.filter(({ line, from, way, to }) => { const on = lines.get(line); return !on || !ahead(lay(rails(on)), from, way, to).length; }).map(({ name }) => `tries: "${name}" doesn't go anywhere.`),
 		...tries.filter(({ load, tool }) => (load && !Object.hasOwn(content.shifts.loads, load)) || (tool && !Object.hasOwn(content.tools, tool))).map(({ name }) => `tries: "${name}" is on a train or with a tool there isn't.`),
-		...visits.filter(({ at, as }) => !stations.includes(at) || (as === 'tool' && !(content.beyond[at]?.lights && offers(content, at, 'tool'))) || (as === 'swap' && !offers(content, at, 'swap')) || (as === 'boss' && !content.beyond[at]?.boss)).map(({ name }) => `tries: "${name}" isn't somewhere to go.`),
+		...visits.filter(({ at, as, line }) => !(line === undefined ? stations : lines.get(line)?.line.stations.map((s) => s.id) ?? []).includes(at) || (as === 'tool' && !(content.beyond[at]?.lights && offers(content, at, 'tool'))) || (as === 'swap' && !offers(content, at, 'swap')) || (as === 'boss' && !content.beyond[at]?.boss)).map(({ name }) => `tries: "${name}" isn't somewhere to go.`),
 		...checkMap(drawn, ridden({ home, lines, content }), notes, ground, lines),
 		...checkSwitchboard(switchboards, content.enemies, [...lines.values()].map(({ line, switchboard }) => ({ name: line.name, order: switchboard })))
 	];

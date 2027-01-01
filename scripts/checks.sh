@@ -1,17 +1,16 @@
 #!/usr/bin/env bash
-# One part of the checks, for GitHub, which gives each a machine of its own. game.test.ts takes longer than all the other files put
-# together, so it goes in four. The last is whatever isn't in the others, so a new group of tests is never left out. Keep them all under
-# about five minutes: every branch waits for the slowest one.
+# One part of the checks, for GitHub, which gives each a machine of its own. They all take about as long as each other, under about five
+# minutes, because every branch waits for the slowest one. `game-2` is whatever in tests/game/ isn't in `game-1`, and `others` whatever
+# isn't in any folder here, so a new file of tests is never left out. GitHub's log says how long each file took. Most of what's in
+# `game-1` is long, so if `game-2` gets much slower, one of its files goes the other way.
 set -eu
-one="the platform's time|beyond a station" two="a new version|past stations that are lit|real trains" three="the switchboard|skipping the wait"
-game() { npm test -- tests/game.test.ts -t "$1"; }
+first="alerts past-lit platform switchboard"
 case "$1" in
 	types) npm run check ;;
-	parts) npm test -- tests/parts/ ;;
-	others) npm test -- --exclude '**/game.test.ts' --exclude '**/parts/**' ;;
-	game-1) game "^($one) " ;;
-	game-2) game "^($two) " ;;
-	game-3) game "^($three) " ;;
-	game-4) game "^(?!($one|$two|$three) )" ;;
+	parts-1) npm test -- tests/parts/ --shard 1/2 ;;
+	parts-2) npm test -- tests/parts/ --shard 2/2 ;;
+	game-1) npm test -- $(for f in $first; do echo "tests/game/$f.test.ts"; done) ;;
+	game-2) npm test -- tests/game/ $(for f in $first; do echo "--exclude game/$f.test.ts"; done) ;;
+	others) npm test -- --exclude 'parts/**' --exclude 'game/**' ;;
 	*) echo "There's no part called $1"; exit 1 ;;
 esac

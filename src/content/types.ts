@@ -21,15 +21,17 @@ export interface Line {
 	stations: Station[];
 	/** The ids of the stations along each way its trains go, if it forks, in the same order as the list. A branch is one of its own, and has the stations it shares too. The one that's listed first is the one a tunnel leads into. */
 	runs?: string[][];
+	/** At a station where each of those has platforms of its own, which ones those are, in the same order. It comes from the line's drawing on the map (content/map/lines/). */
+	apart?: Record<string, string[][]>;
 	/** How many minutes along the line each station is, by the real timetable on a weekday. On a branch that's still counted from the start of the line. It's kept here because a station has to stay as hard as it is, whatever this week's trains do. */
 	minutes: number[];
 }
 
 /** Where every shift starts. It can move: a save keeps its lit stations wherever home is. */
 /** A ride to try on the ?test page: which line, where from, and which way. 1 is toward the end of the line's list of stations. */
-export interface Try { name: string; line: string; from: string; way: 0 | 1; /** How full it is, if that isn't busy, and the tool she has, if it isn't her own. */ load?: string; tool?: string }
+export interface Try { name: string; line: string; from: string; way: 0 | 1; /** Where it ends, by its id, if that's farther than the next station. */ to?: string; /** How full it is, if that isn't busy, and the tool she has, if it isn't her own. */ load?: string; tool?: string }
 /** Somewhere to try on the same page: a station she hasn't lit, the room with its tool in it, just before she takes that, the room with its boss, or a station she has, with every tool there is. */
-export interface Visit { name: string; at: string; as: 'dark' | 'tool' | 'swap' | 'boss' | 'lit' }
+export interface Visit { name: string; at: string; /** Which line's platform, if it isn't the one home's on. */ line?: string; as: 'dark' | 'tool' | 'swap' | 'boss' | 'lit' }
 export interface Home { line: string; station: string }
 
 export type DayKind = 'weekday' | 'saturday' | 'sunday';

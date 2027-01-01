@@ -4,13 +4,14 @@ import { contentProblems, fightContent, lines, rideable } from '../src/content/i
 import { boardFor, switchboards } from '../src/content/switchboard.ts';
 import type { Place } from '../src/rules/content.ts';
 import { load } from '../src/play/save.ts';
-import { lamps, since, soonest, stretches, Switches } from '../src/play/switches.ts';
+import { type Lamp, lamps, since, soonest, stretches, Switches } from '../src/play/switches.ts';
 import { leftIn } from '../src/rules/finds.ts';
 import { STEP } from '../src/rules/fight.ts';
-import { begin, type Board, type Clack, cleared, type Crawler, hard, type Hand, keeps, type Knack, type Light, putAway, RULES, step, type Stretch, type Switchboard } from '../src/rules/switchboard.ts';
+import { begin, type Board, type Clack, cleared, type Crawler, hard, type Hand, keeps, type Knack, type Light, putAway, RULES, step, type Stretch, type Switchboard, ways } from '../src/rules/switchboard.ts';
 import { dots } from '../src/play/railway.ts';
 import { board } from '../src/trains/board.ts';
 import { readTrips } from '../src/trains/mbta.ts';
+import { alongOf, runsOf } from '../src/trains/ways.ts';
 import { board as onto, f, HOME, start, stations } from './rules.ts';
 import late from './recorded/predictions-blue-late.json' with { type: 'json' };
 
@@ -60,6 +61,28 @@ describe('the switchboard', () => {
 			expect([...been]).toEqual(way);
 			expect(s.trains.one!.now).toBe(1);
 		}
+	});
+	test('with a train on each branch it goes for the nearer, and turned back from one it comes off that branch and goes for the other', () => {
+		const lights = [train(3, 0.5), train(5, 0.5, { id: 'two' })], on = (from: number, at: number) => { const s = lone(FORK, lights[0]!, [{ on: from, at, to: lights[+(from === 5)]!.id }]); s.job = round(...lights); return s; };
+		const up = on(2, 0.5), all = play(up, FORK, { lights }, 30);
+		expect([types(all), up.trains.one!.now]).toEqual([['boarded'], 1]);
+		// The way in front of it's shut just as it gets there.
+		const back = on(2, 0.9), been = new Set<number>(), cut = once(3);
+		for (let i = 0; i < 120 && back.growth.length; i++) { play(back, FORK, { lights }, 0.5, cut); for (const g of back.growth) been.add(g.on); }
+		expect([[...been], back.turned, back.trains.one!.now, back.trains.two!.now]).toEqual([[2, 4, 5], 1, 0, 1]);
+	});
+	test('one that\'s astride the station where the line forks goes with any two of the three dark, and not with one', () => {
+		for (const some of [[1, 2], [1, 4], [4, 2], [1], [2], [4]]) {
+			const s = lone(FORK, train(0), [{ on: some[0]!, at: FORK[some[0]!]![0] === 2 ? 0 : 1, kind: 'big', node: 2 }]), left = [...some];
+			play(s, FORK, {}, starve + 0.5, () => left.shift());
+			expect(s.growth.length, `${some}`).toBe(some.length > 1 ? 0 : 1);
+		}
+	});
+	test('another train sweeps the stretch it\'s about to go onto, round the corner from a branch too', () => {
+		const s = lone(FORK, train(0), [{ on: 1 }, { on: 2 }]), other = train(4, 0.5, { id: 'other', next: [{ to: 2, left: 5 }, { to: 1, left: 30 }] });
+		s.picks = ['plow'];
+		play(s, FORK, { lights: [train(0), other] }, 1.5, once(4));
+		expect(s.growth.map((g) => g.on)).toEqual([2]);
 	});
 	test('it goes if it\'s in the middle when the power\'s cut, and gets out if it\'s near an end', () => {
 		const [middle, edge] = [0.5, 0.1].map((at) => { const s = lone(ROW, train(0), [{ on: 2, at }]); play(s, ROW, {}, dark - 0.1, once(2)); return s; });
@@ -400,7 +423,7 @@ describe('with real trains', () => {
 		for (let here = 1; here < line.stations.length - 1; here++) for (let now = t0; now < t0 + 6 * 6e4; now += 5e3) {
 			const rows = board(line, timetable, here, now, live), all = lamps(line, timetable, now, live, rows, here), out = dots(line, timetable, now, live);
 			// Those on the sign are always there, with at least one each way, and everything else is a train that's really out.
-			const next = soonest(rows);
+			const next = soonest(line, here, rows);
 			for (const r of [...next, ...[0, 1].flatMap((way) => rows.find((r) => r.direction === way) ?? [])]) { expect(next).toContain(r); expect(all.filter((l) => l.row?.trip === r.trip)).toHaveLength(1); }
 			expect(all.filter((l) => !l.parked)).toHaveLength(out.length);
 			for (const l of all) if (l.row) { expect(l.direction ? l.on + 1 : -l.on).toBeLessThanOrEqual(l.direction ? here : -here); if (out.some((d) => d.trip === l.row!.trip && d.at === here)) standing++; }
@@ -416,7 +439,7 @@ describe('with real trains', () => {
 			const rows = sign(board(line, timetable, here, now, feed), here, closed), all = lamps(line, timetable, now, feed, rows, here, undefined, closed);
 			// None at all where nothing runs, but for the rest of the line.
 			if (here === 5 || here === 6) expect(all.filter((l) => l.row)).toEqual([]);
-			for (const r of soonest(rows)) expect(all.filter((l) => l.row?.trip === r.trip)).toHaveLength(1);
+			for (const r of soonest(line, here, rows)) expect(all.filter((l) => l.row?.trip === r.trip)).toHaveLength(1);
 			for (const l of all) {
 				expect([closed[l.on], l.on + l.at < 4 || l.on + l.at > 7]).toEqual([false, true]);
 				// None of them is ever going to be seen in on the far side.
@@ -486,5 +509,83 @@ describe('with real trains', () => {
 		expect(read({ ...wait, numbers: { one: '0738', two: 7 } }).wait!.numbers).toEqual({ one: '0738' });
 		expect(read({ ...wait, numbers: undefined }).wait!.numbers).toEqual({});
 		for (const bad of [undefined, 7, {}, { ...wait, at: 3 }, { ...wait, paid: -1 }, { ...wait, board: null }, { ...wait, board: { ...wait.board, picks: 'tie' } }, { ...wait, board: { ...wait.board, trains: { one: null } } }]) expect('wait' in read(bad)).toBe(false);
+	});
+});
+
+describe.each([...lines.values()].filter(({ line }) => line.runs).map((f) => [f.line.name, f] as const))('the switchboard where the %s forks', (_, { line, timetable, switchboard }) => {
+	const runs = runsOf(line), along = alongOf(line), all = stretches(line), shared = [...line.stations.keys()].filter((s) => runs.every((run) => run.includes(s))), down = new Set(runs.map((run) => run[0])).size > 1, fork = down ? shared[0]! : shared.at(-1)!, trunk = shared[Math.floor(shared.length / 2)]!, NOON = Date.parse('2026-12-29T17:00:00Z'), content = boardFor(switchboards, switchboard);
+	/** The stretches only one way goes over, and which way that is. */
+	const branch = new Map(along.flatMap((on, run) => on.filter((i) => !along.some((o, r) => r !== run && o.includes(i))).map((i) => [i, run] as const)));
+	/** Opens the board in the middle of the line with a pair to take on, by where the two are. Then it's hers to play. */
+	const pair = (fits: (a: Lamp, b: Lamp) => boolean) => {
+		for (let m = 0; m < 600; m++) {
+			const game = new Switches(line, trunk, m + 1, content), now = NOON + m * 3e4, see = (t: number) => game.see(timetable, now + t * 1e3, null, board(line, timetable, trunk, now + t * 1e3, null));
+			game.state.rest = 0; game.state.jobs = 3; game.state.met = [...content.order];
+			see(0);
+			game.step(STEP);
+			const which = game.state.roads.findIndex((j) => { const [a, b] = j.trains.map((t) => game.lamps.find((l) => l.id === t.train)); return !!a && !!b && fits(a, b); });
+			if (which >= 0) return { game, see, job: game.state.roads[which]!, which };
+		}
+		throw new Error('No two like that');
+	};
+	const off = ({ on, run, direction }: Lamp) => branch.get(on) === run && direction === (down ? 1 : 0), onto = ({ on, run, direction }: Lamp) => branch.get(on) === run && direction === (down ? 0 : 1);
+	test.each([
+		['on different branches', (a: Lamp, b: Lamp) => branch.has(a.on) && branch.has(b.on) && a.run !== b.run],
+		['with one coming off a branch', (a: Lamp, b: Lamp) => [a, b].some(off)],
+		['with one going out along a branch', (a: Lamp, b: Lamp) => [a, b].some(onto)]
+	] as const)('two trains %s can both be seen in', (_, fits) => {
+		const { game, see, job, which } = pair(fits), { state: s } = game, where = new Map<string, number>(), after = new Set<string>();
+		game.choose(which);
+		for (let t = 0; t < job.left + 30 && !(t && !s.job); t += STEP) {
+			if (Math.round(t / STEP) % 15 === 0) see(t);
+			// Nothing's let near either, so how it goes is down to the trains.
+			for (const g of s.growth) after.add(g.to!);
+			if (s.growth.length > 6) s.growth = [];
+			for (const { train, to, in: there } of s.job?.trains ?? []) {
+				const l = game.lamps.find((l) => l.id === train);
+				if (!l || there) continue;
+				// It keeps to the way it goes, and where it's going is on that.
+				const way = along[l.run]!, at = way.indexOf(l.on), was = where.get(train);
+				expect([at >= 0, runs[l.run]!.includes(to)]).toEqual([true, true]);
+				if (was !== undefined) expect(l.direction ? at - was : was - at).toBeGreaterThanOrEqual(0);
+				where.set(train, at);
+				s.trains[train]!.now = 0;
+			}
+			const all = game.step(STEP);
+			if (all.some((h) => h.type === 'kept' || h.type === 'missed')) { expect(all.filter((h) => h.type === 'kept' || h.type === 'missed')).toMatchObject([{ type: 'kept' }]); break; }
+		}
+		expect(s.row).toBe(2);
+		// Growth went for each of them.
+		expect(after).toEqual(new Set(job.trains.map((t) => t.train)));
+	});
+	test('growth that\'s after the train on the other branch gets there past where they meet, and only ever by track that\'s there', () => {
+		const { game, see, which } = pair((a, b) => branch.has(a.on) && branch.has(b.on) && a.run !== b.run), { state: s } = game, been = new Set<number>();
+		game.choose(which);
+		game.step(STEP);
+		const [one, two] = s.job!.trains.map((t) => game.lamps.find((l) => l.id === t.train)!), far = ways(all, two!.on, two!.at), [a, b] = all[one!.on]!;
+		s.growth = [{ id: 999, kind: content.order[0]!, on: one!.on, at: far.get(a)! < far.get(b)! ? 0.02 : 0.98, asleep: 0, starved: 0, age: 0, dart: 0, back: 0, node: null, to: two!.id }];
+		let on = one!.on, aboard = '';
+		for (let t = 0; t < 60 && !aboard; t += STEP) {
+			if (Math.round(t / STEP) % 15 === 0) see(t);
+			s.next = 99;
+			for (const h of game.step(STEP)) if (h.type === 'boarded') aboard = h.train;
+			const [g] = s.growth;
+			if (g && g.on !== on) { expect(all[on]!.some((n) => all[g.on]!.includes(n))).toBe(true); on = g.on; been.add(on); }
+		}
+		expect([aboard, been.has(two!.on) || been.size > 0]).toEqual([two!.id, true]);
+	});
+	test('every branch still ahead has its next train on the sign, and so has hers', () => {
+		for (let m = 0; m < 240; m += 7) for (const here of shared) {
+			const rows = board(line, timetable, here, NOON + m * 6e4, null), next = soonest(line, here, rows), ends = runs.map((run) => (down ? run[0]! : run.at(-1)!)), later = rows[8]!;
+			if (here !== fork || ends.every((e) => e !== here)) for (const e of ends) expect(next.filter((r) => r.to === e).length, `${m} ${here}`).toBeGreaterThan(0);
+			expect(next).toHaveLength(3);
+			expect(soonest(line, here, rows, later.service)).toContain(later);
+		}
+	});
+	test('each player sees trains in on it, and somebody good sees in more', () => {
+		const kept = (who: keyof typeof PLAYERS) => { let kept = 0, missed = 0, pairs = 0; for (const from of [0, 47, 95]) for (const seed of [1, 2]) { const s = sit(NOON + from * 6e4, PLAYERS[who]!, seed, { line: line.id, here: trunk, minutes: 8 }); kept += s?.kept ?? 0; missed += s?.missed ?? 0; pairs += s?.rounds.filter((r) => r.trains > 1).length ?? 0; } return { share: kept / (kept + missed), pairs }; };
+		const good = kept('good'), careless = kept('careless');
+		expect(good.pairs).toBeGreaterThan(0);
+		expect(good.share).toBeGreaterThan(careless.share);
 	});
 });

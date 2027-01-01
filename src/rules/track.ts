@@ -46,6 +46,13 @@ export function ahead({ runs }: Track, station: string, way: 0 | 1, to?: string)
 	return [];
 }
 
+/** The ways on from a station, each by the last station along it. There's one, unless the line forks right there: then there's one for each station that could be next. At the end of the line there are none. */
+export function onward({ runs }: Track, station: string, way: 0 | 1): string[] {
+	const ends = new Map<string, string>();
+	for (const run of runs) { const next = run[run.indexOf(station) + (way ? 1 : -1)]; if (run.includes(station) && next !== undefined && !ends.has(next)) ends.set(next, way ? run.at(-1)! : run[0]!); }
+	return [...ends.values()];
+}
+
 /** Whether it's buses and not trains between two stations that are next to each other. They have to be in the same stretch: where one ends and another begins, trains run. */
 export const bused = (buses: Run['buses'], one: string, other: string): boolean => buses.some((stretch) => !stretch.length || (stretch.includes(one) && stretch.includes(other)));
 /** The stations ahead that she can get to without changing between a train and a bus. Trains turn back where the buses start, and buses go no farther than they have to. */
@@ -55,6 +62,20 @@ export function reach(track: Track, buses: Run['buses'], station: string, way: 0
 	const all = ahead(track, station, way, to), end = all.findIndex((id, i) => bused(buses, all[i - 1] ?? station, id) !== bus);
 	return end < 0 ? all : all.slice(0, end);
 }
+
+/** How many stops from home every station is, over all the lines, changing wherever two of them meet. */
+export function stopsFrom(home: string, lines: Record<string, Pick<Rails, 'stations' | 'runs'>>): Record<string, number> {
+	const out = new Map([[home, 0]]), runs = Object.values(lines).flatMap(({ stations, runs = [stations] }) => runs);
+	for (const [at, far] of out) for (const run of runs) { const i = run.indexOf(at); if (i >= 0) for (const id of [run[i - 1], run[i + 1]]) if (id !== undefined && !out.has(id)) out.set(id, far + 1); }
+	return Object.fromEntries(out);
+}
+/** The way to go along a line from one station to another and the stations on it, or null if that takes a change where the line forks. */
+export function between(track: Track, from: string, to: string): { way: 0 | 1; stops: string[] } | null {
+	for (const way of [1, 0] as const) { const stops = ahead(track, from, way, to); if (stops.length) return { way, stops }; }
+	return null;
+}
+/** Where she'd get on a line, coming from home: there, if it's on it, and otherwise where she'd change for it. */
+export const joins = (run: Pick<Run, 'lines' | 'out'>, line: string): string => run.lines[line]!.stations.reduce((best, id) => (run.out[id]! < run.out[best]! ? id : best));
 
 /**
  * How many minutes from home every station is by train, by the quickest way over all the lines. Changing lines takes `change` more, and

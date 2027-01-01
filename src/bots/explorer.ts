@@ -102,6 +102,8 @@ export function explore(shift: Shift, bot: Bot, { trains = 180, most = 20 * 60, 
 	const { run, content } = shift, explorer = new Explorer(bot, thorough), rooms: Trip['rooms'] = [], down = content.rooms[run.fight!.room]!.uses!.find((u) => u.does === 'down')!;
 	let cleared: number | null = null, up: number | null = null;
 	Object.assign(run.fight!.player, { x: down.x + 20, y: down.y + 14 });
+	// If that's boarded up or anything, she has it open first.
+	if (shift.near?.does === 'open') shift.open();
 	shift.goDown();
 	for (let step = 0; step < 60 * most && run.phase !== 'over' && up === null; step++) {
 		if (run.phase === 'choose') { shift.choose(run.offers[0]!); continue; }

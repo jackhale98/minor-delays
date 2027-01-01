@@ -120,7 +120,9 @@ export function readShades(text: string): Shades {
 	const shades: Shades = {};
 	for (const line of text.split(/\r?\n/)) {
 		const [letter, ...four] = line.trim().split(/\s+/);
-		if (letter?.length === 1 && letter !== '#' && four.length >= 4 && four.slice(0, 4).every((c) => c.length === 1)) shades[letter] = four.slice(0, 4) as Shades[string];
+		if (letter?.length !== 1 || letter === '#' || four.length < 4 || !four.slice(0, 4).every((c) => c.length === 1)) continue;
+		if (shades[letter]) throw new Error(`Two lines in the shades are for ${letter}`);
+		shades[letter] = four.slice(0, 4) as Shades[string];
 	}
 	return shades;
 }
@@ -274,6 +276,8 @@ export function settle(layout: Layout, camp: Camp, sheet: Record<string, Frame>,
 }
 /** The folder with a line's cars. */
 export const carOf = (line: string) => `${line.toLowerCase()}-car`;
+/** The folder with a line's own plain platform, for its stations in a tunnel that don't have a folder. */
+export const plainOf = (line: string) => `${line.toLowerCase()}-plain`;
 /** Every drawing in a folder of sheets, by name. */
 export function together(sheets: Sheet[]): Record<string, Frame> {
 	const all: Record<string, Frame> = {};

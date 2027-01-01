@@ -47,6 +47,7 @@ December 30, 2026. The site opens on the front page, and Play starts the real ga
 **This is made, and isn't in the game yet:**
 
 - *Waiting for its line:* the Green Line's curves. The owner has played them and they're fine.
+- *Waiting for the customer at Downtown Crossing:* the Red Line, with real trains to all 22 stations and to both ends, where it splits at JFK/UMass. It has its own plain platform in the tunnels, and its own cars, with a fridge, an office chair and a mattress loose in them. Two of the cars have no seats, as two really did. Its growth got into the boxes, and that's what it wears. You can only get to it on the test page. The stations' own fights are still to come.
 - *Waiting for its turn:* two Green Line streets, which are drawn.
 
 **Next:** [Work under way](WORK.md) has the sections in order, and who's on what.
@@ -118,7 +119,7 @@ A small game for the wait, at home and at any lit station. You cut the power to 
 | Every third train in a row | A fare card, and at most two in a wait. Three small cards fill up as they count, and go once you've had both |
 | Every round before the last | One growth off the train you're waiting for, if the round was clean. What's on that train is always on show, and you see it come off |
 
-- **It asks which way you're going,** with a button for each way: where the trains that way end up, and when the next one is. Nothing starts until you've said. Your train's the next one that way, and if that one goes, the one after it. A train the other way comes and goes behind the board. It asks once for a wait, a tap on the sign changes it, and skipping to a train says it too. With trains only one way there's nothing to ask.
+- **It asks which way you're going,** with a button for each place the trains end up, and when the next one is. Where the line forks that's three: Ashmont, Braintree and Alewife. Nothing starts until you've said. Your train's the next one that gets you there, and if that one goes, the one after it. A train to anywhere else comes and goes behind the board. It asks once for a wait, a tap on the sign changes it, and skipping to a train says it too. With trains to only one place there's nothing to ask.
 - **After the first round you choose: one train, or both.** Both is two trains a few stops apart that get in at about the same time, and it counts as two in a row. Growth that turns back from one goes for the other, so you can herd it between them, or send trouble from one to the next. It mostly comes up between the two.
 - **Four on a train and the round's over.** The next one starts straight away. If it was your own train and there's time, that round starts again.
 - **A switch you press too early waits, half down,** and goes as soon as it can. Press it again to take it back.
@@ -131,7 +132,7 @@ A small game for the wait, at home and at any lit station. You cut the power to 
 - **A train goes by the number on its front car,** in what you're asked to do and then on the platform's sign when it's in. It's settled as a round starts, so it never changes halfway. If yours hadn't set out when its round started, the number's on the platform's sign when it comes in. On the timetable, or for a train that's only just turned around, there's no number.
 - **Everything's kept the moment it's won,** so a phone that reloads the page doesn't lose it. A wait lasts until you're at another station, or half an hour.
 
-Two trains at once is a trial on the Blue Line, and Orange has the same rounds. Nothing else gets added until it's fun without: no fuses to find, nobody to play against and no rules of a line's own. These are the ways it was tried:
+It's in the game, with the same rounds on every line. The owner liked these rules. Two trains at once was tried four ways:
 
 | Which train growth goes for | Middling player keeps both clean | Good player | What it was like |
 | --- | --- | --- | --- |
@@ -510,6 +511,7 @@ The owner has agreed to all of this:
 - **Things for home aren't pointed out. She has to spot them.** The owner's idea. Each one is part of the room from the start, dark or lit, where somebody would have left it: the kettle on a shelf, the bear on a prize stall. It has no sign, lamp or outline. She can take it once the lights are on, and the button only comes up when she's right beside it. The tag under its lamp in the booth at home says there's still something out there, and never what or where. She can walk up to the booth and read the board close up. A tool's tag looks different. The first time she lights a station that has something, the card says somebody left things there, and it's never said again. All of them on the Blue and Orange Lines are done this way.
 - **Finding a tool is a moment.** Everything stops while she holds it up, and the trains wait as they do for any menu. Nothing can hit her for a second after. Something for home is only a line on the screen.
 - **A place isn't finished until everything to find there is part of it.** The owner's rule. Anything on a platform today is only waiting for that station's place to be built. Each thing gets a room that makes sense of it, as the boots do in Wood Island's shed, and a tool opens the way out or a shortcut back, so you use it before you leave. Nothing to collect stays on the platform after that.
+- **Maverick is the exception.** Its bulbs and its page stay on the platform when the old streetcar loop is built. The loop's door is boarded up until she has the pry bar, from the far end of the Orange Line, and somebody new would get nothing for their first win there. The bulbs are off the map that's on that wall already. A place that's shut at its platform door (`by`) always leaves both outside.
 - **Aquarium is built first,** to see if it's fun. It's one stop from home. Its deep water takes the rubber boots, and they're at Wood Island, three stops on.
 - **A test proves the whole map can be finished,** so nothing can be locked behind itself.
 
@@ -758,18 +760,18 @@ Fights that aren't on the platform, because of the rule that a fight has to make
 
 **The passing train** can come back from Savin Hill to Braintree. Savin Hill has [a Commuter Rail track and the Braintree trains](https://en.wikipedia.org/wiki/Savin_Hill_station) beside it, and at Braintree [two railroad tracks run next to the Red Line's](https://en.wikipedia.org/wiki/Braintree_station_(MBTA)).
 
-**What growth wears.** The Red Line's are drawn, on `claude/red-drafts`. Neither line has a column in [Monsters](MONSTERS.md#what-each-line-wears) yet.
+**What growth wears.** The Red Line's are in, and [Monsters](MONSTERS.md#what-each-line-wears) has them, all but its twist. Mattapan's are still to come.
 
 | | Red | Mattapan |
 | --- | --- | --- |
 | Why | It got into the boxes | It got into the trolley shop |
 | Crawler | A cardboard box, upside down | A trolley's gong |
 | Lamp-eater | A lampshade, lamp still on | A lit destination sign |
-| Door-holder | A fridge door, magnets and all | A freight car door |
+| Door-holder | A fridge door, held inside out, with its shelves still full | A freight car door |
 | Feeder | A power strip | A trolley motor |
 | Twist | **Fragile.** It says so on the box. When it dies, what was in the box goes rolling the way you were shooting | **Shy.** It shuts its eyes, so in the dark it's gone until it moves |
 
-**What riders complain about.** In 2008 the MBTA [took the seats out of two cars](https://en.wikipedia.org/wiki/Red_Line_(MBTA)) to fit more people in. One of those turns up now and then. There's nothing to get behind, and the fridge has the whole car.
+**What riders complain about.** In 2008 the MBTA [took the seats out of two cars](https://en.wikipedia.org/wiki/Red_Line_(MBTA)) to fit more people in. Those are cars 1802 and 1803. They had large stickers beside the doors, so you can tell one before you get on. There's nothing to get behind, and the fridge has the whole car.
 
 ### The Red Line's bosses
 
@@ -919,6 +921,8 @@ The owner suggested *T: An MBTA Musical* as a guide to what's known to be wrong 
 The show also has the Orange Line train that caught fire on a bridge. That stays out: nothing copies a real accident. The Red Line's is a car with no seats, [with the rest of its ride](#what-the-red-lines-like-to-ride).
 
 The owner has tried the Green Line's curves, and sliding about on a phone is fine. It has 69 stops, though, so try a long ride before building them all. Still to check: the whale limit, against a better source.
+
+Two things are drawn for a line with one branch, and the Green Line has more. On the map up close, every side branch is at the same height, so they'd be on top of each other (`OVER` in `src/map/layout.ts`). On the sign over the platform, a fourth row of stations falls off the top (`TOP` in `src/play/Strip.svelte`).
 
 Sources: the MBTA's [system description](https://www.mass.gov/doc/appendix-b-mbta-system-description/download) for the Blue Line's power, and Wikipedia's pages on the [Blue](https://en.wikipedia.org/wiki/Blue_Line_(MBTA)), [Orange](https://en.wikipedia.org/wiki/Orange_Line_(MBTA)), [Red](https://en.wikipedia.org/wiki/Red_Line_(MBTA)), [Green](https://en.wikipedia.org/wiki/Green_Line_(MBTA)) and [Mattapan](https://en.wikipedia.org/wiki/Mattapan_Line) lines. The railroad beside the Orange Line is on the pages for the [Southwest Corridor](https://en.wikipedia.org/wiki/Southwest_Corridor_(Massachusetts)) and the [Haverhill Line](https://en.wikipedia.org/wiki/Haverhill_Line), and the screens in its cars are in [CommonWealth Beacon](https://commonwealthbeacon.org/transportation/5-takeaways-from-new-orange-line-car/). Check each fact again before it goes into a station book.
 

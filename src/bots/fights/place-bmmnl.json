@@ -1,0 +1,6 @@
+{
+	"tries": 24,
+	"fights": {
+		"place-bmmnl": {"rivet-gun, middling":[100,1.4,61],"rivet-gun, practiced":[100,1,62],"third-rail-coil, middling":[100,0.8,54],"third-rail-coil, practiced":[100,1,48],"fire-hose, middling":[100,0.4,43],"fire-hose, practiced":[100,0.4,41],"track-hammer, middling":[100,1.6,33],"track-hammer, practiced":[100,1.5,35]}
+	}
+}

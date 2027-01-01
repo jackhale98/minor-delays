@@ -61,9 +61,9 @@ export function forgets(): Store {
 }
 /** A wait from a save, or nothing if it's damaged. Losing one costs little, and half of one could do anything. */
 function waited(v: unknown): Wait | undefined {
-	const { at, line, way, when, paid, board, numbers } = (v ?? {}) as Partial<Wait>, { picks, offers, met, jobs, heat, turned, trains } = (board ?? {}) as Partial<Wait['board']>, words = (all: unknown): all is string[] => Array.isArray(all) && all.every((x) => typeof x === 'string'), count = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0;
+	const { at, line, way, by, when, paid, board, numbers } = (v ?? {}) as Partial<Wait>, { picks, offers, met, jobs, heat, turned, trains } = (board ?? {}) as Partial<Wait['board']>, words = (all: unknown): all is string[] => Array.isArray(all) && all.every((x) => typeof x === 'string'), count = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0;
 	if (typeof at !== 'string' || !words(picks) || !words(offers) || !words(met) || ![when, paid, jobs, heat, turned].every(count) || !trains || typeof trains !== 'object' || !Object.values(trains).every((t) => count(t?.now) && count(t?.was))) return undefined;
-	return { at, ...(typeof line === 'string' && { line }), ...((way === 0 || way === 1) && { way }), when: when!, paid: paid!, numbers: Object.fromEntries(Object.entries(numbers ?? {}).filter(([, n]) => typeof n === 'string')), board: { picks, offers, met, jobs: jobs!, heat: heat!, turned: turned!, trains } };
+	return { at, ...(typeof line === 'string' && { line }), ...((way === 0 || way === 1) && { way, ...(typeof by === 'string' && { by }) }), when: when!, paid: paid!, numbers: Object.fromEntries(Object.entries(numbers ?? {}).filter(([, n]) => typeof n === 'string')), board: { picks, offers, met, jobs: jobs!, heat: heat!, turned: turned!, trains } };
 }
 /** Reads the save. Anything missing or damaged is replaced, never the lot. */
 export function load(store: Pick<Store, 'getItem'>, key = KEY): Save { try { return from(store.getItem(key)); } catch { return fresh(); } }

@@ -1,0 +1,27 @@
+# The pair of seats that stands in a Red Line car.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+
+foot 2
+hides 13
+
+[whole]
+......kkkkkk.....kkkkkk......
+....kk!!!!!!kk.kk!!!!!!kk....
+...k!&&&&&&&&@k!&&&&&&&&@k...
+...k&&!&&&&&&@k&&!&&&&&&@k...
+...k&!&&&&&&&@k&!&&&&&&&@k...
+...k&!&&&&&&&@k&!&&&&&&&@k...
+...k&&&&&&&&@@k&&&&&&&&@@k...
+...k&&&&&&&@@@k&&&&&&&@@@k...
+..kk@@@@@@@@@@k@@@@@@@@@@kkkk
+..km!!!!!!!!!!M!!!!!!!!!!GmMk
+.km&&!!!&&&&&&M&!!!&&&&&&@kMk
+.km&&&&&&&&&&@M&&&&&&&&&&@kMG
+.km@@@@@@@@@@@M@@@@@@@@@@@Gkk
+.kmmmmmmmmmmmmmmmmmmmmmmmMMGk
+.kGGGGGGGGGGGGGGGGGGGGGGGGGGk
+..kkMGkkkkkkkkkkkkkkkkkMGkkk.
+..kMGk.................kMGk..
+.kMGk...................kMk..
+.kMMGk.................kMMGk.
+.kkkkk.................kkkkk.
