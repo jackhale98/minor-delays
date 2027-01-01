@@ -64,7 +64,7 @@ export function watch(m: Memory, fight: Fight, dt: number): void {
 const light = (charge: number): Light => (charge >= 1 ? 'full' : charge > 0.5 ? 'more' : charge > 0.12 ? 'some' : 'low');
 
 /** Which frame shows what someone is doing. When several things are going on, the first in this list wins. */
-export function pose(m: Memory, fight: Fight): Pose {
+export function pose(m: Memory, fight: Fight, /** Which way she's spraying, if it's falling short of the boss. */ short: number | null = null): Pose {
 	const p = fight.player, left = p.face < 0, charge = p.volley && m.release ? p.volley.left / m.release : pressure(p);
 	const as = (frames: string[], facing = left, flash = false): Pose => ({ frames, left: facing, light: light(charge), flash });
 	if (fight.over === 'down') return as([`down${Math.min(3, 1 + Math.floor(m.down / LASTS.fall))}`, 'down1', 'hurt'], m.knocked > 0);
@@ -83,7 +83,7 @@ export function pose(m: Memory, fight: Fight): Pose {
 		return as([...(p.charge >= 1 ? [turn < 3 ? `fullturn${turn}` : `full${step}`] : []), ...kinds]);
 	}
 	// Water kicks for as long as it's coming out.
-	if (spraying(fight)) return as([Math.floor(fight.time * 14) % 2 ? 'fire3' : 'fire1', 'fire1']);
+	if (spraying(fight) || short !== null) return as([Math.floor(fight.time * 14) % 2 ? 'fire3' : 'fire1', 'fire1'], short === null ? left : Math.cos(short) < 0);
 	if (m.shot < LASTS.kick) return as(['fire2', 'fire1'], left, true);
 	if (m.shot < LASTS.settle) return as(['fire3', 'fire1']);
 	const more = !!p.volley && p.volley.left > 0, aim = light(charge) === 'full' ? ['fire1'] : ['fire3', 'fire1'];

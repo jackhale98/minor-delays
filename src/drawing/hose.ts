@@ -1,6 +1,8 @@
 import type { Palette } from '../art/grids.ts';
 import type { WeaponPart } from '../rules/content.ts';
+import { nearest, offFrom } from '../rules/hits.ts';
 import { pressure, reaches, spraying } from '../rules/hose.ts';
+import { mirrored } from '../rules/powered.ts';
 import type { Growth, Happened, Sim } from '../rules/state.ts';
 import { block, type Canvas, line, oval, ring } from './paint.ts';
 import { Washer } from './washer.ts';
@@ -24,6 +26,8 @@ const RUNS = 260, FLIES = 3;
 /** How long a dribble is in the air, and how high it goes. */
 const DRIB = { lasts: 0.2, high: 7 };
 const BURST = 0.4;
+/** When it falls short: how far it arches on the way down, and how far along it breaks up into drops. */
+const SHORT = { arch: 12, breaks: 0.62 };
 /** The most bits of water there are at once. */
 const MOST = 220;
 
@@ -32,13 +36,28 @@ interface Drop extends At { vx: number; vy: number; left: number; /** How far of
 /** Whatever she's holding, if it's water that comes out of it. */
 export const jetOf = ({ content, run }: Pick<Sim, 'content' | 'run'>) => content.weapons[run.weapon]?.stop?.find((part): part is Extract<WeaponPart, { do: 'jet' }> => part.do === 'jet');
 
+/**
+ * Which way she sprays when the boss is out of reach and there's nothing else to spray, or null. It's only for the look of it: the water falls short,
+ * so it does nothing, and the rules know nothing about it. A boss that couldn't be hurt from any nearer isn't too far off, so it's nothing then.
+ */
+export function fallsShort(s: Sim): number | null {
+	const { fight } = s, p = fight.player, part = jetOf(s), id = fight.boss?.id;
+	// As the rules have it, she only sprays on her feet, standing still, with water in it.
+	if (!part || id == null || fight.over || p.still < 0.05 || p.thrown > 0 || p.dashing > 0 || p.covered || !p.jet?.left || p.jet.on !== undefined) return null;
+	const boss = nearest(s, p, Infinity, fight.growth.filter((e) => e.id !== id).map((e) => e.id));
+	if (!boss || boss.asleep || mirrored(fight, boss) || offFrom(s, p, boss) - s.content.enemies[boss.kind]!.size < part.range) return null;
+	return Math.atan2(boss.y - p.y, boss.x - p.x);
+}
+
 export class Hose {
 	#line: At[] = [];
 	#drops: Drop[] = [];
 	#dribs: { from: At; to: At; age: number }[] = [];
 	#bursts: { x: number; y: number; reach: number; age: number }[] = [];
-	/** Where the jet came out and where it ended when it was last drawn. */
-	#jet: { from: At; to: At; angle: number } | null = null;
+	/** Where the jet came out and where it ended when it was last drawn, and whether it fell short of anything. */
+	#jet: { from: At; to: At; angle: number; short: boolean } | null = null;
+	/** Whether what's coming out is falling short. */
+	get short(): boolean { return !!this.#jet?.short; }
 	/** What's on the other end of it, if that's what she has. */
 	washer: Washer | null = null;
 	constructor(private g: Canvas, private palette: Palette, private calm: boolean) {}
@@ -63,12 +82,13 @@ export class Hose {
 		if (!part) { this.#line = []; this.washer = null; return; }
 		this.washer ??= new Washer();
 		this.#tow(s, this.washer, { x: p.x + (grip()?.x ?? 0), y: p.y - 1 }, dt);
-		if (!spraying(fight)) return;
-		const { angle } = p.jet!, far = Math.max(LANDS, reaches(s, p, angle, part.range)), from = tip() ?? { x: p.x, y: p.y - 14 }, to = { x: p.x + Math.cos(angle) * far, y: p.y + Math.sin(angle) * far };
-		this.#jet = { from, to, angle };
+		const wet = spraying(fight), short = wet ? null : fallsShort(s);
+		if (!wet && short === null) return;
+		const angle = short ?? p.jet!.angle, far = Math.max(LANDS, reaches(s, p, angle, part.range)), from = tip() ?? { x: p.x, y: p.y - 14 }, to = { x: p.x + Math.cos(angle) * far, y: p.y + Math.sin(angle) * far };
+		this.#jet = { from, to, angle, short: !wet };
 		// Back off whatever it lands on, and out to the sides.
 		if (Math.random() < (this.calm ? 0.3 : 1) * splash(p, to) ** 2) for (let i = 0; i < FLIES; i++) this.#fly({ x: to.x, y: to.y }, angle + Math.PI + (Math.random() - 0.5) * 3.6, 40 + Math.random() * 110, 3 + Math.random() * 12);
-		for (const e of fight.growth) if (e.soaked === part.soaks && Math.random() < 0.35) this.#fly({ x: e.x, y: e.y }, angle + (Math.random() - 0.5) * 2.6, 60 + Math.random() * 80, 4 + Math.random() * 10);
+		if (wet) for (const e of fight.growth) if (e.soaked === part.soaks && Math.random() < 0.35) this.#fly({ x: e.x, y: e.y }, angle + (Math.random() - 0.5) * 2.6, 60 + Math.random() * 80, 4 + Math.random() * 10);
 	}
 	/** The washer goes where the hose pulls it, and each length of the hose goes where the ones beside it do. Both its ends are held. */
 	#tow(s: Sim, washer: Washer, hand: At, dt: number): void {
@@ -108,7 +128,7 @@ export class Hose {
 	air(s: Sim): void {
 		const { g, palette } = this, { time } = s.fight;
 		for (const { from, to, age } of this.#dribs) for (let k = 0; k < 6; k++) { const t = age / DRIB.lasts - k * 0.06; if (t > 0) block(g, palette[k ? 'T' : 'w']!, from.x + (to.x - from.x) * t, from.y + (to.y - 5 - from.y) * t - Math.sin(t * Math.PI) * DRIB.high, k > 3 ? 1 : 2, k > 3 ? 1 : 2); }
-		if (this.#jet) this.#stream(this.#jet, time);
+		if (this.#jet) this.#jet.short ? this.#falls(this.#jet, time) : this.#stream(this.#jet, time);
 		for (const { x, y, reach, age } of this.#bursts) {
 			const far = reach * (1 - (1 - age / BURST) ** 2);
 			g.globalAlpha = 1 - age / BURST * 0.6;
@@ -135,6 +155,27 @@ export class Hose {
 		const bits = Math.round(9 * much);
 		for (let i = 0; i < bits; i++) { const a = i / bits * Math.PI * 2 + now * 9, r = (5 + ((i * 7 + beats * 3) % 5)) * much; block(g, i % 3 ? '#ffffff' : palette.T!, end.x + Math.cos(a) * r - 1, end.y + Math.sin(a) * r * 0.8 - 1, 3, 3); }
 		oval(g, '#ffffff', end.x, end.y, (5 + beats) * much, 4 * much);
+	}
+
+	/** The same water with nothing to reach: it arches over and comes down on the floor, breaking up as it goes, and splashes there. */
+	#falls({ from, to }: { from: At; to: At }, time: number): void {
+		const { g, palette } = this, dx = to.x - from.x, dy = to.y - from.y, long = Math.max(1, Math.hypot(dx, dy)), now = this.calm ? 0 : time;
+		/** Where it is this far along. It leaves at the height of the nozzle and ends on the floor. */
+		const at = (t: number) => ({ x: from.x + dx * t, y: from.y + dy * t + (to.y - from.y - dy) * t * t - Math.sin(t * Math.PI) * SHORT.arch });
+		for (const [color, less] of [[palette.t!, -1], [palette.T!, 0.6], ['#ffffff', 2.2]] as const) for (let d = 0; d < long; d++) {
+			const t = d / long, half = JET.near / 2 * (1 - t * 0.5) - less * (1 - t * 0.4);
+			// Past here it's in pieces, going down.
+			if (half <= 0.2 || (t > SHORT.breaks && (d - now * RUNS * 0.3 + 1e4) % 9 > 9 * (1.35 - t))) continue;
+			const { x, y } = at(t), h = Math.max(1, Math.round(half * 2));
+			block(g, color, x - 1, y - h / 2, 2, h);
+		}
+		const beats = this.calm ? 0 : (now * 3) % 1;
+		g.globalAlpha = 0.5;
+		oval(g, palette.T!, to.x, to.y, 11, 4);
+		g.globalAlpha = 1 - beats * 0.7;
+		ring(g, palette.T!, to.x, to.y, 8 + beats * 9, 3 + beats * 4);
+		g.globalAlpha = 1;
+		for (let i = 0; i < 7; i++) { const t = (now * 2.6 + i / 7) % 1, side = (i - 3) / 3; block(g, i % 3 ? palette.T! : '#ffffff', to.x + side * (4 + t * 9) - 1, to.y - Math.sin(t * Math.PI) * (6 + (i % 3) * 3) - 1, 2, 2); }
 	}
 
 	/** Drips off whatever's still soaked, and a wet patch under it. Shocks hurt it more, so it has to show. */
