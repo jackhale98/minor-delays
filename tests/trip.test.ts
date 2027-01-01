@@ -114,15 +114,22 @@ describe('going back', () => {
 		expect(f(s).kind).toBe('stop');
 	});
 	test('growth is toughest far from home, and eases off on the way back', () => {
-		const timed = (minutes: number[]) => ({ lines: { Blue: { ...LINES.Blue!, minutes } } }), EVEN = timed(stations.map((_, i) => i * 2)), far = (at: number, direction: 0 | 1) => { const s = start(RIVET, EVEN); board(s, { direction, to: stations.at(-direction)! }); Object.assign(s.run, { at: where(at), going: [] }); return farOut({ run: s.run, fight: f(s) }); };
+		const timed = (minutes: number[]) => ({ lines: { Blue: { ...LINES.Blue!, minutes } } }), EVEN = timed(stations.map((_, i) => i * 2)), far = (at: number, direction: 0 | 1) => { const s = start(RIVET, EVEN); board(s, { direction, to: stations.at(-direction)! }); Object.assign(s.run, { at: where(at), going: [] }); return farOut({ content: s.content, run: s.run, fight: f(s) }); };
 		expect([far(HOME, 1), far(HOME + 1, 1), far(HOME + 3, 1), far(HOME + 3, 0), far(HOME + 1, 0)]).toEqual([0, 2, 6, 4, 0]);
 		expect(far(HOME - 2, 0)).toBe(4);
 		// On foot too, whichever way she's walking.
-		const walk = (at: number, direction: 0 | 1) => { const s = start(RIVET, EVEN); Object.assign(s.run, { at: where(at), direction }); return farOut({ run: s.run, fight: { ...f(s), kind: 'tunnel' } }); };
+		const walk = (at: number, direction: 0 | 1) => { const s = start(RIVET, EVEN); Object.assign(s.run, { at: where(at), direction }); return farOut({ content: s.content, run: s.run, fight: { ...f(s), kind: 'tunnel' } }); };
 		expect([walk(HOME + 3, 1), walk(HOME + 3, 0), walk(HOME + 1, 0)]).toEqual([6, 4, 0]);
 		// A ride past several is as hard as the middle of it, there and back.
-		const past = (at: number, going: number[]) => { const s = start(RIVET, EVEN); board(s); Object.assign(s.run, { at: where(at), going: ids(...going), direction: going[0]! > at ? 1 : 0 }); return farOut({ run: s.run, fight: f(s) }); };
+		const past = (at: number, going: number[]) => { const s = start(RIVET, EVEN); board(s); Object.assign(s.run, { at: where(at), going: ids(...going), direction: going[0]! > at ? 1 : 0 }); return farOut({ content: s.content, run: s.run, fight: f(s) }); };
 		expect([past(HOME, [HOME + 1, HOME + 2, HOME + 3]), past(HOME + 3, [HOME + 2, HOME + 1, HOME])]).toEqual([2, 2]);
+	});
+	test('a long way out each minute counts for less, and it still gets harder with every stop', () => {
+		const { after, counts } = fightContent.shifts.far.eases, step = 4, minutes = stations.map((_, i) => Math.abs(i - HOME) * step), s = start(RIVET, { lines: { Blue: { ...LINES.Blue!, minutes: stations.map((_, i) => i * step) } } });
+		const out = stations.slice(HOME).map((_, i) => farOut({ content: s.content, run: { ...s.run, at: where(HOME + i) }, fight: { ...f(s), kind: 'station' } })), real = minutes.slice(HOME);
+		expect(real.at(-1)).toBeGreaterThan(after);
+		real.forEach((m, i) => expect(out[i]).toBeCloseTo(m <= after ? m : after + (m - after) * counts));
+		out.slice(1).forEach((m, i) => expect(m).toBeGreaterThan(out[i]!));
 	});
 	test('counts real minutes, so a long gap between two stations is harder than a short one', () => {
 		const { out } = start(RIVET, { lines: { Blue: { ...LINES.Blue!, minutes: stations.map((_, i) => (i > HOME ? i * 2 + 9 : i * 2)) } } }).run;

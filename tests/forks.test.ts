@@ -51,9 +51,9 @@ describe('going along it, by id', () => {
 	});
 	test('how far it is, and where she\'d get on a line, go over every line she could change to', () => {
 		const other = { stations: ['m', 'b', 'n'], minutes: [0, 1, 2] }, all = { one: { stations: LIST, runs: RUNS }, other };
-		expect(stopsFrom('m', all)).toEqual({ m: 0, b: 1, a: 2, c: 2, n: 2, x: 3, p: 3, y: 4 });
+		expect(stopsFrom(['m'], all)).toEqual({ m: 0, b: 1, a: 2, c: 2, n: 2, x: 3, p: 3, y: 4 });
 		const lines = { one: down, other: track(other.stations, [other.stations]) };
-		expect([joins({ lines, out: { m: 0, b: 1, n: 2, a: 2, c: 2, x: 3, p: 3, y: 4 } }, 'one'), joins({ lines, out: { m: 3, b: 2, n: 3, a: 1, c: 1, x: 0, p: 2, y: 1 } }, 'one')]).toEqual(['b', 'x']);
+		expect([joins({ lines, home: 'm', out: { m: 0, b: 1, n: 2, a: 2, c: 2, x: 3, p: 3, y: 4 } }, 'one'), joins({ lines, home: 'm', out: { m: 3, b: 2, n: 3, a: 1, c: 1, x: 0, p: 2, y: 1 } }, 'one')]).toEqual(['b', 'x']);
 	});
 });
 
@@ -119,7 +119,7 @@ describe.each(forked.map((f) => [f.line.name, f] as const))('%s', (_, folder) =>
 		expect(shift.buses.filter((b) => b.way === side).map((b) => b.by)).toEqual(ends);
 	});
 	test('home is the same number of minutes off however its list is ordered', () => {
-		const r = rails(folder), out = minutesFrom(fork, { [line.id]: r }, 3), at = (id: string) => r.minutes[ids.indexOf(id)]!;
+		const r = rails(folder), out = minutesFrom([fork], { [line.id]: r }, 3), at = (id: string) => r.minutes[ids.indexOf(id)]!;
 		for (const id of ids) if (ahead(laid, fork, 0, id).length || ahead(laid, fork, 1, id).length) expect(out[id], id).toBeCloseTo(Math.abs(at(id) - at(fork)));
 	});
 });

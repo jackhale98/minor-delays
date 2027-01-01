@@ -334,18 +334,19 @@ const aside = ({ run: { fight }, content }: Shift): boolean => (fight!.kind === 
 /** Plays a shift: out to one station to light it, and home again if `back` is set. If it's lit already, that's only a ride there and back. `service` is the train out, which decides what there is to find on it. */
 export function play(shift: Shift, target: number, bot: Bot, seconds = 120, load = 'busy', onFoot = false, back = false, pick: (offers: string[]) => string = ([first]) => first!, service?: string): Result {
 	const { run } = shift, explorer = new Explorer(bot);
-	const { stations } = trackOf(run), to = stations[target]!, out = target > stations.indexOf(run.home) ? 1 : 0, lit = run.lit.includes(to);
-	const train = (direction: 0 | 1): Boarding => ({ trip: `bot-${run.seed}-${direction}`, service: (direction === out && service) || `bot-${run.seed}-${direction}`, direction, to: stations.at(direction ? -1 : 0)!, load, cars: [] });
+	// On a line that doesn't stop at home she sets off from where she changed for it. If it forks, it's a train for the end she's going to.
+	const { stations, runs } = trackOf(run), to = stations[target]!, from = stations.includes(run.home) ? run.home : shift.here, out = target > stations.indexOf(from) ? 1 : 0, lit = run.lit.includes(to), way = runs.find((all) => all.includes(to))!;
+	const train = (direction: 0 | 1): Boarding => ({ trip: `bot-${run.seed}-${direction}`, service: (direction === out && service) || `bot-${run.seed}-${direction}`, direction, to: way.at(direction ? -1 : 0)!, load, cars: [] });
 	let steps = 0;
 	for (; steps < 60 * 60 * 20 && run.phase !== 'over'; steps++) {
-		const done = lit ? run.been.includes(to) : run.cleared.length > 0, direction = done ? (1 - out) as 0 | 1 : out;
+		const done = lit ? run.been.includes(to) : run.cleared.includes(to), direction = done ? (1 - out) as 0 | 1 : out;
 		if (done && !back) break;
 		if (run.phase === 'choose') shift.choose(pick(run.offers));
 		else if (run.phase === 'boarding') shift.board(train(direction), seconds);
-		else if (run.phase === 'fork') { if (shift.here === to || (done && shift.here === run.home)) shift.getOff(); else { const { steps } = shift; shift.ride(seconds, steps[(run.seed + run.stops) % steps.length]?.at); } }
+		else if (run.phase === 'fork') { if (shift.here === to || (done && shift.here === from)) shift.getOff(); else { const { steps } = shift; shift.ride(seconds, steps[(run.seed + run.stops) % steps.length]?.at); } }
 		else if (aside(shift)) { const { use, ...input } = explorer.input(shift); if (use) press(shift); else shift.step(input); }
 		else { buttons(shift, bot); shift.step(!atPlatform(run.fight!) ? bot.input(shift) : onFoot ? { x: direction ? 1 : -1, y: run.fight!.player.y < run.fight!.bottom - 8 ? 1 : 0, tunnels: { down: true, up: true } } : bot.board(shift, !!direction)); }
 	}
-	const won = run.cleared.length > 0;
+	const won = run.cleared.includes(to);
 	return { won, home: run.end === 'home', stuck: run.phase !== 'over' && !(won && !back), stops: run.stops, health: run.health, seconds: steps / 60, hurtBy: run.log.hurtBy };
 }

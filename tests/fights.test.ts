@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { allIn, bouts, fight, judge, kitFor, savedIn, score } from '../src/bots/fights.ts';
+import later from '../src/bots/later.json' with { type: 'json' };
 import { fightContent, home } from '../src/content/index.ts';
 import { bossOf } from '../src/rules/boss.ts';
 import { roomOf } from '../src/rules/cars.ts';
@@ -31,6 +32,9 @@ test('how they last went is kept in a file for each station and each kind of rid
 });
 test('a ride in one kind of car is all in that kind', () => {
 	for (const { line, room } of of('ride').filter((b) => b.room)) for (const car of ['1424', '0708', 'a trip/3']) expect(roomOf(allIn(fightContent, line, room!), line, car)).toBe(room);
+});
+test('on a line that opens after the others, she has everything from the first stop', () => {
+	for (const line of later) { expect(of('ride').some((b) => b.line === line)).toBe(true); for (const b of all) if (b.line === line) expect([b.id, kitFor(b, 'rivet-gun').bought]).toEqual([b.id, 'everything']); }
 });
 test('somebody farther out has more, and nobody goes with a power that does nothing there', () => {
 	const near = of('station').toSorted((a, b) => a.far - b.far), last = near.at(-1)!;

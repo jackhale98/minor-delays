@@ -17,7 +17,8 @@ test('every room there is can be looked at, at every station it could be at', ()
 	expect(all.toSorted()).toEqual(Object.keys(content.rooms).toSorted());
 	for (const room of all) for (const { id } of [...stationsFor(content, lines, HOME, room), ...(stationsFor(content, lines, HOME, room).length ? [] : [{ id: HOME }])]) {
 		const run = go(look({ room, at: id }), 2);
-		expect([room, run.fight!.room, run.at.station]).toEqual([room, room, id]);
+		const r = content.rooms[room]!;
+		expect([room, run.fight!.room, run.at.station]).toEqual([room, room, (r.kind === 'home' && r.at) || id]);
 	}
 });
 test('every room can be found from a station, or from home or the way there, and it starts with the fight', () => {

@@ -6,7 +6,7 @@ import { nest } from './growth.ts';
 import { clamp } from './hits.ts';
 import type { Input, Opening, Player, Run, Sim } from './state.ts';
 import { WALL } from './surroundings.ts';
-import { stand } from './track.ts';
+import { minutesFrom, stand } from './track.ts';
 
 // Home can be more than one platform: a room for each line she's brought home, with passages between them. Which rooms there are is in
 // content/rooms, and so is where each passage goes, so nothing here names a line, a station or a room. A new game has one, for home's
@@ -71,10 +71,11 @@ export function openPassage(s: Sim, id: string): boolean {
 	comes(s, id);
 	return true;
 }
-/** She's taken this room back, so it's hers from now on. */
+/** She's taken this room back, so it's hers from now on. Everywhere that's nearer to it than to the rest of home is that much less far out. */
 export function win({ content, run }: At, room: string): void {
 	if (!run.won.includes(room)) run.won.push(room);
 	run.homes = homesOf(content, run.home, run.won);
+	run.out = minutesFrom(run.homes, run.lines, content.shifts.far.change);
 }
 
 /** Gives her these powers in place of the ones she has, with the health that comes with them. */

@@ -19,11 +19,11 @@ export interface Showing { up: string | null; home: string; lit: ReadonlySet<str
 /** Where the lines go. The same lines have the same number of points in every shape, so one can turn into another. */
 export interface Shape {
 	runs: Drawn[]; sea: At[]; river: At[];
-	/** Up close: the run that's up, where its names go, and how far it can slide. */
-	lead: number; sides: Map<string, Side | 'right'>; reach: number;
+	/** Up close: the run that's up, where its names go and those of the line's other ways, and how far it can slide. */
+	lead: number; sides: Map<string, Side | 'right' | 'over'>; reach: number;
 }
 export interface Stop { id: string; x: number; y: number; /** One for each line, where they run side by side. */ places: At[]; lines: Set<string>; open: boolean }
-export interface Name extends Box { id: string; lines: string[]; lit: boolean; side: Side | 'right' | 'loose' }
+export interface Name extends Box { id: string; lines: string[]; lit: boolean; side: Side | 'right' | 'over' | 'loose' }
 export interface Mark extends Box { kind: 'home' | 'camp' | 'trouble'; station: string; rows: string[]; /** From its stop to the sign, for trouble. */ thread?: At[] }
 export interface Taped extends Box { station: string; rows: string[]; thread: At[] }
 export interface Layout { shape: Shape; stops: Map<string, Stop>; names: Name[]; marks: Mark[]; notes: Taped[]; /** The left edge of the room for a card at the bottom right. Null if the line's in the way, so it goes at the top. */ card: number | null }
@@ -107,34 +107,48 @@ export function close(system: System, screen: Page, up: string, { size, wide }: 
 	const tight = spread(GAP.tight), fits = tight[turn]! + Math.max(level[turn]!.over[1], level[turn]!.under[1]) + CLEAR.right <= room, across = fits ? tight : spread(GAP.loose);
 	const climbing = ids.slice(turn + 1).map((id, k) => ({ k: k + 1, right: across[turn]! + 5 + ASIDE + width(id) + CLEAR.right }));
 	const step = Math.max(least, Math.min(Math.floor((high - (trouble.has(ids[last]!) ? SIGNED : 0)) / Math.max(1, steps)), ...climbing.map((c) => Math.floor((room - c.right) / c.k))));
-	const length = Math.max(across[turn]! + Math.max(level[turn]!.over[1], level[turn]!.under[1]) + CLEAR.right, ...climbing.map((c) => c.right + c.k * step)), spare = Math.max(0, room - length) / Math.max(1, turn), reach = Math.max(0, length - room);
-	const xs = across.map((x, i) => Math.round(screen.left + x + spare * i - Math.min(reach, Math.max(0, slide)))), bend: At = [xs[turn]! + 5, y];
+	const length = Math.max(across[turn]! + Math.max(level[turn]!.over[1], level[turn]!.under[1]) + CLEAR.right, ...climbing.map((c) => c.right + c.k * step)), flat = new Map(ids.map((id, i): [string, number] => [id, across[Math.min(i, turn)]! + Math.max(0, i - turn) * step]));
+	/** How far past each end of this one the line's other ways go, with their names. */
+	const others = system.runs.flatMap((r, i) => { const its = r.stations.map((s) => s.id); return i !== lead && r.line.id === up && its.some((id) => flat.has(id)) ? [its] : []; }), ends = others.flatMap((its) => [...leaves(its, flat, width)].map(([id, x]) => [x - width(id) / 2 - CLEAR.left, x + width(id) / 2 + CLEAR.right] as const));
+	const before = Math.max(0, ...ends.map(([x]) => -x)), full = before + Math.max(length, ...ends.map(([, x]) => x)), spare = Math.max(0, room - full) / Math.max(1, turn), reach = Math.max(0, full - room);
+	const xs = across.map((x, i) => Math.round(screen.left + before + x + spare * i - Math.min(reach, Math.max(0, slide)))), bend: At = [xs[turn]! + 5, y];
 
 	const points: At[] = [...xs.map((x): At => [x, y]), ...(steps ? [bend] : []), ...climbing.map(({ k }): At => [bend[0] + k * step, y - k * step])], stops = ids.map((_, i) => (i > turn ? i + 1 : i));
 	// A line that's upright where the others cross it is lying on its side here, so they're turned along with it. Otherwise they'd run behind it.
 	const was = far.runs[lead]!, ways = ids.flatMap((id, i) => (crossed.has(id) ? [along(was, i)] : [])), rises = ways.reduce((sum, w) => sum + w.dy, 0), lies = Math.abs(rises) > ways.reduce((sum, w) => sum + Math.abs(w.dx), 0), laid = ([x, y]: At): At => (!lies ? [x, y] : rises < 0 ? [-y, x] : [y, -x]);
 	const fixed = new Map(ids.map((id, i) => [id, points[stops[i]!]!])), pins = ids.flatMap((id, i): At[] => (crossed.has(id) ? [[laid(was.points[was.stops[i]!]!)[0], fixed.get(id)![0]]] : []));
-	const runs = far.runs.map((run, i) => { const its = system.runs[i]!.stations.map((s) => s.id); return i === lead ? { points, stops } : system.runs[i]!.line.id === up && its.some((id) => fixed.has(id)) ? branch(its, fixed) : aside(its.some((id) => fixed.has(id)) ? { ...run, points: run.points.map(laid) } : run, its, fixed, pins, screen.height); });
+	const runs = far.runs.map((run, i) => { const its = system.runs[i]!.stations.map((s) => s.id); return i === lead ? { points, stops } : system.runs[i]!.line.id === up && its.some((id) => fixed.has(id)) ? branch(its, fixed, width) : aside(its.some((id) => fixed.has(id)) ? { ...run, points: run.points.map(laid) } : run, its, fixed, pins, screen.height); });
 
 	const vast = 2000, end = points.at(-1)!, edge: At = steps ? [end[0] + 90, end[1] - 90] : end, from = shore && fixed.get(shore);
 	const sea: At[] = from ? [[from[0], from[1]], ...(steps ? [bend] : []), edge, [vast, edge[1]], [vast, vast], [from[0], vast]] : far.sea.map(([x, v]) => [x, v + screen.height * 2]);
-	return { runs, sea, river: far.river.map(([x, v]) => [x, v - screen.height * 2]), lead, reach, sides: new Map(ids.map((id, i) => [id, i > turn ? 'right' : side(id)])) };
+	return { runs, sea, river: far.river.map(([x, v]) => [x, v - screen.height * 2]), lead, reach, sides: new Map([...ids.map((id, i) => [id, i > turn ? 'right' : side(id)] as const), ...named(others, fixed).map((id) => [id, 'over'] as const)]) };
 }
-/** Up close: how far over the line a branch of it goes. Names are under the line, and the sign for home fits between. */
+/** Up close: how far over the line a branch of it goes. Names are under the line, and the sign for home fits between. The branch's own names are over it. */
 const OVER = 30;
-/** Another way the same line goes: along with the one that's up for as long as they share a track, and then up and along over it, with a stop over each of its. */
-function branch(ids: string[], fixed: Map<string, At>): Drawn {
-	const points: At[] = [], stops: number[] = [], all = [...fixed.values()], shared = ids.flatMap((id, i) => (fixed.has(id) ? [i] : [])), [first, last] = [shared[0]!, shared.at(-1)!];
-	/** The stops from where it leaves, going one way, and the corner it goes up by. */
-	const off = (from: number, count: number, way: 1 | -1): { corner: At; on: At[] } => {
-		const [x, y] = fixed.get(ids[from]!)!, rest = all.slice(...(way > 0 ? [all.findIndex((p) => p[0] === x && p[1] === y) + 1] : [0, all.findIndex((p) => p[0] === x && p[1] === y)])).map((p) => p[0]), over = way > 0 ? rest : rest.reverse(), on: At[] = [];
-		for (let i = 0; i < count; i++) on.push([over[i] ?? (on[i - 1]?.[0] ?? x) + way * LEAST * 1.5, y - OVER]);
-		return { corner: [x + way * OVER, y - OVER], on };
-	};
-	const add = (p: At) => void stops.push(points.push(p) - 1);
-	if (first) { const { corner, on } = off(first, first, -1); on.reverse().forEach(add); points.push(corner); }
-	for (const i of shared) add(fixed.get(ids[i]!)!);
-	if (last < ids.length - 1) { const { corner, on } = off(last, ids.length - 1 - last, 1); points.push(corner); on.forEach(add); }
+/** Where another way the same line goes leaves the one that's up, at each end: which of its stops that's at, and the ones past it, going away. */
+function forks(ids: string[], on: Pick<Map<string, unknown>, 'has'>): { from: string; rest: string[]; way: 1 | -1 }[] {
+	const first = ids.findIndex((id) => on.has(id)), last = ids.findLastIndex((id) => on.has(id));
+	return [{ from: ids[first]!, rest: ids.slice(0, first).reverse(), way: -1 as const }, { from: ids[last]!, rest: ids.slice(last + 1), way: 1 as const }].filter((f) => f.rest.length);
+}
+/** How far along the stops past a fork are. Each is over one of the line's, or farther out if its name needs the room. */
+function leaves(ids: string[], flat: Map<string, number>, width: (id: string) => number): Map<string, number> {
+	return new Map(forks(ids, flat).flatMap(({ from, rest, way }) => {
+		const x = flat.get(from)!, under = [...flat.values()].filter((v) => (v - x) * way > 0).sort((a, b) => (a - b) * way), out: [string, number][] = [];
+		rest.forEach((id, i) => { const last = out.at(-1), least = last ? last[1] + way * Math.max(LEAST, (width(last[0]) + width(id)) / 2 + GAP.loose) : x + way * OVER; out.push([id, way * Math.max(way * least, way * (under[i] ?? least))]); });
+		return out;
+	}));
+}
+/** The stops past a fork that get a name. Where two branches go the same way they're at the same height, so neither does. */
+const named = (others: string[][], on: Map<string, unknown>): string[] => ([-1, 1] as const).flatMap((way) => { const all = others.flatMap((ids) => forks(ids, on).filter((f) => f.way === way)); return all.length === 1 ? all[0]!.rest : []; });
+/** Another way the same line goes: along with the one that's up for as long as they share a track, and then up and along over it. */
+function branch(ids: string[], fixed: Map<string, At>, width: (id: string) => number): Drawn {
+	const points: At[] = [], stops: number[] = [], off = forks(ids, fixed), out = leaves(ids, new Map([...fixed].map(([id, [x]]) => [id, x])), width);
+	for (const id of ids) {
+		const before = off.find((f) => f.way < 0 && f.from === id), after = off.find((f) => f.way > 0 && f.rest[0] === id), [x, y] = fixed.get((before ?? after)?.from ?? '') ?? [0, 0];
+		if (before) points.push([x - OVER, y - OVER]);
+		if (after) points.push([x + OVER, y - OVER]);
+		stops.push(points.push(fixed.get(id) ?? [out.get(id)!, fixed.get(off.find((f) => f.rest.includes(id))!.from)![1] - OVER]) - 1);
+	}
 	return { points, stops };
 }
 /** Another line, laid out again from the stations it shares, so its corners stay square and its slopes stay at 45 degrees. */
@@ -221,7 +235,7 @@ export function arrange(system: System, screen: Page, shape: Shape, { up, home, 
 	const hints = system.runs[shape.lead]?.line.close?.names ?? {};
 	for (const [id, side] of shape.sides) {
 		const s = stops.get(id)!, lines = hints[id]?.lines ?? [nameOf(system, id)], w = Math.max(...lines.map(wide)), h = size * lines.length;
-		const [x, y] = side === 'below' ? [s.x - w / 2, s.y + UNDER] : side === 'below right' ? [s.x + UNDER, s.y + UNDER] : side === 'above right' ? [s.x + 14, s.y - UNDER - 2 - h] : [s.x + ASIDE, s.y - h / 2];
+		const [x, y] = side === 'below' ? [s.x - w / 2, s.y + UNDER] : side === 'below right' ? [s.x + UNDER, s.y + UNDER] : side === 'above right' ? [s.x + 14, s.y - UNDER - 2 - h] : side === 'over' ? [s.x - w / 2, s.y - UNDER - h] : [s.x + ASIDE, s.y - h / 2];
 		names.push({ id, lines, x, y, w, h, side, lit: lit.has(id) });
 	}
 

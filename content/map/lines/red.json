@@ -1,6 +1,11 @@
 {
   "id": "Red",
   "colors": ["#d23b22", "#97281a", "#4b1a17"],
+  "close": {
+    "names": {
+      "place-dwnxg": { "lines": ["Downtown", "Crossing"] }
+    }
+  },
   "runs": [
     {
       "route": "Red",
