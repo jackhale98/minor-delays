@@ -76,21 +76,43 @@ test('nothing else claims the floor in front of the stairs at home', () => {
 	}
 });
 
+// The stairs up from a platform stand on it, so there's no getting behind them.
+const upward = platforms.filter(([, b]) => ['stairs-up', 'stairs-up-streetcar', 'entrance-stairs'].includes(b.door));
+test.each(upward)('%s: nowhere she can get to is behind the stairs', (at) => {
+	for (const lit of [false, true]) {
+		const s = quiet(off(at, lit)), { x, y } = stairs(s).find((t) => t.kind === fightContent.beyond[at]!.door)!;
+		// Every way there is into that end of the platform: straight and on the slant, from all down one side of it.
+		for (let from = f(s).top + 4; from < f(s).bottom; from += 4) for (const way of [push(1), push(1, -1), push(1, 1)]) {
+			stand(s, x - 60, from);
+			walk(s, STILL, 0.1);
+			for (const then of [way, push(0, -1), push(1), push(0, 1), push(-1), push(0, -1)]) for (let t = 0; t < 50; t++) {
+				quiet(s);
+				s.step(then);
+				const p = f(s).player;
+				// The picture is from 27 to the left of where it stands, and it's in front of whoever's higher up the screen than that.
+				if (p.x > x - 27 && p.y < y) expect.fail(`${lit ? 'lit' : 'dark'}: from ${from} she got to ${p.x}, ${p.y}`);
+			}
+		}
+	}
+});
+
 const rooms = Object.entries(fightContent.rooms).filter(([, r]) => r.kind === 'beyond' && r.uses?.some((u) => u.does === 'up') && r.things.some((t) => t.thing && fightContent.things[t.thing]!.stairs && t.box));
-describe('the fifteen rooms', () => test('there are', () => expect(rooms.length).toBe(15)));
+describe('the rooms', () => test('with stairs are the fifteen and the brook', () => expect(rooms.length).toBe(16)));
 test.each(rooms)('%s: the way back up is offered all the way across the open end of the stairs', (id, room) => {
-	const at = Object.keys(fightContent.beyond).find((s) => fightContent.beyond[s]!.in === id)!, box = room.things.find((t) => t.thing === 'stairs-down')!.box!;
+	const at = Object.keys(fightContent.beyond).find((s) => fightContent.beyond[s]!.in === id)!, box = room.things.find((t) => t.thing && fightContent.things[t.thing]!.stairs)!.box!;
+	// Which way from the stairs the open end is.
+	const out = room.uses!.find((u) => u.does === 'up')!.x < box[0] ? -1 : 1, end = out < 0 ? box[0] : box[2];
 	const s = quiet(off(at, !fightContent.beyond[at]!.lights)), down = fightContent.rooms[f(s).room]!.uses!.find((u) => u.does === 'down')!;
-	stand(s, down.x - 24, down.y + 10);
+	stand(s, down.x - 32, down.y + 10);
 	s.goDown();
 	expect(f(s).room).toBe(id);
 	// Nothing about but one nest asleep a long way off, so the room isn't won.
 	quiet(s);
-	put(s, 'nest', f(s).width - 30, f(s).top + 20, { nest: true, asleep: true });
-	for (let y = box[1]; y <= Math.min(box[3], f(s).bottom - 2); y += 2) {
-		stand(s, box[2] + 22, y);
-		run(s, 1, push(-1));
-		expect([y, f(s).player.x <= box[2] + 14, s.near?.does]).toEqual([y, true, 'up']);
+	put(s, 'nest', out > 0 ? f(s).width - 30 : 30, f(s).top + 20, { nest: true, asleep: true });
+	for (let y = Math.max(box[1], f(s).top); y <= Math.min(box[3], f(s).bottom - 2); y += 2) {
+		stand(s, end + out * 22, y);
+		run(s, 1, push(-out));
+		expect([y, (f(s).player.x - end) * out <= 14, s.near?.does]).toEqual([y, true, 'up']);
 	}
 	Object.assign(f(s).player, room.start);
 	expect(s.near?.does).not.toBe('up');

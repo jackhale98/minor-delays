@@ -1,5 +1,5 @@
 {
-	"door": "entrance-stairs",
+	"door": "entrance-stairs", "box": [485, 60, 568, 117],
 	"goes": {
 		"in": "Up to the entrance",
 		"out": "To the platform"

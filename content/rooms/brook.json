@@ -33,13 +33,13 @@
     }
   ],
   "uses": [
-    { "does": "up", "x": 520, "y": 172, "reach": 28 },
+    { "does": "up", "x": 484, "y": 176, "reach": 22 },
     { "does": "read", "x": 72, "y": 184, "reach": 22 },
     { "does": "take", "x": 200, "y": 162, "reach": 26 },
     { "does": "tool", "x": 108, "y": 180, "reach": 24 }
   ],
   "things": [
-    { "thing": "stairs-up", "x": 520, "y": 186 },
+    { "thing": "stairs-up", "x": 520, "y": 186, "box": [492, 60, 560, 189] },
     { "thing": "brook-log", "x": 36, "y": 186 },
     { "role": "page", "x": 74, "y": 184 }
   ]

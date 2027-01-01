@@ -1,6 +1,6 @@
 {
   "door": "stairs-below", "box": [488, 60, 568, 127],
-  "goes": {"in": "Next door", "out": "To the platform"},
+  "goes": {"in": "Go down", "out": "To the platform"},
   "lights": true,
   "in": "banquet-hall",
   "rooms": {

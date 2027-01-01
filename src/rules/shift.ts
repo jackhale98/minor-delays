@@ -3,7 +3,7 @@ import { on, plans, stands, start as raise, upNow } from './builds.ts';
 import { hung, letGo, swap } from './cabinet.ts';
 import { giveBack, hers, lendTool } from './loan.ts';
 import { across, atGap, carsOf, loadsOf, nextCars, roomOf } from './cars.ts';
-import type { Build, FightContent, Standing, Use, Way } from './content.ts';
+import type { Build, FightContent, Standing, Use, Way, Box } from './content.ts';
 import { beyondAt, goIn, holdsOut, inSight, leave, leaveRoom, open, openable, owed, setOff, spot, stirs, through, toFind, toTake, tucked, waysFrom } from './beyond.ts';
 import { atPlatform, enter, fix, overrun, rideLength, safe, STEP, step, trouble, troubleAt } from './fight.ts';
 import { cargo, type Found, isFind, leftIn, look } from './finds.ts';
@@ -201,8 +201,9 @@ export class Shift {
 	#within(u: Use): boolean {
 		const { things, player: p } = this.run.fight!, near = Math.hypot(u.x - p.x, u.y - p.y) <= u.reach;
 		if (near || u.does !== 'up') return near;
-		const box = things.find((t) => this.content.things[t.kind]!.stairs && t.box && t.box[2] <= u.x && u.x - t.box[2] <= 12 && u.y > t.box[1] && u.y < t.box[3])?.box;
-		return !!box && p.x >= box[2] && p.x <= box[2] + 14 && p.y >= box[1] - 8 && p.y <= box[3] + 8;
+		// The open end is the side of the stairwell that the spot's just outside, left or right.
+		const out = (box: Box, x: number) => Math.max(box[0] - x, x - box[2]), box = things.find((t) => this.content.things[t.kind]!.stairs && t.box && out(t.box, u.x) >= 0 && out(t.box, u.x) <= 12 && u.y > t.box[1] && u.y < t.box[3])?.box;
+		return !!box && (u.x > box[2]) === (p.x > box[2]) && out(box, p.x) >= 0 && out(box, p.x) <= 14 && p.y >= box[1] - 8 && p.y <= box[3] + 8;
 	}
 	/** The tool at this station, if she hasn't got it. */
 	get #tool(): string | undefined { return toFind(this.content, this.run); }
