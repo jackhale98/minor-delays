@@ -45,6 +45,7 @@ Nothing here is in the game. The folders are laid out like the project's own, so
 - These poses don't need the code's lean: it's in the drawings. `price-0` to `price-2` still want the bob while it walks, and `wobble` still wants the lean.
 - Swirls for eyes mean it can be hurt, and nothing else does. They're in the heaps, in `price-1-dizzy`, and in `beaten-0` as it goes. Everywhere else its coat's shut and its eyes are ordinary, out of breath included.
 - `price-1-dizzy` and the heaps have their own white stars, so the yellow ones can go.
+- `small-trips-1` has its own shadow, ahead of its foot, so the code's can be left out there.
 - A blow comes down on the side the bag's on. Turn the pose round to put `cuff` on that side.
 
 ### What the notes in a drawing mean
@@ -121,9 +122,11 @@ In seconds. Where it says how long the blow's warned, that's what the code does 
 
 They walk to the stairs, at 96 across and 107 down, and go up into the dark. It's while the ticket's being slapped on and the rest are getting up. From then on the heap has to be the next one, `heap-1` at 25% off. The code draws the one before, all the time it's marked.
 
-- At 25% off, `leaves-0`: the bottom one. It's had enough, it's in one boot, and there's still a price on it.
-- At 50% off, `leaves-1`: the next one tiptoes off under a lampshade.
-- At 75% off, `leaves-2`: this one's wearing the bag. That's why there isn't one any more, and why what was in it is on the floor.
+Out of the coat they're the growth she's been fighting all along: low and round, with feelers underneath. They don't walk upright and they don't have arms. They're the same in the heaps. Only the last one keeps its arms, because it's still trying.
+
+- At 25% off, `leaves-0`: this one has a boot on its back, with the price still on it. The boot tips with each step.
+- At 50% off, `leaves-1`: this one's under a lampshade.
+- At 75% off, `leaves-2`: this one's under the bag. That's why there isn't one any more, and why what was in it is on the floor.
 
 What drops out and goes for her is still a crawler, and that's as it was.
 
