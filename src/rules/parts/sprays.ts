@@ -7,6 +7,7 @@ import { shutIn } from '../key.ts';
 import type { Beat, Help, On } from '../parts.ts';
 import type { Growth, Sim } from '../state.ts';
 import { crosses, thing } from '../surroundings.ts';
+import { drifts } from './floats.ts';
 
 type At = { x: number; y: number };
 /**
@@ -39,7 +40,7 @@ export function wets({ wide, reach }: Sprays, e: At, { x, y }: At, by = 0): bool
 export function screens(s: Sim, later = 0): Box[] {
 	return s.fight.things.flatMap((t) => {
 		if (!t.box || !thing(s, t).stops?.includes('spit')) return [];
-		const [l, top, r, b] = t.box, f = t.floats, by = !f ? 0 : later < f.left ? f.speed * later : f.speed * (2 * f.left - later);
+		const [l, top, r, b] = t.box, by = t.floats ? drifts(t.floats, later) : 0;
 		return [[l + by, top, r + by, b] as Box];
 	});
 }

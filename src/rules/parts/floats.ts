@@ -8,7 +8,7 @@ import { place, WALL } from '../surroundings.ts';
 
 type At = { x: number; y: number };
 /**
- * Water that runs along the room between two `rows` of the floor, and what floats in it: a `thing` at each of `at`, `long` by `deep` on the floor. It all goes along at `speed`, and every `turns` seconds the water runs the other way.
+ * Water that runs along the room between two `rows` of the floor, and what floats in it: a `thing` at each of `at`, `long` by `deep` on the floor. It all goes along at `speed`, and every `turns` seconds the water slows down and runs the other way.
  * Nothing that floats stops anybody. Whoever walks into one pushes it out of the way, and it finds its own way back to its row.
  * `water` is something wet from things/, so it does whatever that does.
  */
@@ -28,18 +28,28 @@ const BACK = 0.5, SLIPS = 26;
 /** How much of the way growth that walks into one moves it, and is moved. */
 const GIVES = 0.7;
 
-export function wrong(c: FightContent, { water, rows: [top, bottom], thing, at, deep, from }: Floats, r: Room | null): string[] {
+export function wrong(c: FightContent, { water, rows: [top, bottom], thing, at, deep, from, turns }: Floats, r: Room | null): string[] {
 	if (!r) return ['things float in a room, and not along a stretch of line.'];
 	return [
 		...(c.things[water]?.wet ? [] : [`its water is "${water}", and there's nothing wet called that in content/things/.`]),
 		...(c.things[thing] && !c.things[thing]!.solid ? [] : [`what floats is "${thing}", which has to be in content/things/, and nobody can be stopped by it.`]),
 		...(top >= bottom || top < r.top || bottom > r.bottom || from > r.width ? ['its water isn\'t all on the floor.'] : []),
+		...(turns < SLOWS * 2 ? [`its water turns every ${turns} seconds, and it takes ${SLOWS * 2} to slow down and get going again.`] : []),
 		...at.filter(([, y]) => y - deep / 2 < top || y + deep / 2 > bottom).map(([x, y]) => `its ${thing} at ${x}, ${y} isn't in the water.`)
 	];
 }
 
 export const begins = ({ turns, way }: Floats): Floating => ({ left: turns, way, water: null, boats: [] });
 export const soon = (): number => Infinity;
+
+/** How long it takes to slow right down before it turns, and to get going again the other way. */
+export const SLOWS = 2;
+/** How much of its pace the water has, with so long until it turns. */
+export const pace = (left: number, turns: number): number => clamp(Math.min(left, turns - left) / SLOWS, 0, 1);
+/** How far it goes in the first so many seconds after it's turned, for each pixel a second. */
+function gone(t: number, turns: number): number { const all = turns - SLOWS; return t < SLOWS ? t * t / 2 / SLOWS : t < all ? t - SLOWS / 2 : all - Math.max(0, turns - t) ** 2 / 2 / SLOWS; }
+/** How far along something that floats is going to be in so many seconds, if nobody gets in its way. */
+export function drifts({ speed, left, turns }: NonNullable<ThingHere['floats']>, later: number): number { const was = gone(turns - left, turns); return speed * (later < left ? gone(turns - left + later, turns) - was : gone(turns, turns) - was - gone(later - left, turns)); }
 
 /** Puts one somewhere. */
 function puts(t: ThingHere, { long, deep }: Floats, x: number, y: number): void { Object.assign(t, { x, y, box: [x - long / 2, y - deep / 2, x + long / 2, y + deep / 2] }); }
@@ -65,9 +75,10 @@ export function step(s: Sim, { part, now }: Doing, dt: number): void {
 	if ((now.left -= dt) <= 0) { now.left = part.turns; now.way = -now.way; noise(s, part.sounds?.comes, fight.player); }
 	const all = now.boats.flatMap((b) => { const t = fight.things.find((o) => o.id === b.id); return t ? [{ b, t }] : []; });
 	const inside = (t: ThingHere) => puts(t, part, clamp(t.x, from + long / 2, fight.width - WALL / 2 - long / 2), clamp(t.y, top + deep / 2, bottom - deep / 2));
+	const goes = now.way * speed * pace(now.left, part.turns) * dt;
 	for (const { b, t } of all) {
-		t.floats = { speed: now.way * speed, left: now.left };
-		puts(t, part, t.x + now.way * speed * dt, t.y + (b.home - t.y) * BACK * dt);
+		t.floats = { speed: now.way * speed, left: now.left, turns: part.turns };
+		puts(t, part, t.x + goes, t.y + (b.home - t.y) * BACK * dt);
 		const p = fight.player;
 		for (const e of fight.growth as Growth[]) if (e.health > 0 && !content.enemies[e.kind]!.rooted && !aloft(s, e)) parts(t, part, e, content.enemies[e.kind]!.size * GIRTH, GIVES, dt);
 		parts(t, part, p, HER, 1, dt);
