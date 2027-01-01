@@ -1,5 +1,5 @@
-# The two cars with no seats, seen from the platform: what goes over each piece of the side. Boards where the seats were, and the big red stickers beside the doors that they really had.
-# Drawn from a description, not from a photo.
+# The two cars with no seats, seen from the platform: what goes over each piece of the side. Boards where the seats were, and large stickers beside the doors, which they really had.
+# What the stickers looked like is made up. They were called the "Big Red" cars, and that is all that is known here.
 
 [out-bare-side]
 ..........................................................................................................

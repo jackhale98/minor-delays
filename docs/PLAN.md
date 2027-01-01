@@ -753,7 +753,7 @@ Fights that aren't on the platform, because of the rule that a fight has to make
 | Feeder | A power strip | A trolley motor |
 | Twist | **Fragile.** It says so on the box. When it dies, what was in the box goes rolling the way you were shooting | **Shy.** It shuts its eyes, so in the dark it's gone until it moves |
 
-**What riders complain about.** In 2008 the MBTA [took the seats out of two cars](https://en.wikipedia.org/wiki/Red_Line_(MBTA)) to fit more people in. Those are cars 1802 and 1803. They had big red stickers beside the doors, so you can tell one before you get on. There's nothing to get behind, and the fridge has the whole car.
+**What riders complain about.** In 2008 the MBTA [took the seats out of two cars](https://en.wikipedia.org/wiki/Red_Line_(MBTA)) to fit more people in. Those are cars 1802 and 1803. They had large stickers beside the doors, so you can tell one before you get on. There's nothing to get behind, and the fridge has the whole car.
 
 ### The Red Line's bosses
 
