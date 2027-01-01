@@ -1,0 +1,21 @@
+{
+  "tunnel": [{"strips": [["orange-car/view-tunnel", "orange-car/view-tunnel-light"], ["orange-car/view-tunnel"]], "row": 12, "speed": 1.8}],
+  "open": [{"strips": "far", "row": -4, "speed": 0.21}, {"strips": "near", "row": 35, "speed": 1.6}],
+  "beside": {
+    "place-nqncy": {"far": [["orange-car/view-homes", "orange-car/view-homes-lights"]], "near": [["orange-car/view-rails"]]},
+    "place-shmnl": {"far": [["orange-car/view-homes", "orange-car/view-homes-lights"]], "near": [["orange-car/view-rails"]]},
+    "place-jfk": {"far": [["orange-car/view-flat", "orange-car/view-flat-lights"]], "near": [["orange-car/view-rails"]]},
+    "place-brntn": {"far": [["orange-car/view-homes", "orange-car/view-homes-lights"]], "near": [["orange-car/view-rails"]]},
+    "place-wlsta": {"far": [["orange-car/view-homes", "orange-car/view-homes-lights"]], "near": [["orange-car/view-rails"]]},
+    "place-asmnl": {"far": [["orange-car/view-homes", "orange-car/view-homes-lights"]], "near": [["orange-car/view-rails"]]},
+    "place-qnctr": {"far": [["orange-car/view-homes", "orange-car/view-homes-lights"]], "near": [["orange-car/view-rails"]]},
+    "place-qamnl": {"far": [["orange-car/view-flat", "orange-car/view-flat-lights"]], "near": [["orange-car/view-rails"]]},
+    "place-chmnl": {"far": [["orange-car/view-flat", "orange-car/view-flat-lights"]], "near": [["view-river"]]},
+    "place-fldcr": {"far": [["orange-car/view-homes", "orange-car/view-homes-lights"]], "near": [["view-roofs"]]}
+  },
+  "hours": {
+    "day": {"sky": "orange-car/view-sky", "row": 13, "lit": true, "day": true, "dark": 0},
+    "dusk": {"sky": "orange-car/view-sky", "row": 13, "lit": true, "day": false, "tone": {"N": "O", "g": "a", "m": "a", "M": "o"}, "dark": 0.7},
+    "night": {"sky": "orange-car/view-stars", "row": 13, "lit": false, "day": false, "moon": {"draw": "orange-car/view-moon", "x": 149, "y": 5}}
+  }
+}

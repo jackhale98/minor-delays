@@ -278,6 +278,8 @@ export function settle(layout: Layout, camp: Camp, sheet: Record<string, Frame>,
 export const carOf = (line: string) => `${line.toLowerCase()}-car`;
 /** The folder with a line's own plain platform, for its stations in a tunnel that don't have a folder. */
 export const plainOf = (line: string) => `${line.toLowerCase()}-plain`;
+/** The same for its stations out of doors. This one's layouts go by station, so each can have the same few pieces in an order of its own. */
+export const openOf = (line: string) => `${line.toLowerCase()}-open`;
 /** Every drawing in a folder of sheets, by name. */
 export function together(sheets: Sheet[]): Record<string, Frame> {
 	const all: Record<string, Frame> = {};
