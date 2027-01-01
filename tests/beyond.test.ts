@@ -677,13 +677,14 @@ describe('the page and the thing for home', () => {
 		expect(below(had).hides).toBe(false);
 	});
 	test('they move down with a station\'s place as soon as there\'s a file for one, and stay on the platform till then', () => {
-		const [other, keep] = Object.entries(fightContent.keeps).map(([id, k]) => [k.at, id] as const).find(([where]) => where && (!fightContent.beyond[where] || fightContent.beyond[where]!.by) && stations.includes(where))! as [string, string], kind = fightContent.keeps[keep]!.thing!;
-		const more = structuredClone(fightContent);
+		const [other, keep] = Object.entries(fightContent.keeps).map(([id, k]) => [k.at, id] as const).find(([where, k]) => where && !fightContent.keeps[k]!.hidden && !Object.values(fightContent.rooms).some((r) => r.at === where) && stations.includes(where))! as [string, string], kind = fightContent.keeps[keep]!.thing!;
+		const more = structuredClone(fightContent), none = structuredClone(fightContent);
+		delete none.beyond[other];
 		more.beyond[other] = structuredClone(PLACE);
 		// Moving it down takes its spot off the platform too.
 		for (const r of Object.values(more.rooms)) if (r.at === other) r.things = r.things.filter((t) => t.role !== 'keep');
 		more.weapons.another = { ...FOUND, from: other };
-		const before = lit({}, {}, other), after = lit({}, {}, other, more);
+		const before = lit({}, {}, other, none), after = lit({}, {}, other, more);
 		expect(before.hides).toBe(false);
 		for (const does of ['read', 'take']) expect(by(before, does)).toBe(does);
 		expect(kinds(before)).toEqual(expect.arrayContaining([kind, page(other)]));

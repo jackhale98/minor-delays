@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import { art } from '../src/art/index.ts';
-import { compose, deal, type Kit, type Layout, plainOf } from '../src/art/places.ts';
+import { compose, deal, type Kit, type Layout, openOf, plainOf } from '../src/art/places.ts';
 import { busiest, outfits, pieces } from '../src/art/trains.ts';
 import { fightContent, home, lines } from '../src/content/index.ts';
-import { dress, plain } from '../src/drawing/dress.ts';
+import { dress, hourOf, plain } from '../src/drawing/dress.ts';
 import { letter } from '../src/drawing/paint.ts';
 import { upClose } from '../src/drawing/pages.ts';
 import { Trains } from '../src/drawing/trains.ts';
@@ -149,6 +149,37 @@ describe('a line\'s own plain platform', () => {
 		expect(at(having, line.id, own, 'station', its.width)!.layout).toBe(its);
 		const other = [...lines.values()].find((l) => l.line.id !== line.id)!.line;
 		expect(at(having, other.id, other.stations.find((s) => !art.rooms[s.id])!.id, 'station')).toBe(null);
+	});
+	test('out of doors is a layout for each of its stations, if anybody\'s drawn them', () => {
+		for (const { line, places } of lines.values()) {
+			const ids = line.stations.map((s) => s.id), { [openOf(line.id)]: kinds } = art.rooms, outside = ids.filter((id, i) => placeAt(places, ids, i).open && !art.rooms[id]);
+			expect(Object.keys(kinds ?? {}).sort(), line.name).toEqual(kinds ? [...outside].sort() : []);
+			for (const id of outside) {
+				expect(at(art, line.id, id, 'station', width, true)?.layout, id).toEqual(kinds?.[id]);
+				expect(at(art, line.id, id, 'stop', width, true)?.layout, id).toEqual(kinds?.[id]);
+				if (kinds) expect(hourOf(art, line.id, true, 'day'), id).not.toBe(null);
+			}
+		}
+	});
+	test('has nothing left about out of doors that hides whoever\'s behind it', () => {
+		const left = [...lines.keys()].flatMap((line) => Object.values(art.rooms[openOf(line)] ?? {})).flatMap((kind) => (kind as Layout).stands ?? []);
+		expect(left.length).toBeGreaterThan(0);
+		for (const { draw } of left) expect(Number(art.things[draw]!.notes.hides?.[0] ?? 0) * 2, draw).toBeGreaterThanOrEqual(art.things[draw]!.frames.whole!.rows[0]!.length - 6);
+	});
+	test('has no two stations out of doors alike', () => {
+		for (const [id, kinds] of Object.entries(art.rooms)) if ([...lines.keys()].some((line) => openOf(line) === id)) expect(new Set(Object.values(kinds).map((k) => JSON.stringify((k as Layout).bays))).size).toBe(Object.keys(kinds).length);
+	});
+	test('is the Red Line\'s own at every station it has in the open', () => {
+		const { line, places } = lines.get('Red')!, ids = line.stations.map((s) => s.id), outside = ids.filter((_, i) => placeAt(places, ids, i).open);
+		expect(outside).toHaveLength(10);
+		for (const id of outside) for (const kind of ['station', 'stop']) expect(at(art, 'Red', id, kind, width, true), `${id} ${kind}`).not.toBe(null);
+	});
+	test('on the Blue and Orange Lines is still the one that\'s drawn in code', () => {
+		for (const on of ['Blue', 'Orange']) {
+			const { line, places } = lines.get(on)!, ids = line.stations.map((s) => s.id), outside = ids.filter((id, i) => placeAt(places, ids, i).open && !art.rooms[id]);
+			expect(outside.length).toBeGreaterThan(0);
+			for (const id of outside) for (const kind of ['station', 'stop']) expect(at(art, on, id, kind, width, true), id).toBe(null);
+		}
 	});
 	test('has a sign that every one of their names fits on', () => {
 		const fits = (sign: { rows: string[] }, name: string) => letter(null, name, 0, 0, '') + 10 <= sign.rows[0]!.length;
