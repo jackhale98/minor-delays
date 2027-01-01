@@ -8,7 +8,7 @@ export const switchboards: Switchboards = { growth: folder<Kind>(import.meta.glo
 /** A line's own board. Without a file of its own it has every kind there is, the plain ones first and then whatever does something. */
 export const boardFor = ({ growth, picks }: Switchboards, order?: string[]): Board => ({ kinds: growth, order: order ?? Object.keys(growth).sort((a, b) => +!!growth[a]!.does - +!!growth[b]!.does), picks });
 
-const trick = parts<Trick>({ dart: { far: more, lasts: more }, straddle: { stands: more } }), knack = parts<Knack>({ tie: {}, roll: { lasts: more }, burst: { of: whole }, cool: { of: whole }, follow: { near: more }, plow: { every: more } });
+const trick = parts<Trick>({ dart: { far: more, lasts: more }, straddle: { stands: more } }), knack = parts<Knack>({ tie: { costs: more }, roll: { lasts: more }, burst: { of: whole }, cool: { of: whole }, follow: { near: more }, plow: {} });
 const kind = fields<Kind>({ speed: more, counts: whole, share: more, does: maybe(trick()) }), pick = fields<Pick>({ name: word, text: word, does: knack() });
 /** How long a pick's text can be, the same as a power's. */
 const LONG = 60;

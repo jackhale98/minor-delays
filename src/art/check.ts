@@ -1,10 +1,11 @@
-import { inSight, tucked } from '../rules/beyond.ts';
+import { beyondAt, inSight, tucked } from '../rules/beyond.ts';
 import { isBoss } from '../rules/boss.ts';
 import { pieces as homes } from '../rules/builds.ts';
 import type { Behavior, FightContent, Place, Room } from '../rules/content.ts';
 import { armsIn, EDGES, skin } from './arms.ts';
+import { checkCustomer } from './customer.ts';
 import type { Frame, Palette, Sheet } from './grids.ts';
-import { calls, type Camp, carOf, type Kit, type Rooms, type Shades, type Waits } from './places.ts';
+import { calls, type Camp, carOf, type Kit, openOf, type Rooms, type Shades, type Waits } from './places.ts';
 import { aboard, type Ride, shown, STRETCH } from './ride.ts';
 import { MIRRORED, RIDES as FEEDS } from './rides.ts';
 import { type Outside, pieces } from './trains.ts';
@@ -30,8 +31,8 @@ export function checkLayouts(art: Art, content: FightContent): string[] {
 		const where = `art/places/${place}/kit.json: ${kind}`, all = Object.values(content.rooms), fleet = Object.entries(content.fleets).find(([line]) => carOf(line) === place)?.[1];
 		const of = (kind: string) => { const some = all.filter((r) => r.kind === kind && (r.at ?? place) === place), own = some.filter((r) => r.at); return own.length ? own : some; };
 		if ('kinds' in room) { for (const id of fleet ? [...fleet.ordinary, ...Object.keys(fleet.special), ...Object.values(fleet.own)] : []) if (content.rooms[id] && content.rooms[id].width !== room.width) say(`${where} is ${room.width} wide, and content/rooms/${id}.json is ${content.rooms[id].width}.`); continue; }
-		// A platform's does for home and for a lit one, unless they've got their own. It goes by the windows of a quiet ride too.
-		const uses = content.rooms[kind]?.theme === place || content.rooms[kind]?.at === place ? [[content.rooms[kind]]] : kind === 'platform' ? [[{ width: STRETCH }, ...['stop', 'home'].flatMap((k) => (kinds[k] ? [] : of(k)))]] : [of(kind)];
+		// Out of doors a line has a layout for each station, dark or lit. A platform's does for home and for a lit one, unless they've got their own. It goes by the windows of a quiet ride too.
+		const uses = content.rooms[kind]?.theme === place || content.rooms[kind]?.at === place ? [[content.rooms[kind]]] : Object.keys(content.fleets).some((line) => openOf(line) === place) ? [of('station'), of('stop')] : kind === 'platform' ? [[{ width: STRETCH }, ...['stop', 'home'].flatMap((k) => (kinds[k] ? [] : of(k)))]] : [of(kind)];
 		// One that's only part of a room is drawn as the whole of it.
 		const whole = (r: { width: number }) => (r as Room).part === undefined ? r.width : all.find((h) => h.before !== undefined && content.rooms[h.before] === r)?.width ?? r.width;
 		for (const some of uses) if (!some.some((r) => whole(r) === room.width)) say(some[0] ? `${where} is ${room.width} wide, and the room's ${whole(some[0])}, so it would never be seen.` : `${where} is for a room there isn't.`);
@@ -133,7 +134,7 @@ export function checkArt(art: Art, content: FightContent, notes: readonly string
 	for (const [id, names] of Object.entries(TOOLS)) need('tools', id, names);
 	// What's for home has been part of its room all along, and she has to spot it, so there's nothing on it at all.
 	const looksOf = (ids: string[]) => Object.values(rooms).flatMap((kinds) => Object.values(kinds)).flatMap((r) => ('kinds' in r ? [] : ids.flatMap((id) => r.looks?.[id] ?? [])));
-	const found = Object.values(content.keeps).flatMap((k) => { const there = content.beyond[k.at ?? '']; return k.thing && Object.entries(content.rooms).some(([id, r]) => (there ? Object.hasOwn(there.rooms, id) : r.at === k.at) && inSight(r)) ? [k.thing] : []; }), spotted = new Set([...found, ...looksOf(found)]);
+	const found = Object.values(content.keeps).flatMap((k) => { const there = beyondAt(content, k.at ?? ''); return k.thing && Object.entries(content.rooms).some(([id, r]) => (there ? Object.hasOwn(there.rooms, id) : r.at === k.at) && inSight(r)) ? [k.thing] : []; }), spotted = new Set([...found, ...looksOf(found)]);
 	for (const id of spotted) if (folders.things[id] && (folders.things[id].frames.glint || ['light', 'bright'].some((note) => folders.things[id]!.notes[note]))) say(`art/things/${id}: she has to spot it for herself, so it can't have a light or a glint.`);
 	const [wide = 0, tall = 0] = (folders.tools.case?.notes.inside ?? []).map(Number);
 	for (const { thing, from } of Object.values(content.tools)) {
@@ -198,6 +199,8 @@ export function checkGrowth(art: Art, content: FightContent, places: Record<stri
 		const does = content.enemies[boss]?.behavior;
 		// One that's inside something is in pieces, and so is what it's inside of.
 		if (does?.do === 'boss' && does.inside) { for (const piece of INSIDE) if (!art.places[theme!]?.[piece]) say(`art/places/${theme} [${piece}]: it's part of the boss at ${id}, and there's no drawing of it.`); continue; }
+		// One that's on its feet is drawn by the part that has it on them.
+		if (does?.do === 'boss' && does.afoot) { for (const what of checkCustomer(art.places[theme!] ?? {})) say(`art/places/${theme} ${what}`); continue; }
 		if (does?.do === 'boss' && does.rides) {
 			const its = art.places[theme!] ?? {}, drum = art.things[does.rides.drum], [many = 0] = (drum?.notes.turns ?? []).map(Number);
 			for (const piece of RIDES) if (!its[piece]) say(`art/places/${theme} [${piece}]: it's part of the boss at ${id}, and there's no drawing of it.`);

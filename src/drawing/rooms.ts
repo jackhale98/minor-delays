@@ -194,7 +194,9 @@ function outdoors(image: HTMLCanvasElement, behind: Passing, ground: number): vo
 	g.globalCompositeOperation = 'source-over';
 }
 /** By day the power's still off, so a dark platform is in the shade of its own roof. There's none over the track. */
-const SHADE = { day: 0.45, dusk: 0.62 }, SUN = { day: 0.3, dusk: 0.1 };
+const SHADE = { day: 0.45, dusk: 0.62 }, SUN = { day: 0.3, dusk: 0.1 }, SHADOW = '#071f2a';
+/** Whether there's daylight, and what kind. */
+const dayBy = (behind: Passing | null | undefined): 'day' | 'dusk' | null => (behind?.hour?.lit ? (behind.hour.day ? 'day' : 'dusk') : null);
 /** The row a car's windows are cut off at, which is where the floor starts in most rooms. */
 export const SILL = 66;
 
@@ -212,27 +214,35 @@ const deep = ({ sheet, layout }: Dress, wall: number): number => Math.max(0, ...
 /** A room strung together from its place's own drawings. It's painted while you're playing, so it makes only the pictures it needs. */
 function dressed(w: Where, palette: Palette, dress: Dress): Painted {
 	const tall = w.kind === 'beyond' ? tallest(w.bottom) : ROOM, rows = w.kind === 'beyond' ? Math.max(tall, deep(dress, w.top)) : ROOM;
-	const make = ({ sheet, layout, shades, sun }: Dress, lit: boolean) => {
+	// Out of doors the sky's the one there is, and by day a dark platform is only in the shade, as it is without drawings.
+	const behind = TRACKS.includes(w.kind) ? w.behind : null, day = dayBy(behind);
+	const make = ({ sheet, layout, shades, sun }: Dress, on: boolean) => {
+		const lit = on || !!day;
 		const c = compose(sheet, layout, palette, shades, lit, rows, w.top, sun), [image, g] = picture(c), name = sheet.sign?.notes.name, walled = (side: 'left' | 'right') => layout.past?.[side]?.some((name) => sheet[name]!.notes.wall);
 		if (name) for (const s of layout.also ?? []) if (s.draw === 'sign') letter(g, w.name, s.x - c.from + Number(name[0]), s.y + Number(name[1]), palette[lit ? 'w' : 'M']!);
 		// Whatever hangs over the track at the top stays there.
-		if (TRACKS.includes(w.kind)) return { image: second(image, picture(compose(sheet, { ...layout, also: [] }, palette, shades, lit, w.top, w.top, sun))[0], w, lit, walled('left') ? -c.from : undefined, walled('right') ? layout.width - c.from : undefined), lamps: c.lamps, from: c.from };
+		if (TRACKS.includes(w.kind)) {
+			const all = second(image, picture(compose(sheet, { ...layout, also: [] }, palette, shades, lit, w.top, w.top, sun))[0], w, lit, walled('left') ? -c.from : undefined, walled('right') ? layout.width - c.from : undefined);
+			if (day && !on) wash(all, SHADOW, SHADE[day]);
+			if (behind) outdoors(all, behind, 43);
+			return { image: all, lamps: c.lamps, from: c.from };
+		}
 		return { image, lamps: c.lamps, from: c.from };
 	};
 	const { layout, bright, then } = dress, { image, lamps, from } = make(dress, !!bright), later = w.kind === 'station' || w.end || w.lights === 'off' ? make(then ?? dress, !then || !!then.bright) : null;
-	return { image, tall, lit: later?.image ?? null, then: then && !then.bright ? later?.lamps : null, lamps, over: null, from, night: palette[layout.light?.night ?? ''], above: layout.sky === 'open' ? '' : w.kind === 'car' ? palette.j! : palette.K!, below: w.kind === 'car' ? palette.K! : palette.j! };
+	return { image, tall, lit: later?.image ?? null, then: then && !then.bright ? later?.lamps : null, lamps, over: null, from, night: palette[layout.light?.night ?? ''], above: behind ? behind.above : layout.sky === 'open' ? '' : w.kind === 'car' ? palette.j! : palette.K!, below: w.kind === 'car' ? palette.K! : palette.j! };
 }
 
 export function paintRoom(w: Where, palette: Palette, dress?: Dress | null, scraps: Scraps = {}): Painted {
 	if (dress) return dressed(w, palette, dress);
-	const { behind } = w, day = behind?.hour?.lit ? (behind.hour.day ? 'day' : 'dusk') : null, make = (lit: boolean) => {
+	const { behind } = w, day = dayBy(behind), make = (lit: boolean) => {
 		const [image, g] = blank(w.width, ROOM), roll = dice(w.name + w.kind);
 		if (w.kind === 'car') { car(g, w, palette, roll, scraps); return image; }
 		if (w.kind === 'tunnel') { tunnel(g, w, palette, roll, scraps); if (day) wash(image, '#a9b8a4', SUN[day]); if (behind) outdoors(image, behind, w.top - 8); return image; }
 		const on = lit || w.kind === 'home' || w.kind === 'passage' || w.kind === 'stop', bright = on || !!day;
 		station(g, w, palette, roll, scraps, bright, on);
 		const ended = ends(image, w, bright), all = second(ended, ended, w, bright);
-		if (day && !on) wash(all, '#071f2a', SHADE[day]);
+		if (day && !on) wash(all, SHADOW, SHADE[day]);
 		if (behind) outdoors(all, behind, 43);
 		return all;
 	};

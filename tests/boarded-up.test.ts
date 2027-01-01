@@ -10,7 +10,7 @@ import { ALL, arrive, near, place } from './parts/there.ts';
 
 const { beyond, rooms, barriers, tools } = fightContent, [AT, PLACE] = Object.entries(beyond).find(([, b]) => b.by)!, BARRIER = barriers[PLACE.by!]!, [TOOL] = BARRIER.needs as [string], END = PLACE.in;
 const LIT = Object.values(rooms).find((r) => r.kind === 'stop' && r.at === AT)!, DOWN = LIT.uses!.find((u) => u.does === 'down')!;
-const door = (s: Shift) => f(s).things.find((t) => t.x === DOWN.x && t.y === DOWN.y)?.kind, to = (s: Shift, does: string) => { const u = rooms[f(s).room]!.uses!.find((o) => o.does === does)!; place(s, u.x, u.y + 16); };
+const door = (s: Shift) => f(s).things.find((t) => t.x === DOWN.x && t.y === DOWN.y)?.kind;
 const give = (s: Shift) => { s.run.tools = [TOOL]; return s; };
 /** On the platform with its lights on, whether or not she's got what opens it. */
 const lit = (has: boolean, opened: string[] = []) => { const s = start(undefined, { ...near(AT).from, lit: [home.station, AT], tools: has ? [TOOL] : [], opened, seed: 3 }, ALL); getOffAt(s, AT); return s; };
@@ -48,11 +48,10 @@ describe('somewhere boarded up', () => {
 		// Next time it's open whatever she has with her.
 		expect(door(lit(false, [platformDoor(AT)]))).toBe(PLACE.door);
 	});
-	test('the page and what there is to take home stay on the platform, for somebody who can\'t get in', () => {
+	test('the page and what there is to take home are in there, and not on the platform', () => {
 		const s = lit(false);
 		expect(toTake(s.content, s.run)).toBeDefined();
-		for (const does of ['read', 'take'] as const) { to(s, does); expect(s.near?.does).toBe(does); }
-		expect(rooms[END]!.uses!.some((u) => u.does === 'read' || u.does === 'take')).toBe(false);
+		for (const does of ['read', 'take']) expect([LIT, rooms[END]!].map((r) => r.uses!.filter((u) => u.does === does).length), does).toEqual([0, 1]);
 	});
 	test('burning it out pays once, with cards as good as from the far end', () => {
 		const s = lit(true);

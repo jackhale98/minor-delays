@@ -46,6 +46,7 @@ The 30 station ideas for the Blue and Orange lines come down to these.
 | **Rattles in the floor** before something looks out, and goes back down if something heavy lands on it | The steel covers over a pit | The repair shop at Wellington | `rattles` |
 | **One half or the other,** and she can change which | Power from a third rail, or from a wire | Airport's switch room | `switches` |
 | **Leaves nothing to stand on** but what's there | Cars of a big wheel, a broken bridge | Wonderland | `swings` |
+| **Runs when she starts it,** the way it points, and takes the feet of whatever's in between | Floor polishers, with a boss to knock over | The bargain basement under Downtown Crossing, which is only on the test page so far | `shops` |
 | **Reacts when it's hit** | Fish tanks, heaps, pushcarts, a piano | Aquarium, Orient Heights, Wellington, Haymarket, Massachusetts Avenue | Breaking, rolling, scattering, flashing, spilling, `bumps`, `shoves`, `plays` |
 
 We thought Maverick didn't need a part, but its plates, the order they go in and the bulbs that show it all have to agree, so they're one. It's the same with Green Street's portraits: who's in which frame, what she aims at and the eyes on the move.

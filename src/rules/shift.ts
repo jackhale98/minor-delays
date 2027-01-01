@@ -215,8 +215,8 @@ export class Shift {
 		raise(this.run.fight!, near.build!);
 		return near.build!;
 	}
-	/** Whether the station's page, what there is to take home and any tool are down in the place below it. They aren't if there's something in the way of that. */
-	get #below(): boolean { return this.#down && !beyondAt(this.content, this.here)!.by; }
+	/** Whether the station's page, what there is to take home and any tool are down in the place below it. */
+	get #below(): boolean { return this.#down; }
 	/** Whether there's a place below the platform she's on. */
 	get #down(): boolean { const { fight } = this.run; return !!beyondAt(this.content, this.here) && !!this.content.rooms[fight!.room]!.uses?.some((u) => u.does === 'down'); }
 	/** Whether something to take home is still down there. */
@@ -230,7 +230,7 @@ export class Shift {
 	}
 	/** Whether she's near enough to use it. Out of the open end of some stairs, the way up them counts across all of it, no farther off than the spot's `reach`. */
 	#within(u: Use): boolean {
-		const { things, player: p } = this.run.fight!, near = Math.hypot(u.x - p.x, u.y - p.y) <= u.reach;
+		const { things, player: p } = this.run.fight!, near = Math.hypot(Math.max(0, Math.abs(u.x - p.x) - (u.across ?? 0)), u.y - p.y) <= u.reach;
 		if (near || u.does !== 'up') return near;
 		// The open end is the side of the stairwell that the spot's just outside, left or right.
 		const out = (box: Box, x: number) => Math.max(box[0] - x, x - box[2]), box = things.find((t) => this.content.things[t.kind]!.stairs && t.box && out(t.box, u.x) >= 0 && out(t.box, u.x) <= 12 && u.y > t.box[1] && u.y < t.box[3])?.box;

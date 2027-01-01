@@ -15,10 +15,10 @@ const CLEAR = 0.14;
 
 /** How many of a train's next stations it could be seen as far as, and how many of the next trains here are on the sign. */
 const AHEAD = 3, NEXT = 3;
-/** The next few trains here, soonest first, with at least one each way if there is one. They're the ones she's asked to look after first. */
-export function soonest<R extends { direction: 0 | 1 }>(rows: readonly R[]): R[] {
-	const next = rows.slice(0, NEXT), other = rows.slice(NEXT).find((r) => next.every((n) => n.direction !== r.direction));
-	return other ? [...next.slice(0, -1), other] : next;
+/** The next few trains here, soonest first. They're the ones she's asked to look after first. The one that's `mine` is always there, and there's at least one each way, and for each branch still ahead, before any has two. */
+export function soonest(line: Line, here: number, rows: readonly BoardRow[], mine: string | null = null): BoardRow[] {
+	const first = ([0, 1] as const).flatMap((way) => runsOf(line).flatMap((run) => (run.includes(here) && rows.find((r) => r.direction === way && run.includes(r.to))) || [])).sort((a, b) => a.at - b.at), all = new Set([...rows.filter((r) => r.service === mine), ...first, ...rows]), next = [...all].slice(0, NEXT);
+	return rows.filter((r) => next.includes(r));
 }
 
 /** A train on the switchboard. `row` is what this platform's board says of it, if it's still to come here. */
@@ -29,6 +29,7 @@ export const stretches = (line: Line): Stretch[] => [...stretchesOf(line)];
 
 /** Every train that's really out on the line, and those on the sign even if they haven't set out. `rows` is the board at `here`, where she's standing. It asks nobody anything. `full` says how full one is that isn't coming here. With buses in place of trains on some of the stretches, the trains turn back where those begin, on either side, and there's nothing in between. `closed` is which those are. */
 export function lamps(line: Line, timetable: Timetable, now: number, live: LiveTrip[] | null, rows: readonly BoardRow[], here: number, full: (trip: string, next: number, run: number) => BoardRow['load'] = () => 'busy', closed: readonly boolean[] = []): Lamp[] {
+	const soon = soonest(line, here, rows);
 	// Everything here is counted along the way a train goes, and only what comes out of it is by the list of stretches.
 	const runs = runsOf(line), along = alongOf(line), shut = along.map((on) => on.map((i) => !!closed[i])), place = (run: number, station: number) => runs[run]!.indexOf(station);
 	const lamp = (trip: string, run: number, direction: 0 | 1, at: number, stops: { to: number; at: number }[], parked: boolean, there = false): Lamp => {
@@ -37,11 +38,11 @@ export function lamps(line: Line, timetable: Timetable, now: number, live: LiveT
 		const row = (!there && mine >= 0 && rows.find((r) => r.trip === trip)) || null, name = there ? `${trip} there` : trip, next = direction ? Math.floor(at) : Math.ceil(at) - 1, to = Math.min(last - 1, Math.max(0, !row ? next : direction ? Math.min(next, mine - 1) : Math.max(next, mine)));
 		// Where the buses start, the stretch it's on is the one with trains.
 		const on = closed[to] ? [Math.floor(at), Math.ceil(at) - 1].find((i) => closed[i] === false) ?? to : to, ahead = stops.filter((s) => clear(closed, at, place(run, s.to)));
-		return { id: row?.service ?? name, on: along[run]![on]!, run, at: Math.min(1 - CLEAR, Math.max(CLEAR, at - on)), load: ABOARD[row?.load ?? (ahead[0] ? full(trip, ahead[0].to, run) : 'busy')], next: ahead.slice(0, AHEAD).map((s) => ({ to: s.to, left: (s.at - now) / 1e3 })), trip: name, direction, row, parked, wanted: !!row && soonest(rows).includes(row) };
+		return { id: row?.service ?? name, on: along[run]![on]!, run, at: Math.min(1 - CLEAR, Math.max(CLEAR, at - on)), load: ABOARD[row?.load ?? (ahead[0] ? full(trip, ahead[0].to, run) : 'busy')], next: ahead.slice(0, AHEAD).map((s) => ({ to: s.to, left: (s.at - now) / 1e3 })), trip: name, direction, row, parked, wanted: !!row && soon.includes(row) };
 	};
 	// One on the far side of the buses isn't the one that comes here, even if the timetable has them as the same trip.
 	const out = stillOut(line, dots(line, timetable, now, live), closed).map((d) => lamp(d.trip, d.run, d.direction, d.at, d.ahead, false, !clear(shut[d.run]!, d.at, place(d.run, here))));
-	for (const next of soonest(rows)) {
+	for (const next of soon) {
 		if (out.some((l) => l.row?.trip === next.trip)) continue;
 		const way = next.direction;
 		// Where it starts from: the first stop the feed has for it, or the first one the timetable does.
@@ -68,16 +69,20 @@ export function since(line: Line, out: readonly Lamp[], closed: readonly boolean
 	return all.map(([a, b], i) => Math.min(AGES, ...out.filter((l) => !l.parked && past(l, i)).map((l) => (l.direction ? been(l) - minutes[b]! : minutes[a]! - been(l)))));
 }
 
-/** The wait she's on, as it's kept on the device: at which station, when that was, how much she's been given there, the board, and the numbers of the trains she's looked after. A station can be on two lines, so there's which of them too. */
-export interface Wait { at: string; line?: string; when: number; paid: number; board: Kept; numbers: Record<string, string> }
+/** The wait she's on, as it's kept on the device: at which station, which way she's going and where that ends, when that was, how much she's been given there, the board, and the numbers of the trains she's looked after. A station can be on two lines, so there's which of them too. */
+export interface Wait { at: string; line?: string; way?: 0 | 1; by?: string; when: number; paid: number; board: Kept; numbers: Record<string, string> }
 
 /** The switchboard while she's at one platform. It's put away and taken out again as it was, and the trains move on meanwhile. */
 export class Switches {
 	readonly line: Stretch[];
 	readonly state: Switchboard;
 	lamps: Lamp[] = [];
-	/** What the train she's waiting for is known by, and how long until this is put away for it. Until she picks one it's whichever comes first. */
+	/** What the train she's waiting for is known by, and how long until this is put away for it. */
 	mine: string | null = null; left = Infinity;
+	/** Which way she's going, once she's said. Hers is the next one that way. */
+	way: 0 | 1 | null = null;
+	/** The station those trains end at, where more than one's that way. */
+	by: string | null = null;
 	since: number[] = []; #choose: number | undefined;
 	/** The switches she's tapped, in order. Two fingers can come down at once, and each goes in its turn. */
 	#cuts: number[] = [];
@@ -107,8 +112,8 @@ export class Switches {
 		for (const l of this.lamps) if (l.row) this.#known.set(l.trip, l.id); else l.id = this.#known.get(l.trip) ?? l.id;
 		this.since = since(on, this.lamps, closed);
 		this.#front = front;
-		// If buses have taken over, or stopped, and the train she was seeing in isn't going there now, that round never was.
-		const { job } = this.state, cut = job && !job.last && this.line.some((_, i) => !!closed[i] !== !!this.closed[i]) && !this.lamps.some((l) => l.id === job.train && l.next.some((n) => n.to === job.to));
+		// If buses have taken over, or stopped, and a train she was seeing in isn't going there now, that round never was.
+		const { job } = this.state, cut = job && !job.last && this.line.some((_, i) => !!closed[i] !== !!this.closed[i]) && !job.trains.every((t) => t.in || this.lamps.some((l) => l.id === t.train && l.next.some((n) => n.to === t.to)));
 		this.closed = closed;
 		if (cut) this.putAway('left');
 	}
@@ -119,14 +124,14 @@ export class Switches {
 		this.left -= dt;
 		this.#choose = undefined;
 		this.#news.push(...this.state.happened);
-		for (const h of this.state.happened) if (h.type === 'marked') this.#note(h.train);
+		for (const h of this.state.happened) if (h.type === 'marked') h.trains.forEach((t) => this.#note(t));
 		return this.state.happened;
 	}
 	#note(train: string): void { const l = this.numbers[train] ? undefined : this.lamps.find((l) => l.id === train), number = l && this.#front(l.trip); if (number) this.numbers[train] = number; }
 	/** Everything there is to draw since the last time, once each. */
 	news(): Clack[] { const all = this.#news; this.#news = []; return all; }
 	/** One that hadn't set out when the round started may have by now, and the platform's sign can say so. */
-	putAway(why: Parameters<typeof putAway>[2]): Clack[] { if (this.state.job) this.#note(this.state.job.train); putAway(this.state, this.board, why); this.#cuts = []; this.#news.push(...this.state.happened); return this.state.happened; }
+	putAway(why: Parameters<typeof putAway>[2]): Clack[] { for (const t of this.state.job?.trains ?? []) this.#note(t.train); putAway(this.state, this.board, why); this.#cuts = []; this.#news.push(...this.state.happened); return this.state.happened; }
 	/** What there is to keep of it. */
 	get kept(): Kept { return keeps(this.state); }
 	/** How much of the growth on a train she's got off it, from 0 to 1. */
