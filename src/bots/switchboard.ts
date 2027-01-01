@@ -3,7 +3,7 @@ import { boardFor, switchboards } from '../content/switchboard.ts';
 import { type Lamp, Switches } from '../play/switches.ts';
 import { STEP } from '../rules/fight.ts';
 import { random } from '../rules/random.ts';
-import { type Board, type Crawler, edge as ends, type Job, pace, RULES, type Switchboard } from '../rules/switchboard.ts';
+import { type Board, type Crawler, edge as ends, type Job, pace, RULES, type Stretch, type Switchboard, ways } from '../rules/switchboard.ts';
 import { board as rowsAt } from '../trains/board.ts';
 import type { LiveTrip } from '../trains/types.ts';
 
@@ -39,17 +39,21 @@ export interface Round { trains: number; kept: boolean; last: boolean; lasted: n
 export interface Trial { both?: boolean; holding?: string[] }
 
 /** The stretch to cut now, if any's worth it. With a few trains marked she looks after each of them, and does whatever's most pressing. */
-function choose(s: Switchboard, board: Board, lights: readonly Lamp[], { way }: Player, chance: { seed: number }): number | undefined {
+function choose(s: Switchboard, board: Board, line: readonly Stretch[], lights: readonly Lamp[], { way }: Player, chance: { seed: number }): number | undefined {
 	const { kinds } = board, { job } = s, marked = job ? job.trains.flatMap((t) => (t.in ? [] : lights.filter((l) => l.id === t.train))) : [], last = s.dark.length - 1, picks: { i: number; good: number }[] = [];
 	if (!job || !marked.length) return undefined;
-	const place = (g: Crawler) => g.on + g.at, does = (g: Crawler) => kinds[g.kind]!.does?.do, holds = (g: Crawler, i: number) => (g.node === null ? g.on === i : g.node === i || g.node === i + 1);
+	/** Which stretches meet at a station, and how far everywhere is from each of her trains. */
+	const meet = (node: number) => line.flatMap((ends, i) => (ends.includes(node) ? [i] : [])), fars = new Map(marked.map((l) => [l.id, ways(line, l.on, l.at)])), apart = (i: number, at: number, far: Map<number, number>) => Math.min(at + far.get(line[i]![0])!, 1 - at + far.get(line[i]![1])!);
+	const does = (g: Crawler) => kinds[g.kind]!.does?.do, holds = (g: Crawler, i: number) => (g.node === null ? g.on === i : line[i]!.includes(g.node));
 	const cool = (i: number) => i >= 0 && i <= last && !s.dark[i] && !s.hot[i] && !s.waits.includes(i), empty = (i: number) => !s.growth.some((g) => holds(g, i)), can = (i: number) => cool(i) && (s.fuses >= 1 || empty(i));
 	const eel = (i: number) => s.growth.some((g) => does(g) === 'dart' && !g.asleep && g.on === i), plain = s.growth.filter((g) => does(g) !== 'dart' && g.node === null), awake = plain.filter((g) => !g.asleep && !s.dark[g.on]);
 	const aboard = (l: Lamp) => s.trains[l.id]!.now, rides = marked.filter(aboard).sort((a, b) => aboard(b) - aboard(a));
 	if (way === 'any') { const all = s.growth.filter((g) => can(g.on)), train = rides.find((l) => can(l.on)); return train && random(chance) < 0.3 ? train.on : all.length ? all[Math.floor(random(chance) * all.length)]!.on : undefined; }
+	/** The one it's going onto after this. */
+	const next = (l: Lamp) => { const end = line[l.on]![l.direction]!, all = meet(end).filter((i) => i !== l.on && line[i]![l.direction ? 0 : 1] === end); return all.find((i) => l.next.some((n) => n.to === line[i]![l.direction])) ?? all[0]; };
 	/** The stretch another train would clear, by the switch it's on, and how many are there. */
-	const swept = s.picks.some((id) => board.picks[id]!.does.do === 'plow') ? lights.filter((l) => !l.parked && !marked.includes(l) && can(l.on)).map((l) => ({ i: l.on, n: plain.filter((g) => g.on === l.on + (l.direction ? 1 : -1)).length })).filter(({ n }) => n > 1) : [];
-	const its = (g: Crawler) => marked.find((l) => l.id === g.to) ?? marked[0]!, off = (g: Crawler) => { const l = its(g); return Math.abs(place(g) - l.on - l.at); }, going = (g: Crawler) => !(g.back && !g.over), fast = pace(s, lights), late = (l: Lamp) => job.trains.find((t) => t.train === l.id)!.left < aboard(l) * (RULES.dark + RULES.cool) + 10;
+	const swept = s.picks.some((id) => board.picks[id]!.does.do === 'plow') ? lights.filter((l) => !l.parked && !marked.includes(l) && can(l.on)).map((l) => ({ i: l.on, n: plain.filter((g) => g.on === next(l)).length })).filter(({ n }) => n > 1) : [];
+	const its = (g: Crawler) => marked.find((l) => l.id === g.to) ?? marked[0]!, off = (g: Crawler) => { const l = its(g); return g.on === l.on ? Math.abs(g.at - l.at) : apart(g.on, g.at, fars.get(l.id)!); }, going = (g: Crawler) => !(g.back && !g.over), fast = pace(s, lights), late = (l: Lamp) => job.trains.find((t) => t.train === l.id)!.left < aboard(l) * (RULES.dark + RULES.cool) + 10;
 	if (way === 'nearest') { const g = awake.filter((g) => can(g.on)).sort((a, b) => off(a) - off(b))[0]; return g && off(g) < 1.5 ? g.on : rides.find((l) => can(l.on))?.on; }
 	if (way === 'most') {
 		const train = rides.find((l) => can(l.on) && (late(l) || empty(l.on) || s.fuses >= 2));
@@ -60,26 +64,35 @@ function choose(s: Switchboard, board: Board, lights: readonly Lamp[], { way }: 
 	// Somebody good knows it's only what's near the middle that's caught.
 	const edge = ends(s, lights), caught = (i: number) => plain.filter((g) => g.on === i && !s.dark[i] && (g.asleep > 0.2 || (g.at > edge && g.at < 1 - edge)));
 	/** What goes too, when there's a pick for that. */
-	const tie = s.picks.some((id) => board.picks[id]!.does.do === 'tie'), tied = (i: number) => (tie ? [i - 1, i + 1].filter((j) => cool(j) && !eel(j)).map((j) => caught(j).length).reduce((a, b) => Math.max(a, b), 0) : 0);
-	/** Where one will be in a moment, along the whole line. */
-	const then = (g: Crawler) => { const l = its(g), way = Math.sign(l.on + l.at - place(g)) || 1; return place(g) + (going(g) ? way : -way) * fast * 0.7; };
+	const tie = s.picks.some((id) => board.picks[id]!.does.do === 'tie'), tied = (i: number) => (tie ? line.flatMap((ends, j) => (j !== i && ends.some((n) => line[i]!.includes(n)) ? [j] : [])).filter((j) => cool(j) && !eel(j)).map((j) => caught(j).length).reduce((a, b) => Math.max(a, b), 0) : 0);
+	/** Whether the way to its train is toward the end of its stretch that's listed second, and the stretch past either end, on the way there or away from it. */
+	const up = (g: Crawler) => { const l = its(g), far = fars.get(l.id)!; return g.on === l.on ? l.at >= g.at : far.get(line[g.on]![1])! < far.get(line[g.on]![0])!; };
+	const past = (g: Crawler, end: 0 | 1, near: boolean) => { const far = fars.get(its(g).id)!; return meet(line[g.on]![end]).filter((i) => i !== g.on).sort((a, b) => (near ? 1 : -1) * (apart(a, 0.5, far) - apart(b, 0.5, far)))[0]; };
+	/** Where one will be in a moment. */
+	const then = (g: Crawler): { on: number | undefined; at: number } => {
+		const way = up(g) === going(g) ? 1 : -1, at = g.at + way * fast * 0.7;
+		if (at > 0 && at < 1) return { on: g.on, at };
+		const end = at >= 1 ? 1 : 0, on = past(g, end, going(g)), over = end ? at - 1 : -at;
+		return { on, at: on !== undefined && line[on]![0] === line[g.on]![end] ? over : 1 - over };
+	};
 	for (const { i, n } of swept) if (!eel(i)) picks.push({ i, good: 4.5 + n });
 	for (const train of marked) {
-		const spot = train.on + train.at, now = aboard(train), hurry = late(train), big = s.growth.find((g) => g.node !== null && !g.asleep && its(g) === train && off(g) < 2.2);
+		const now = aboard(train), hurry = late(train), big = s.growth.find((g) => g.node !== null && !g.asleep && its(g) === train && off(g) < 2.2);
 		if (now && can(train.on) && (empty(train.on) || hurry)) picks.push({ i: train.on, good: hurry ? 9 : 2 });
 		// The big one needs both sides, one right after the other.
-		if (big) for (const [i, other] of [[big.node! - 1, big.node!], [big.node!, big.node! - 1]] as const) if (can(i) && !eel(i) && (s.dark[other]! > RULES.starve + 0.2 || (s.fuses >= 2 && cool(other) && !eel(other) && big.age > 1))) picks.push({ i, good: s.dark[other] ? 9 : 4 });
-		for (const side of [-1, 1]) {
-			const all = awake.filter((g) => its(g) === train && Math.sign(place(g) - spot) === side).sort((a, b) => off(a) - off(b)), to = (g: Crawler) => (side > 0 ? g.at : 1 - g.at);
+		if (big) for (const i of meet(big.node!)) for (const other of meet(big.node!)) if (i !== other) if (can(i) && !eel(i) && (s.dark[other]! > RULES.starve + 0.2 || (s.fuses >= 2 && cool(other) && !eel(other) && big.age > 1))) picks.push({ i, good: s.dark[other] ? 9 : 4 });
+		for (const side of [0, 1] as const) {
+			const end = line[train.on]![side], [low, high] = [0, 1].map((at) => ways(line, train.on, at)) as [Map<number, number>, Map<number, number>], from = (g: Crawler) => (g.on === train.on ? +(g.at > train.at) : +(apart(g.on, g.at, high) < apart(g.on, g.at, low)));
+			const all = awake.filter((g) => its(g) === train && from(g) === side).sort((a, b) => off(a) - off(b)), to = (g: Crawler) => (up(g) ? 1 - g.at : g.at);
 			for (const i of new Set(all.map((g) => g.on))) if (can(i) && !eel(i)) {
-				const n = caught(i).length + tied(i), here = all.filter((g) => g.on === i), urgent = i === train.on ? here.some((g) => going(g) && off(g) < RULES.reach + fast * 1.2) : i === train.on + side && !cool(train.on) && !s.dark[train.on] && here.some((g) => going(g) && to(g) < edge + fast * 0.6);
+				const n = caught(i).length + tied(i), here = all.filter((g) => g.on === i), urgent = i === train.on ? here.some((g) => going(g) && off(g) < RULES.reach + fast * 1.2) : line[i]!.includes(end) && !cool(train.on) && !s.dark[train.on] && here.some((g) => going(g) && to(g) < edge + fast * 0.6);
 				// Whether there'd be more in the middle in a moment.
-				const soon = plain.filter((g) => !g.asleep && then(g) > i + edge && then(g) < i + 1 - edge).length;
+				const soon = plain.filter((g) => { const { on, at } = then(g); return !g.asleep && on === i && at > edge && at < 1 - edge; }).length;
 				if (n >= 3 && soon <= n) picks.push({ i, good: 5 + n }); else if (n >= 2 && soon < n && s.fuses >= 2) picks.push({ i, good: 3 + n }); else if (n >= 1 && urgent) picks.push({ i, good: 6 + n });
 			}
 			// Shut the way in front of the first, just before it gets there, if that's free. The rest catch up.
 			const first = all.find(going);
-			if (first && first.on !== train.on && to(first) / fast < 1.1) { const next = first.on - side; if (cool(next) && empty(next) && (!tie || s.fuses >= 2)) picks.push({ i: next, good: next === train.on ? 5.5 : 4.5 }); }
+			if (first && first.on !== train.on && to(first) / fast < 1.1) { const next = past(first, up(first) ? 1 : 0, true)!; if (cool(next) && empty(next) && (!tie || s.fuses >= 2)) picks.push({ i: next, good: next === train.on ? 5.5 : 4.5 }); }
 		}
 	}
 	return picks.sort((a, b) => b.good - a.good)[0]?.i;
@@ -110,7 +123,7 @@ export function sit(from: number, player: Player, seed: number, { minutes = 10, 
 			if (s.offers.length || s.roads.length) { const some = s.taking === null ? 2 : s.picks.length + 1; if (!holding || s.roads.length) game.choose(s.roads.length && both !== undefined ? +both : s.roads.length && player.way === 'herds' ? +(s.row > 1) : Math.floor(random(chance) * some)); else s.offers = []; next += 1.2; }
 			// Anyone who's looking sees it when a switch she never meant to press is waiting, and takes it back.
 			else if (wrong !== null && s.waits.includes(wrong) && player.way !== 'any') { game.cut(wrong); wrong = null; }
-			else { const best = choose(s, board, game.lamps, player, chance); if (best !== undefined) { const at = random(chance) < player.slips ? Math.min(s.dark.length - 1, Math.max(0, best + (random(chance) < 0.5 ? -1 : 1))) : best; wrong = at === best ? null : at; game.cut(at); } }
+			else { const best = choose(s, board, game.line, game.lamps, player, chance); if (best !== undefined) { const at = random(chance) < player.slips ? Math.min(s.dark.length - 1, Math.max(0, best + (random(chance) < 0.5 ? -1 : 1))) : best; wrong = at === best ? null : at; game.cut(at); } }
 		}
 		const was = s.job, by = game.lamps.filter((l) => was?.trains.some((t) => t.train === l.id)), fuses = s.fuses;
 		let cut = false;

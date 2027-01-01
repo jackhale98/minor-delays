@@ -139,7 +139,8 @@
 			if (!l) continue;
 			const y = lane(l), step = l.direction ? 1 : -1, legs = path(l, j.to);
 			for (const [n, [p, b]] of legs.entries()) { const a = n ? p : train(l), from = Math.min(a, b), far = Math.abs(b - a); if ((b - a) * step > 0) { block(WAY, from, y - 4, far, 9); for (let x = a + (n ? 2 : 14) * step + ((calm ? 0 : t * 14) % 8) * step; (b - x) * step > 3; x += 8 * step) for (let k = 0; k < 3; k++) { block(JOB, x + k * step, y - 2 + k, 1, 1); block(JOB, x + k * step, y + 2 - k, 1, 1); } } }
-			if (legs.length > 1) for (const s of crossed(l, j.to)) joins(WAY, s);
+			// Over the top as well, if it's on a branch that isn't beside where its flag is.
+			if (legs.length > 1 || (legs[0] && Math.abs(legs[0][1] - post(j.to)) > 1)) for (const s of crossed(l, j.to)) joins(WAY, s);
 		}
 		for (const [i, s] of stations.entries()) for (const p of posts[i]!) { const x = box.x + p * wide, mark = i === here; block(C.k!, x - 2, middle - 23, 4, 46); block(mark ? C.a! : lit.has(s.id) ? C.w! : C.G!, x - 1, middle - (mark ? 26 : 22), 2, mark ? 50 : 44); if (mark) block(C.a!, x - 4, middle - 28, 8, 3); }
 		for (const { to: end } of ways) { const b = post(end), side = b > place(count - 1, 0.9) ? 11 : 0, wave = beat ? 1 : 0; block(C.k!, b - 2, middle - 35, 4, 14); block(C.w!, b - 1, middle - 34, 2, 13); block(C.k!, b - side, middle - 35, 11, 9); block(JOB, b + 1 - side, middle - 34, 9, 7); block(C.k!, b + (side ? -10 : 7), middle - 32 + wave, 3, 3); }
@@ -266,7 +267,7 @@
 
 <div class="page" bind:this={page}>
 	<canvas bind:this={canvas} style:width="{box.width * dot}px" style:height="{box.height * dot}px"></canvas>
-	{#each names as { i, name, x, side } (i)}<span class={['name', side, flags.includes(i) && 'goal']} style:left="{x}px" style:bottom="calc(100% - {(middle - (flags.includes(i) ? 36 : 26)) * dot}px)">{name}</span>{/each}
+	{#each names as { i, name, x, side } (i)}<span class={['name', side, flags.includes(i) && 'goal']} style:left="{x}px" style:bottom="calc(100% - {(middle - (flags.includes(i) ? 36 : long > count ? 30 : 26)) * dot}px)">{name}</span>{/each}
 	{#if !asked}{#each { length: count }, i}
 		<button class="stretch" aria-label="{stations[board.line[i]![0]]!.name} to {stations[board.line[i]![1]]!.name}{dark[i] ? ', dark' : ''}" tabindex="-1" style:left="{place(i, 0) * dot}px" style:width="{wide * dot}px" style:top="{(middle - 26) * dot}px" onpointerdown={(e) => { e.preventDefault(); keys = false; at = i; press(i); }} onclick={(e) => { if (!e.detail) press(i); }}></button>
 	{/each}{/if}
