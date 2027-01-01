@@ -226,7 +226,7 @@ export class Game extends Made {
 
 	#everywhere(): Subway { return new Subway(this.#lines.runs.map((r) => ({ id: r.route, stations: r.stations })), this.#feed); }
 	/** The lines she can ride: home's own, and any she has a room for. */
-	get hers(): string[] { return [...new Set([this.world.home.line, ...this.#won.flatMap((id) => this.content.rooms[id]?.line ?? [])])]; }
+	get hers(): string[] { return [...new Set([this.world.home.line, ...this.#won.flatMap((id) => { const room = this.content.rooms[id]; return room?.line && !room.hidden ? [room.line] : []; })])]; }
 	/** For testing: a line that's open on the map as well. */
 	also: string | null = null;
 	/** The lines that are open on the map. */
@@ -443,7 +443,7 @@ export class Game extends Made {
 		return false;
 	}
 	/** Whose room she'd be in at home. */
-	roomLine(from = this.content.rooms[this.save.room ?? '']?.line ?? this.world.home.line): string { return this.#won.includes(roomFor(this.content, from)) ? from : this.world.home.line; }
+	roomLine(from = this.content.rooms[this.save.room ?? '']?.line ?? this.world.home.line): string { return this.hers.includes(from) && this.#won.includes(roomFor(this.content, from)) ? from : this.world.home.line; }
 	/** Home, with nothing started yet: in the room for a line, if that's hers, or the first one. Unless it's said which, it's the room she was last in. */
 	begin(from?: string, held?: Pick<Run, 'powers' | 'paid'>): void {
 		if (this.save.camp) { this.save.camp = null; this.keep(); }

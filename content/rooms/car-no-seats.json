@@ -18,9 +18,10 @@
       "first": 1.5,
       "rests": 1.6,
       "warns": 1.6,
-      "many": 1,
+      "many": 2,
       "has": [
-        { "thing": "moving-fridge", "long": 30, "wide": 38, "speed": 60, "gathers": 210, "damage": 12, "sounds": { "warns": "fridge-rocks", "comes": "fridge-rolls", "over": "fridge-stops" } }
+        { "thing": "moving-fridge", "long": 30, "wide": 38, "speed": 60, "gathers": 210, "damage": 2, "sounds": { "warns": "fridge-rocks", "comes": "fridge-rolls", "over": "fridge-stops" } },
+        { "thing": "moving-fridge", "long": 30, "wide": 38, "speed": 60, "gathers": 210, "damage": 2, "sounds": { "warns": "fridge-rocks", "comes": "fridge-rolls", "over": "fridge-stops" } }
       ]
     }
   }

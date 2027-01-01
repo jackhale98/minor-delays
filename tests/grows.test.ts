@@ -250,16 +250,16 @@ describe('where she is on the railway', () => {
 	});
 	test('how hard a station is goes by how far it is from home, over every line', () => {
 		// Six minutes to where the lines meet, and five more.
-		const { run } = set(OTHER), far = minutesFrom(TOOL_AT, railsOf(world), change);
+		const { run } = set(OTHER), far = minutesFrom([TOOL_AT], railsOf(world), change);
 		expect(far).toMatchObject({ [TOOL_AT]: 0, [BELOW]: 3, [HOME]: 6, [ARENA]: 9, [FAR]: 16, 'made-dock': 6 + change + 4, [ACROSS]: 6 + change + 5 });
 		expect(run.out).toMatchObject({ [TOOL_AT]: 6, [BELOW]: 3, [HOME]: 0, [ARENA]: 3, [FAR]: 10, 'made-dock': 4, [ACROSS]: 5 });
 	});
 	test('the quickest way counts, even if that\'s off the line and back on, and somewhere no line goes is never near', () => {
 		const line = (stations: string[], minutes: number[]): Rails => ({ stations, minutes, places: [] }), slow = line(['a', 'b', 'c', 'd'], [0, 10, 20, 30]), quick = line(['a', 'x', 'd'], [0, 1, 2]);
-		expect(minutesFrom('a', { slow, quick, away: line(['y', 'z'], [0, 1]) }, 3)).toEqual({ a: 0, b: 10, c: 15, d: 2, x: 1, y: Infinity, z: Infinity });
+		expect(minutesFrom(['a'], { slow, quick, away: line(['y', 'z'], [0, 1]) }, 3)).toEqual({ a: 0, b: 10, c: 15, d: 2, x: 1, y: Infinity, z: Infinity });
 	});
 	test('on today\'s lines it\'s what it\'s always been, the minutes between the two', () => {
-		const { home, lines } = published, { stations, minutes } = rails(lines.get(home.line)!), far = minutesFrom(home.station, { [home.line]: rails(lines.get(home.line)!) }, 0);
+		const { home, lines } = published, { stations, minutes } = rails(lines.get(home.line)!), far = minutesFrom([home.station], { [home.line]: rails(lines.get(home.line)!) }, 0);
 		expect(stations.map((id) => far[id])).toEqual(minutes.map((m) => Math.abs(m - minutes[stations.indexOf(home.station)]!)));
 	});
 

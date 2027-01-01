@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
-import { fightContent, lines } from '../../src/content/index.ts';
+import { fightContent, lines, rails } from '../../src/content/index.ts';
 import { board } from '../../src/trains/board.ts';
 import { nextTime } from '../../src/play/words.ts';
 import shuttles from '../recorded/alerts-blue-shuttles.json' with { type: 'json' };
@@ -390,6 +390,27 @@ describe.each([...lines.values()].filter(({ line }) => line.runs).map((l) => [l.
 		game.stepBack();
 		expect(await reads('WallMap', game)).toContain('Any station or room');
 		expect(game.hers.includes(line.id)).toBe((await open(NOON)).hers.includes(line.id));
+	});
+	test('on the test page she has its platform at home wherever she is on it, and that\'s what it\'s far from', async () => {
+		vi.stubGlobal('location', { ...location, search: '?test' });
+		const own = Object.values(fightContent.rooms).find((r) => r.kind === 'home' && r.line === line.id)!.at!, { stations, minutes } = rails(lines.get(line.id)!), far = (id: string) => Math.abs(minutes[stations.indexOf(id)]! - minutes[stations.indexOf(own)]!), to = ends[0]!;
+		const game = await open(NOON), hers = game.hers, right = (at: string) => { expect([at, peek(game).at.station, peek(game).homes]).toEqual([at, at, [HOME, own]]); expect(peek(game).out[to]).toBeCloseTo(far(to)); expect(game.hers).toEqual(hers); };
+		for (const at of [to, own]) { game.test.visit(at, [], false, 0, false, line.id); right(at); }
+		game.test.visit(to, [], false, 0, true, line.id);
+		right(to);
+		game.test.hop({ name: '', line: line.id, from: own, way: 1 });
+		right(own);
+		// A camp on the way still has it, and getting off there is coming home.
+		game.test.visit(to, [], false, 0, false, line.id);
+		expect(game.wake()).toBe(true);
+		right(to);
+		Object.assign(peek(game), { at: { ...peek(game).at, station: own }, phase: 'fork' });
+		game.shift!.getOff();
+		expect(peek(game).end).toBe('home');
+		await until(() => game.screen === 'end', 10);
+		game.quit();
+		await wait(1);
+		expect([peek(game).at.station, peek(game).fight!.kind]).toEqual([HOME, 'home']);
 	});
 });
 

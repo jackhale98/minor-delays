@@ -362,6 +362,8 @@ export interface Track {
 	stations: string[];
 	/** The stations along each way its trains go, in the same order. A branch has one of its own, with the stations it shares. */
 	runs: string[][];
+	/** How many minutes along the line each station is by train. */
+	minutes: number[];
 	/** The platforms at each station, and the place it belongs to. */
 	platforms: Record<string, Platform[]>; places: Record<string, Here>;
 }
@@ -387,7 +389,7 @@ export interface Run {
 	at: Position; home: string;
 	/** The rooms at home that are hers, and every station that has one. They're all home. */
 	won: string[]; homes: string[];
-	/** How many minutes from home each station is by train, which is what makes it hard. */
+	/** How many minutes each station is by train from the nearest that's home, which is what makes it hard. */
 	out: Record<string, number>;
 	/** The ids of the stations that are lit. */
 	lit: string[];

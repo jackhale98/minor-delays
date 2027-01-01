@@ -1,6 +1,6 @@
 {
 	"tries": 24,
 	"fights": {
-		"place-harsq": {"fire-hose, middling":[96,3.5,53],"fire-hose, practiced":[100,2.2,53],"rivet-gun, middling":[25,6.3,79],"rivet-gun, practiced":[33,6.9,79],"third-rail-coil, middling":[92,5.2,72],"third-rail-coil, practiced":[100,3.7,75],"track-hammer, middling":[100,2,32],"track-hammer, practiced":[100,1.5,35]}
+		"place-harsq": {"fire-hose, middling":[100,1.5,41],"fire-hose, practiced":[100,1.2,43],"rivet-gun, middling":[100,1,47],"rivet-gun, practiced":[100,1,45],"third-rail-coil, middling":[100,2.8,58],"third-rail-coil, practiced":[100,2.1,60],"track-hammer, middling":[100,1.5,27],"track-hammer, practiced":[100,0.7,28]}
 	}
 }
