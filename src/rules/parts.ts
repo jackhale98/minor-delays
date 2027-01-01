@@ -23,6 +23,7 @@ import * as guesses from './parts/guesses.ts';
 import * as hauls from './parts/hauls.ts';
 import * as laps from './parts/laps.ts';
 import * as lays from './parts/lays.ts';
+import * as lifts from './parts/lifts.ts';
 import * as lobs from './parts/lobs.ts';
 import * as locks from './parts/locks.ts';
 import * as loops from './parts/loops.ts';
@@ -58,7 +59,7 @@ import type { Away, Fight, Growth, Sim } from './state.ts';
 
 type At = { x: number; y: number };
 /** A good place for her, and the seconds until it's too late to get there. With `about`, anywhere round there does just as well, and this is the nearest of it. With `dash` it's as far as a dash goes, and the dash is what does it. With `must` there's no winning without it. With `hits`, it's a dash from there that does it. Within `wide` of it is near enough for somebody who has to keep moving to fight. */
-export interface Help extends At { left: number; /** How near it counts as being there, if that isn't right on it. */ close?: number; wide?: number; about?: true; dash?: true; must?: true; hits?: true }
+export interface Help extends At { left: number; /** How near it counts as being there, if that isn't right on it. */ close?: number; wide?: number; about?: true; dash?: true; must?: true; hits?: true; /** The seconds until she'd do well to stop there. Until then she's better off on the move near it, so she's charged up. */ charged?: number }
 /** When something that comes and goes does: how many seconds in it starts, and how long from one to the next. `warns` is how long she has once she's been told, and `says` what the train says then. */
 export interface Beat { first: number; every: number; warns: number; says?: string; /** On a ride, only this much of the usual lot comes up in the car, because more gets in some other way. */ inside?: number; sounds?: Noises }
 /** The sounds it makes, from content/sounds/: when she's told of it, when it happens, and when it's over. */
@@ -101,6 +102,7 @@ export type Doing =
 	| hauls.Doing
 	| laps.Doing
 	| lays.Doing
+	| lifts.Doing
 	| lobs.Doing
 	| locks.Doing
 	| loops.Doing
@@ -150,6 +152,7 @@ const list = (): List => ({
 	hauls,
 	laps,
 	lays,
+	lifts,
 	lobs,
 	locks,
 	loops,

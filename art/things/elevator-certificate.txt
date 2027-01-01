@@ -1,0 +1,34 @@
+# The certificate in its frame on the wall of the elevator at Charles/MGH. Nothing points at it.
+# foot: it's up on the wall. rise 0: it has no shadow. reads: which drawing in pages/ it is up close.
+
+foot -9
+rise 0
+reads sheet
+
+[whole]
+kkkkkkkkkkkkkkkkkkkkkk
+kyyyyyyyyyyyyyyyyyyyyk
+kYYYYYYYYYYYYYYYYYYYYk
+kYYkkkkkkkkkkkkkkkkYYk
+kYYkwwwwwwwwwwwwwwkYYk
+kYYkwwwwwwwwwwwwwwkYYk
+kYYkwwnnnnnnnnnnwwkYYk
+kYYkwwnnnnnnnnnnwwkYYk
+kYYkwwwwwwwwwwwwwwkYYk
+kYYkwwwwwwwwwwwwwwkYYk
+kYYkwwGGGGGGGGGGwwkYYk
+kYYkwwwwwwwwwwwwwwkYYk
+kYYkwwGGGGGGGGwwwwkYYk
+kYYkwwwwwwwwwwwwwwkYYk
+kYYkwwGGGGGGGGGGwwkYYk
+kYYkwwwwwwwwwwwwwwkYYk
+kYYkwwGGGGGGwwwwwwkYYk
+kYYkwwwwwwwwwkkkkwkYYk
+kYYkwwwwwwwwwkYYkwkYYk
+kYYkwwwwwwwwwkYYkwkYYk
+kYYkwwwwwwwwwkkkkwkYYk
+kYYkwwwwwwwwwwwwwwkYYk
+kYYkkkkkkkkkkkkkkkkYYk
+kYYYYYYYYYYYYYYYYYYYYk
+kYYYYYYYYYYYYYYYYYYYYk
+kkkkkkkkkkkkkkkkkkkkkk

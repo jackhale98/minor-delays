@@ -40,6 +40,7 @@
     { "thing": "long-planter-tree", "x": 738, "y": 134, "box": [694, 124, 782, 136], "has": "orange-tree", "up": "planter" },
     { "thing": "orange-tree", "x": 761, "y": 133, "has": "orange-tree", "up": "planter" },
     { "thing": "escalator-steps", "x": 704, "y": 104, "has": "escalator-steps" },
+    { "thing": "tower-model", "x": 626, "y": 112, "has": "tower-model" },
     { "thing": "fan", "x": 658, "y": 118, "has": "fan" },
     { "thing": "frog-tub", "x": 668, "y": 151, "has": "frog" },
     { "thing": "shade-lamp", "x": 218, "y": 100, "up": "carpet" },
