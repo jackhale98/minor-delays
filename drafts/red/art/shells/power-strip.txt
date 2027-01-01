@@ -1,62 +1,80 @@
-# A power strip with too much plugged into it. Every socket lights when it's feeding.
-# Must be recognized: a long white bar, a switch at one end, sockets with two slots, and a black plug in the middle one.
+# A power strip, with its own cord and plug trailing off it. The sockets light when it's feeding.
+# Must be recognized: a long white bar, three big sockets with two slots and a round hole, and an orange switch at one end.
 
 [off]
-pin 12 10
-................q.......
-................q.......
-...............kkk......
-..............kkkkk.....
-mmmmmmmmmmmmmmkkkkkmmmm.
-mwwwwwwwwwwwwwkkkkkwwwwM
-mOOmggggmggggmmkkkmggggM
-mOOmkggkmkggkmggggmkggkM
-mOOmkggkmkggkmggggmkggkM
-mmmmggggmggggmggggmggggM
-MMMMMMMMMMMMMMMMMMMMMMMM
-.GGGGGGGGGGGGGGGGGGGGGG.
+pin 18 16
+.........................qqqqqq
+.........................q.....
+.........................q.....
+.......................kkkkkk..
+.......................kQQQQk..
+g.g....................kqqqqk..
+g.g....................kqqqqk..
+ccc...wwwwwwwwwwwwwwwwwkqqqqkww
+ccc...mmmmmMMMMMmMMMMMmkqqqqkmG
+ccc...mooomMkmkMmMkmkMmkqqqqkmG
+ccc...mooomMkmkMmMkmkMmkkkkkkmG
+.c....mooomMkmkMmMkmkMmMkmkMmmG
+.c...cmOOOmMmmmMmMmmmMmMmmmMmmG
+.c..ccmOOOmMmkmMmMmkmMmMmkmMmmG
+.cccc.mmmmmMMMMMmMMMMMmMMMMMmmG
+..cc..MMMMMMMMMMMMMMMMMMMMMMMMG
+......GGGGGGGGGGGGGGGGGGGGGGGGG
 
 [on]
-pin 12 10
-.........y......q.....y.
-......y...y.....q...y...
-.....y.y...y...kkk...y..
-......y...y...kkkkk.y...
-mmmmmmmmmmmmmmkkkkkmmmm.
-mwwwwwwwwwwwwwkkkkkwwwwM
-myymyyyymyyyymmkkkmyyyyM
-myymoyyomoyyomyyyymoyyoM
-myymoyyomoyyomyyyymoyyoM
-mmmmyyyymyyyymyyyymyyyyM
-MMMMMMMMMMMMMMMMMMMMMMMM
-.GGGGGGGGGGGGGGGGGGGGGG.
+pin 18 16
+.........................qqqqqq
+.........................q.....
+..........y.....y........q.....
+...........y...........kkkkkk..
+..........y.....y......kQQQQk..
+g.g.....y........y.....kqqqqk..
+g.g....................kqqqqk..
+ccc...wwwwwwwwwwwwwwwwwkqqqqkww
+ccc...mmmmmyyyyymyyyyymkqqqqkmG
+ccc...myyymykwkymykwkymkqqqqkmG
+ccc...myyymykwkymykwkymkkkkkkmG
+.c....myyymykwkymykwkymykwkymmG
+.c...cmooomywwwymywwwymywwwymmG
+.c..ccmooomywkwymywkwymywkwymmG
+.cccc.mmmmmyyyyymyyyyymyyyyymmG
+..cc..MMMMMMMMMMMMMMMMMMMMMMMMG
+......GGGGGGGGGGGGGGGGGGGGGGGGG
 
 [askew]
-pin 11 15
-........................
-........................
-........................
-........................
-mmmm............q.......
-mwwwmmmm.......kq.......
-mOOmwwwwmmmm..kkkk......
-mOOmggggwwwwmmkkkkk.....
-mOOmkggkmgggwwkkkkkm....
-mmmmkggkmkgggmmkkkkwmmm.
-MMMMggggmkggkmggkkmgwwwM
-.GGGMMMMmgggkmggggmkgggM
-....GGGGMMMMgmggggmkggkM
-........GGGGMMMMggmgggkM
-............GGGGMMMMgggM
-................GGGGMMMM
-....................GGG.
+pin 17 20
+...............................
+...............................
+...............................
+.........................q.....
+.........................qqqqqq
+g.g......................q.....
+g.g....................kkk.....
+ccc...wwwww............kQQkkk..
+ccc...mmmmmwwwww.......kqqQQk..
+ccc...mooomMMMMMwwwww..kqqqqk..
+ccc...mooomMkmkMmMMMMwwkqqqqk..
+.c....mooomMkmkMmMkmkMmkqqqqkww
+.c...cmOOOmMkmkMmMkmkMmkqqqqkmG
+.c..ccmOOOmMmmmMmMkmkMmkkkqqkmG
+.cccc.mmmmmMmkmMmMmmmMmMkmkkkmG
+..cc..MMMMMMMMMMmMmkmMmMmmkMmmG
+......GGGGGMMMMMmMMMMMmMmkmMmmG
+...........GGGGGMMMMMMmMMMmMmmG
+................GGGGGMMMMMMMmmG
+.....................GGGGGMMMMG
+..........................GGGGG
+...............................
+...............................
 
 [down]
-pin 9 6
-.GGGGGGGGGGGGGGGGG.
-GMMMMMMMMMMMMMMMMMG
-GMAMkGkMkGkMkGkMMMq
-GMMMkGGMkGGMkGGMMMq
-GGGGGGGGGGGGGGGGGGq
-qqqqqqqqkkqqqqqkkqq
-.kkkk..kkkk...kkkk.
+pin 15 8
+.....................kkk......
+.....................kqk......
+.....GGGGGGGGGGGGGGGkkkkGGG...
+.....GMMMMMMMMMMMMMMkqqkMMMq..
+Gcc..GMOOMkMkMMkMkMMkqqkMMMq..
+..cc.GMOOMMMMMMMMMMMkkkkMMMq..
+...ccGMMMMMkMMMMkMMMMMkMMMMq..
+.....GGGGGGGGGGGGGGGGGGGGGGq..
+.....qqqqqqqqqqqqqqqqqqqqqqq..

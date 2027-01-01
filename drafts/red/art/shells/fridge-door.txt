@@ -4,17 +4,17 @@
 [front]
 pin 8 12
 .wwwwwwwwwwwwwwG.
-wmmmmmmmmmmmkgkGG
-MMMMMMMMMMMMkkkGG
+wmmmmmmmmmmkggkGG
+MMMMMMMMMMMkkkkGG
 kkkkkkkkkkkkkkkGG
-wwwwwwwwwwwwkkkGG
-wmmmmoommmmmkgkGG
-wmmHHHHHHmmmkgkGG
-wmmHHOHHHFFmkgkGG
-wmmHOOOHHFFmkgkGG
-wmmHuuuHHmmmkgkGG
-wmmHHHHHHmmmkkkGG
-wmmmmmmmmmUUmmmGG
+wwwwwwwwwwwkkkkGG
+wmmmmoommmmkwgkGG
+wmmHHHHHHmmkwgkGG
+wmmHHOHHHFFkwgkGG
+wmmHOOOHHFFkwgkGG
+wmmHuuuHHmmkwgkGG
+wmmHHHHHHmmkkkkGG
+wmmmmmmmmUUmmmmGG
 MMMMMMMMMMMMMMMGG
 
 [over]
@@ -33,17 +33,17 @@ GmggggggggggggggggggggmG
 [off]
 pin 8 12
 ......wwwwwwwwwwwwwwG.
-....wmmmmmmmmmmmkgkGG.
-....MMMMMMMMMMMMkkkGG.
+....wmmmmmmmmmmkggkGG.
+....MMMMMMMMMMMkkkkGG.
 ....kkkkkkkkkkkkkkkGG.
-...wwwwwwwwwwwwkkkGG..
-...wmmmmoommmmmkgkGG..
-..wmmHHHHHHmmmkgkGG...
-..wmmHHOHHHFFmkgkGG...
-..wmmHOOOHHFFmkgkGG...
-.wmmHuuuHHmmmkgkGG....
-.wmmHHHHHHmmmkkkGG....
-wmmmmmmmmmUUmmmGG.....
+...wwwwwwwwwwwkkkkGG..
+...wmmmmoommmmkwgkGG..
+..wmmHHHHHHmmkwgkGG...
+..wmmHHOHHHFFkwgkGG...
+..wmmHOOOHHFFkwgkGG...
+.wmmHuuuHHmmkwgkGG....
+.wmmHHHHHHmmkkkkGG....
+wmmmmmmmmUUmmmmGG.....
 MMMMMMMMMMMMMMMGG.....
 
 [down]
