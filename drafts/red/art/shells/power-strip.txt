@@ -1,0 +1,62 @@
+# A power strip with too much plugged into it. Every socket lights when it's feeding.
+# Must be recognized: a long white bar, a switch at one end, sockets with two slots, and a black plug in the middle one.
+
+[off]
+pin 12 10
+................q.......
+................q.......
+...............kkk......
+..............kkkkk.....
+mmmmmmmmmmmmmmkkkkkmmmm.
+mwwwwwwwwwwwwwkkkkkwwwwM
+mOOmggggmggggmmkkkmggggM
+mOOmkggkmkggkmggggmkggkM
+mOOmkggkmkggkmggggmkggkM
+mmmmggggmggggmggggmggggM
+MMMMMMMMMMMMMMMMMMMMMMMM
+.GGGGGGGGGGGGGGGGGGGGGG.
+
+[on]
+pin 12 10
+.........y......q.....y.
+......y...y.....q...y...
+.....y.y...y...kkk...y..
+......y...y...kkkkk.y...
+mmmmmmmmmmmmmmkkkkkmmmm.
+mwwwwwwwwwwwwwkkkkkwwwwM
+myymyyyymyyyymmkkkmyyyyM
+myymoyyomoyyomyyyymoyyoM
+myymoyyomoyyomyyyymoyyoM
+mmmmyyyymyyyymyyyymyyyyM
+MMMMMMMMMMMMMMMMMMMMMMMM
+.GGGGGGGGGGGGGGGGGGGGGG.
+
+[askew]
+pin 11 15
+........................
+........................
+........................
+........................
+mmmm............q.......
+mwwwmmmm.......kq.......
+mOOmwwwwmmmm..kkkk......
+mOOmggggwwwwmmkkkkk.....
+mOOmkggkmgggwwkkkkkm....
+mmmmkggkmkgggmmkkkkwmmm.
+MMMMggggmkggkmggkkmgwwwM
+.GGGMMMMmgggkmggggmkgggM
+....GGGGMMMMgmggggmkggkM
+........GGGGMMMMggmgggkM
+............GGGGMMMMgggM
+................GGGGMMMM
+....................GGG.
+
+[down]
+pin 9 6
+.GGGGGGGGGGGGGGGGG.
+GMMMMMMMMMMMMMMMMMG
+GMAMkGkMkGkMkGkMMMq
+GMMMkGGMkGGMkGGMMMq
+GGGGGGGGGGGGGGGGGGq
+qqqqqqqqkkqqqqqkkqq
+.kkkk..kkkk...kkkk.
