@@ -3,9 +3,10 @@
 	import { arrange, beside, type Box, close, held, type Letters, lettering, type Page, page, type Shape, type Showing, sign as signed, signing, touched, turning, whole } from '../map/layout.ts';
 	import { paint } from '../map/paint.ts';
 	import type { Choice } from './controls.ts';
-	import { type Game, testing as trying } from './game.svelte.ts';
+	import type { Game } from './game.svelte.ts';
 	import Dots from './Dots.svelte';
 	import NoticeSheet from './NoticeSheet.svelte';
+	import { testing as trying } from './part.ts';
 	import Tests from './Tests.svelte';
 	import { says, troubled } from './wall-map.svelte.ts';
 
@@ -19,7 +20,7 @@
 	const written = (size: number, family: string): Letters => { fonts; const { dot } = screen, font = `700 ${size}px ${family}`; return { size: size / dot, wide: (text) => { pen.font = font; return pen.measureText(text).width / dot; } }; };
 	const letters = $derived(written(em, FONT)), signs = $derived(written(big, SIGNS));
 	/** The trouble on every line that's open, and what's been posted for the one she's looking at, or the one she's on. */
-	const trouble = $derived(new Map(game.troubles.flatMap(({ line, alerts }) => [...troubled(line, alerts)]))), its = $derived(game.troubles.find((t) => t.line.id === (map.up ?? game.line.id))), posted = $derived(its?.posted ?? []);
+	const trouble = $derived(new Map(game.alerts.troubles.flatMap(({ line, alerts }) => [...troubled(line, alerts)]))), its = $derived(game.alerts.troubles.find((t) => t.line.id === (map.up ?? game.line.id))), posted = $derived(its?.posted ?? []);
 	const showing = $derived<Showing>({ up: map.up, home: game.home, lit: new Set(game.save.lit), camp: game.save.camp?.at.station ?? null, trouble });
 	/** On the whole map the alerts are pinned over the board, when it's there. */
 	const raised = $derived(!map.up && game.feed !== 'live' ? board : 0);
@@ -65,7 +66,7 @@
 	/** Keeps the picked stop on the screen, on a line too long for it. */
 	function follow() { const s = layout.stops.get(map.picked); if (s && shape.reach) map.slide = Math.min(shape.reach, Math.max(0, s.x + Math.min(map.slide, shape.reach) - (screen.left + screen.width - screen.right) / 2)); }
 	/** Straight to a station with something wrong, and what it is. */
-	const find = (id: string) => { sheet = false; game.look(() => map.show(game.troubles.find(({ line, alerts }) => troubled(line, alerts).has(id))!.line.id, id)); follow(); };
+	const find = (id: string) => { sheet = false; game.look(() => map.show(game.alerts.troubles.find(({ line, alerts }) => troubled(line, alerts).has(id))!.line.id, id)); follow(); };
 	const choose = (id: string | null) => { if (id && !map.up && trouble.has(id)) return find(id); if (id && map.up && game.goTo(map.up, id)) return; game.look(() => map.choose(id)); follow(); };
 	/** The button stays where it was and says something else, so it gives up the focus. Otherwise the next Enter would be for it. */
 	const back = () => { finger = false; game.stepBack(); if (game.screen === 'map') wall.focus({ preventScroll: true }); };
@@ -98,7 +99,7 @@
 	}
 	function lift(e: PointerEvent) { if (down && !down.dragged) choose(under(e)); down = null; finger = false; }
 
-	const wrong = $derived(trouble.has(map.picked) ? game.trouble(map.picked) : null), card = $derived(map.reading && !moving ? { name: signed(system.names.get(map.picked)!, beside(layout, screen), signs.wide).join('\n'), text: says({ system, id: map.picked, lit: showing.lit.has(map.picked), trouble: wrong?.text ?? '' }), pays: wrong?.pays } : null);
+	const wrong = $derived(trouble.has(map.picked) ? game.alerts.card(map.picked) : null), card = $derived(map.reading && !moving ? { name: signed(system.names.get(map.picked)!, beside(layout, screen), signs.wide).join('\n'), text: says({ system, id: map.picked, lit: showing.lit.has(map.picked), trouble: wrong?.text ?? '' }), pays: wrong?.pays } : null);
 	/** A sign's colors are its line's. Where two of hers meet it's the one that's up, or the one she's on. */
 	const colors = (id: string) => { const all = system.runs.filter((r) => r.stations.some((s) => s.id === id)), [a, b] = (all.find((r) => r.line.id === (map.up ?? game.line.id)) ?? all.at(-1)!).line.colors; return `--a:${a};--b:${b}`; };
 	/** The name of whatever's being pointed at, on a sign that a finger doesn't cover. Up close the names are all there already. */
@@ -133,7 +134,7 @@
 	{/if}
 	<div class={['card', layout.card === null && 'high']} aria-live="polite" style:left={layout.card === null ? null : `${Math.round(layout.card * screen.dot)}px`} style:max-width={layout.card === null ? `${Math.round(beside(layout, screen) * screen.dot)}px` : null}>{#if card}<h2 class="enamel" style={colors(map.picked)}>{card.name}</h2>{#if card.text}<p class={['paper', card.pays && 'pays']}>{card.text}{#if card.pays}<span class="pay"><Dots rows={art.things['pay-card']!.frames.whole!.rows} /><b>{card.pays}</b></span>{/if}</p>{/if}{/if}</div>
 	{#if its && pinned && !sheet}<button class="pin" bind:offsetWidth={pin.width} bind:offsetHeight={pin.height} style="{colors(game.home)};--raised:{raised}px" onclick={() => (sheet = true)}><i></i><b>{its.line.name}</b><span>Service alerts</span></button>{/if}
-	{#if its && sheet}<NoticeSheet {art} dot={screen.dot} line={{ ...its.line, colors: system.runs.find((r) => r.line.id === its.line.id)!.line.colors }} {posted} recorded={game.recorded} find={(id) => { find(id); wall.focus({ preventScroll: true }); }} close={() => (sheet = false)} />{/if}
+	{#if its && sheet}<NoticeSheet {art} dot={screen.dot} line={{ ...its.line, colors: system.runs.find((r) => r.line.id === its.line.id)!.line.colors }} {posted} recorded={game.alerts.recorded} find={(id) => { find(id); wall.focus({ preventScroll: true }); }} close={() => (sheet = false)} />{/if}
 </div>
 
 <style>
