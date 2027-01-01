@@ -3,7 +3,7 @@
 	import Dots from './Dots.svelte';
 	import Drawing from './Drawing.svelte';
 	import Tabs from './Tabs.svelte';
-	import type { Game, Ware } from './game.svelte.ts';
+	import { type Game, LATE, type Ware } from './game.svelte.ts';
 	import { count, list, money } from './words.ts';
 	let { game }: { game: Game } = $props();
 	const KETTLE = $derived(game.art.map.home!.frames.far!.rows.slice(0, 12));
@@ -207,6 +207,11 @@
 		<section>
 			<h2>New version</h2>
 			<div class="row"><button class="go" disabled={game.reloading} onclick={() => game.reload()}>Reload</button><button class="go alt" onclick={() => game.later()}>Later</button></div>
+		</section>
+	{:else if game.screen === 'late' && game.late}
+		<section>
+			<h2>{LATE}</h2>
+			{#if game.back || game.late === 'failed'}<div class="row">{#if game.late === 'failed'}<button class="go" disabled={game.asking || game.reloading} onclick={() => game.tryAgain()}>Try again</button>{/if}{#if game.back}<button class="go alt" onclick={game.back}>Back</button>{/if}</div>{/if}
 		</section>
 	{:else if game.screen === 'end'}
 		<section>

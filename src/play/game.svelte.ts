@@ -1,5 +1,5 @@
 import type { Art } from '../art/check.ts';
-import { art } from '../art/index.ts';
+import { art, later } from '../art/index.ts';
 import { lives } from '../art/places.ts';
 import { mapOf, numbersOf, published, rails, type World } from '../content/index.ts';
 import { boardFor } from '../content/switchboard.ts';
@@ -15,7 +15,7 @@ import { fromWater } from '../rules/surroundings.ts';
 import { across, atGap } from '../rules/cars.ts';
 import { atPlatform, dashes, leaving, safe, STEP, overrun } from '../rules/fight.ts';
 import { gift } from '../rules/hits.ts';
-import { gatesOf, leadsOn, offOf, openPassage, roomFor, unlockable } from '../rules/home.ts';
+import { gatesOf, leadsOn, offOf, openPassage, passagesOf, roomFor, unlockable } from '../rules/home.ts';
 import { report } from '../rules/report.ts';
 import { spraying } from '../rules/hose.ts';
 import { doorways, stuck } from '../rules/parts/doors.ts';
@@ -27,7 +27,7 @@ import type { Clack, Pick as Extra } from '../rules/switchboard.ts';
 import { byZone, cargo, fixing, type Found, kept, leftIn, pocket, type Purse } from '../rules/finds.ts';
 import { type StationLamp, stationLamps } from '../rules/lamps.ts';
 import { affords, armed, buy, type Sale, shelf, takes } from '../rules/shop.ts';
-import type { Camp, Fight, Run, Trouble } from '../rules/state.ts';
+import type { Camp, Fight, Input, Run, Trouble } from '../rules/state.ts';
 import { ahead, bused, placeAt, platformOf, reach, rideable, stand, trackOf } from '../rules/track.ts';
 import { about, type Posted, short, told } from './notice.ts';
 import { clockTime, count, list, money, nextTime } from './words.ts';
@@ -39,22 +39,23 @@ import type { ShiftKind } from '../trains/shift.ts';
 import { TimetableStore } from '../trains/timetable-store.ts';
 import type { BoardRow, StopTimes } from '../trains/types.ts';
 import { type Choice, Controls } from './controls.ts';
+import { Deliveries } from './deliveries.ts';
 import { type Going, Soundtrack } from './music.ts';
 import { PlatformTrains, twins } from './platform.ts';
 import { type Dot, dots, due, type FeedState, Railway, Subway, trainsAt } from './railway.ts';
 import { aboard, dayOut } from './rider.ts';
 import { Reports } from './reports.ts';
-import { anew, canKeep, deviceStore, forgets, load, type Save, Tab, TRY } from './save.ts';
+import { anew, canKeep, deviceStore, forgets, load, note, type Save, Tab, TRY } from './save.ts';
 import { type Sound, Sounds } from './sound.ts';
 import { soonest, Switches, type Wait } from './switches.ts';
 import { Speaker } from './speaker.ts';
 import { boughtBy, kindsIn, type Picks, intoDark, owned, powersBy, rough, shellsFor, toEnd, toTool, Trial, twistsIn, withBosses } from './trial.ts';
 import { addressOf, asked, fits, HOME, type Look, Looking, roomsIn, roomsWhere, SPARE, stationsFor, USUAL, WAY, whereIs } from './look.ts';
-import { Version } from './version.ts';
+import { Version, WHILE_GONE } from './version.ts';
 import { WallMap } from './wall-map.svelte.ts';
 import type { OnMap } from '../map/paint.ts';
 
-export type Screen = 'notice' | 'map' | 'weapons' | 'machine' | 'camp' | 'read' | 'books' | 'lamps' | 'lit' | 'skip' | 'play' | 'got' | 'paused' | 'choose' | 'fork' | 'walk' | 'end' | 'version' | 'trial' | 'rooms' | 'switchboard' | 'bus' | 'stairs' | 'anew';
+export type Screen = 'notice' | 'map' | 'weapons' | 'machine' | 'camp' | 'read' | 'books' | 'lamps' | 'lit' | 'skip' | 'play' | 'got' | 'paused' | 'choose' | 'fork' | 'walk' | 'end' | 'version' | 'trial' | 'rooms' | 'switchboard' | 'bus' | 'stairs' | 'anew' | 'late';
 /** What the button by something on a lit platform says. */
 const USES = { map: 'Map', weapons: 'Workbench', machine: 'Fare machine', lights: 'Lights off', camp: 'Camp', read: 'Read', books: 'Books', lamps: 'Lamps', take: 'Take home', tool: 'Pick up', down: 'Go down', up: 'Go up', open: 'Open', build: 'Build', fix: 'Clear it', bus: 'Shuttle bus', lock: 'Lock it', press: 'Press it', unbar: 'Take the bar off', board: 'Get on', alight: 'Get off', swap: 'Take' } as const;
 /** Whether the address has ?test on it. */
@@ -139,6 +140,16 @@ const ONCE = 6;
 const BY_GATE = 110;
 /** How many rows of the art a hint takes up at the bottom of the screen, counting what's under it. */
 const HINT = 25;
+/** How near the way to another line she is when it's clear that's where she's going, in game pixels. */
+const HEADING = 170;
+/** How long she waits with nothing on screen before she's told why, in milliseconds. */
+const PATIENT = 4000;
+/** How long "Try again" stays down once she's pressed it, in milliseconds: at least this, and at most, however long it takes to hear anything. */
+const PRESSED = { least: 700, most: 3000 };
+/** How long it has to have been quiet before it gets what she might want later, in seconds. */
+const QUIET = 3;
+/** What she's told when a line's drawings haven't come. The page itself says the same when it's the game that hasn't. */
+export const LATE = 'We are experiencing minor delays.';
 /** What's left to do at home once the nests are gone. */
 const GET = 'Get the lights';
 
@@ -160,8 +171,8 @@ export interface Prize { says: string; mark: string; growth: boolean }
 export interface Awaited { n: number; service: string; to: string; when: string; left: number; mine: boolean; direction: 0 | 1; /** Whether it's going toward home, as on the sign. */ homeward: boolean; aboard: number; prize: Prize | null; /** What it'd be with nothing left on it. */ worth: Prize | null }
 /** What a game is made of. All the rest is worked out from these, so they come before anything in `Game`. */
 class Made {
-	readonly world: World; readonly art: Art;
-	constructor(world: World, art: Art) { this.world = world; this.art = art; }
+	readonly world: World; readonly art: Art; readonly deliveries: Deliveries;
+	constructor(world: World, art: Art, deliveries: Deliveries) { this.world = world; this.art = art; this.deliveries = deliveries; }
 }
 /** One game: home, and each trip out from it. It joins the rules, the trains, the drawing and the player. The screens only read it. */
 export class Game extends Made {
@@ -311,9 +322,9 @@ export class Game extends Made {
 	weapons = $derived(Object.entries(this.content.weapons).filter(([id, w]) => (!w.hidden && !w.from) || this.#owns.includes(id)).sort(([, a], [, b]) => Number(!!a.from) - Number(!!b.from)));
 	#paying: ReturnType<typeof setTimeout> | undefined;
 
-	/** `world` and `drawings` are the published ones, unless a test has made its own. */
-	constructor(world: World = published, drawings: Art = art) {
-		super(world, drawings);
+	/** `world` and `drawings` are the published ones, unless a test has made its own. `deliveries` bring the rest of the drawings. */
+	constructor(world: World = published, drawings: Art = art, deliveries = new Deliveries(drawings, later)) {
+		super(world, drawings, deliveries);
 		this.#on(this.line.id);
 		this.#listen();
 	}
@@ -376,8 +387,9 @@ export class Game extends Made {
 		void this.#railway.look(Date.now()).then(() => this.#second());
 		this.#lookForNew();
 		if (this.save.reports) void this.#reports?.send();
-		if (this.#asked) this.lookAt(this.#asked); else if (!this.#wake()) this.begin();
-		this.#second();
+		this.#leaveNote();
+		// It may have heard about a new version by then, when there was nowhere to ask.
+		this.#once(this.#needs, () => { if (this.#asked) this.lookAt(this.#asked); else if (!this.#wake()) this.begin(); this.#second(); this.#offerNew(); });
 		// The music waits until everything on the first screen is here and drawn.
 		const music = setTimeout(() => { if (!this.save.quiet) this.#music.load(); }, 1500);
 		return () => { cancelAnimationFrame(frame); clearInterval(second); clearTimeout(music); this.#speaker.want(false); };
@@ -397,6 +409,8 @@ export class Game extends Made {
 		if (this.screen === 'bus' || this.screen === 'stairs') { this.#reroute(); if (!this.buses.length) this.resume(); }
 		if (this.screen === 'skip') { const now = this.#after, all = this.#due(now); this.skippable = this.skippable.map((t) => { const r = all.find((r) => r.trip === t.trip); return r ? { ...t, when: this.#when(r, now) } : t; }); }
 		this.#ask();
+		if (this.deliveries.gone) void this.#outdated();
+		this.#sendFor();
 		if (!this.#resting) return;
 		this.#hear();
 		this.#chart();
@@ -452,6 +466,97 @@ export class Game extends Made {
 	}
 	/** When a train's due, as a board says it. */
 	#when(row: BoardRow, now: number): string { const { trains } = this.#sideOf(row.direction), here = row === trains.row; return here && !trains.coming ? (trains.open ? 'Boarding' : 'Leaving') : trains.row && trains.waiting.includes(row) ? 'Next' : here || row.at - now < 1e3 ? 'Arriving' : row.at - now > HOUR ? clockTime(row.at, this.line.timezone) : nextTime(row.at - now); }
+	/** Whose drawings there have to be before she can start: the line she's on, and the one she'd be on if she went back home. The ?test page goes anywhere, so that's all of them. */
+	get #needs(): string[] { const { camp } = this.save; return testing() ? this.deliveries.all : [...new Set([camp?.at?.line ?? this.#roomLine(), this.#roomLine()])]; }
+	/** The lines on the far side of a way through: a room at home's own, or every one a passage goes to. */
+	#linesOf(room: string): string[] { const { rooms } = this.content, { line, leads } = rooms[room]!; return line ? [line] : Object.values(leads ?? {}).flatMap((l) => rooms[l.room]!.line ?? []); }
+	/** Whether all of those can be drawn. */
+	#there(room: string): boolean { return this.#linesOf(room).every((id) => this.deliveries.has(id)); }
+	/** Every room at home, and every passage between them. */
+	readonly #ways = Object.keys(this.content.rooms).filter((id) => this.#linesOf(id).length);
+	/** How many seconds in a row there's been nothing going on. */
+	#quiet = 0;
+	/**
+	 * Sends for other lines' drawings, so they're here by the time she is. The line that's open on the map, and one she's by the way to, come
+	 * straight away. Any others she can ride come one at a time once it's quiet, after the music.
+	 */
+	#sendFor(): void {
+		const { fight } = this.#shift?.run ?? {}, { content } = this, { up } = this.map;
+		if (!fight || this.screen === 'late') return;
+		if (!this.#resting && fight.kind !== 'passage') { this.#quiet = 0; return; }
+		const { run } = this.#shift!, { player: p, room } = fight, can = unlockable({ content, run, fight }), ways = passagesOf(content, room).filter((id) => content.rooms[id]!.open || run.opened.includes(id) || can.includes(id));
+		const by = ways.filter((id) => Object.values(content.rooms[id]!.leads!).some((l) => l.room === room && Math.hypot(l.x - p.x, l.y - p.y) < HEADING));
+		this.deliveries.want([...(this.screen === 'map' && up && this.#hers.includes(up) ? [up] : []), ...by.flatMap((id) => this.#linesOf(id))]);
+		if (++this.#quiet > QUIET) this.deliveries.quietly([...this.#hers, ...ways.flatMap((id) => this.#linesOf(id))]);
+	}
+	/** What she's waiting to go on with, for which lines, and since when. */
+	#next: { lines: readonly string[]; then: () => void; since: number } | null = null;
+	/** Whether she's been told why, and if so, whether it's only slow. And what she can do besides wait, if there's anything. */
+	late = $state<'' | 'slow' | 'failed'>(''); back = $state.raw<(() => void) | null>(null);
+	/** Goes on once these lines can be drawn, which nearly always they can be. Until then that's all there is on screen, and it goes on asking. */
+	#once(lines: readonly string[], then: () => void, back: (() => void) | null = null): void {
+		if (lines.every((id) => this.deliveries.has(id))) return then();
+		this.#next = { lines, then, since: Date.now() };
+		this.late = '';
+		this.asking = false;
+		this.back = back && (() => { this.#next = null; back(); this.#settle(); });
+		this.deliveries.want(lines, true);
+		this.deliveries.hurry(lines);
+		this.controls.letGo();
+		this.screen = 'late';
+		this.#settle();
+	}
+	#waitsFor(): void {
+		const { lines, then, since } = this.#next!;
+		if (lines.every((id) => this.deliveries.has(id))) { this.#next = null; return then(); }
+		this.late = this.deliveries.failed(lines) ? 'failed' : Date.now() - since > PATIENT ? 'slow' : '';
+		const pressed = Date.now() - this.#pressed;
+		if (this.asking && (pressed >= PRESSED.most || (pressed >= PRESSED.least && !this.deliveries.asks(lines)))) this.asking = false;
+	}
+	/** Whether she's just pressed "Try again", and when. */
+	asking = $state(false); #pressed = 0;
+	/** She's asked it to try again. If the file's gone, that's a look for a newer game as well. */
+	tryAgain(): void {
+		if (this.screen !== 'late' || this.asking) return;
+		this.asking = true;
+		this.#pressed = Date.now();
+		if (this.deliveries.gone) void this.#outdated(0);
+		this.deliveries.again();
+	}
+	/** The way through that hasn't taken her because what's there can't be drawn yet, and how she was pushing at it. She's still there until she goes anywhere else, or does anything else. */
+	#stuckAt: { to: string; fight: Fight; x: number; y: number } | null = null;
+	/** At the way to a room that isn't here yet, she stops as she would at a closed gate. If she's still there when it comes, it takes her then. */
+	#atWay(input: Input): void {
+		const shift = this.#shift!, fight = shift.run.fight!, { x, y } = input, unseen = input.unseen = this.#ways.filter((id) => !this.#there(id)), to = unseen.length || this.#stuckAt ? shift.walksTo(input) : null;
+		if (to && unseen.includes(to)) {
+			const lines = this.#linesOf(to);
+			this.deliveries.want(lines);
+			if (this.#stuckAt?.to !== to) this.deliveries.hurry(lines);
+			this.#stuckAt = { to, fight, x, y };
+			Object.assign(input, { x: 0, y: 0, dash: false });
+			return this.#notYet();
+		}
+		const at = this.#stuckAt;
+		if (!at) return;
+		if (at.fight !== fight || (to !== at.to && (Math.hypot(x, y) > 0.2 || input.dash || input.special || input.bait))) this.#stuckAt = null;
+		else if (unseen.includes(at.to)) { if (!this.message || this.message === LATE) this.#say(LATE, 1.5); } else if (shift.walksTo({ ...input, x: at.x, y: at.y }) === at.to) Object.assign(input, { x: at.x, y: at.y }); else this.#stuckAt = null;
+	}
+	/** She's told it isn't here yet. If she'd need a newer game for it, that's what she's asked about. */
+	#notYet(): void {
+		if (this.deliveries.gone && this.#version.another && !this.begun && this.#safeToReload) this.#stop('version'); else this.#say(LATE, 1.5);
+	}
+	/** A line's drawings aren't up there under the name this game knows, so there may be a newer one. With nothing on screen to lose it goes straight to that, and otherwise she's asked as usual. */
+	async #outdated(least = WHILE_GONE): Promise<void> {
+		await this.#version.look(Date.now(), least);
+		if (this.screen !== 'late') return this.#offerNew();
+		if (this.reloading || !this.#version.another || (this.#shift && !this.#safeToReload)) return;
+		this.reloading = true;
+		const version = await this.#version.fetch(this.#needs);
+		if (version && this.screen === 'late') return this.#version.reload(version);
+		this.reloading = false;
+	}
+	/** Whether everything will still be there after. */
+	get #safeToReload(): boolean { return this.kept && canKeep(this.#store); }
 	/** Whether she's at home, lights on or off, and whether they're on. */
 	get #waiting(): boolean { const f = this.#shift?.run.fight; return !!f && atPlatform(f); }
 	get #home(): boolean { return this.#shift?.run.fight?.kind === 'home'; }
@@ -812,14 +917,15 @@ export class Game extends Made {
 		if (!reports) this.#reports?.forget();
 		if (sound) this.#music.load();
 	}
-	#keep(): void { this.#agree(); this.kept = this.#tab.keep($state.snapshot(this.save)) ?? this.kept; }
+	#keep(): void { this.#agree(); this.kept = this.#tab.keep($state.snapshot(this.save)) ?? this.kept; this.#leaveNote(); }
+	/** For the page to read next time. The ?test page has everything, so it has nothing to say. */
+	#leaveNote(): void { if (!testing()) note(this.#store, this.#needs); }
 	/** She's on this page now. If she's played on another since, it goes on from there, and says so. */
 	#toThis(): boolean {
 		if (!this.#tab.here()) { this.#agree(); return false; }
 		this.save = this.#saved();
 		if (!this.save.reports) this.#reports?.forget();
-		if (!this.#wake()) this.begin();
-		this.#say('Picking up where you left off', 3);
+		this.#once(this.#needs, () => { if (!this.#wake()) this.begin(); this.#say('Picking up where you left off', 3); });
 		return true;
 	}
 	/** What a controller's pressed on a menu, unless the menu was from before she played somewhere else. */
@@ -863,10 +969,12 @@ export class Game extends Made {
 		} catch { /* it's damaged, or from a game that's changed too much */ }
 		return false;
 	}
+	/** Whose room she'd be in at home. */
+	#roomLine(from = this.content.rooms[this.save.room ?? '']?.line ?? this.world.home.line): string { return this.#won.includes(roomFor(this.content, from)) ? from : this.world.home.line; }
 	/** Home, with nothing started yet: in the room for a line, if that's hers, or the first one. Unless it's said which, it's the room she was last in. */
-	begin(from = this.content.rooms[this.save.room ?? '']?.line ?? this.world.home.line, held?: Pick<Run, 'powers' | 'paid'>): void {
+	begin(from?: string, held?: Pick<Run, 'powers' | 'paid'>): void {
 		if (this.save.camp) { this.save.camp = null; this.#keep(); }
-		const line = this.#won.includes(roomFor(this.content, from)) ? from : this.world.home.line;
+		const line = this.#roomLine(from);
 		this.#fresh(Shift.start(this.content, { ...this.#today(line), seed: Math.floor(Math.random() * 2 ** 31), weapon: this.save.weapon, line, home: this.home, lights: true, skips: this.save.skips ?? undefined, held }));
 		// The first night. It's dark, and it isn't hers yet.
 		if (!this.safe) this.#entered();
@@ -887,7 +995,7 @@ export class Game extends Made {
 	/** Home, on another of her lines, is the room there. She's only a walk away from it, so tapping it on the map is enough. */
 	goTo(line: string, station: string): boolean {
 		if (!this.#home || line === this.line.id || !this.#hers.includes(line) || !this.#shift!.run.homes.includes(station)) return false;
-		if (this.settled) { this.#sounds.play('choose'); this.begin(line); this.#second(); }
+		if (this.settled) { this.#sounds.play('choose'); this.#once([line], () => { this.begin(line); this.#second(); }, () => { this.screen = 'map'; }); }
 		return true;
 	}
 
@@ -903,7 +1011,7 @@ export class Game extends Made {
 			this.#menu();
 			this.#owed += passed;
 			while (this.#owed >= STEP && this.screen === 'switchboard') { this.#owed -= STEP; this.#switching(); }
-		} else this.#menu();
+		} else { if (this.screen === 'late') this.#waitsFor(); this.#menu(); }
 		this.#music.follow(() => this.#going, () => this.#outNow, this.#stations.length);
 	}
 	/** What's going on, for the music. */
@@ -953,6 +1061,9 @@ export class Game extends Made {
 			Object.assign(input, { doors, below });
 			input.closed = this.closed;
 		} else if (this.#offHome) this.#platform(); else if (this.#beyond) input.overhead = this.#under();
+		// Nobody goes through to a room that can't be drawn.
+		this.#atWay(input);
+		if (this.screen !== 'play') return;
 		if (this.#message > 0 && (this.#message -= STEP) <= 0) this.message = '';
 		if (this.#newsLeft > 0 && (this.#newsLeft -= STEP) <= 0) this.news = '';
 		if (this.#voiceLeft > 0 && (this.#voiceLeft -= STEP) <= 0) this.voice = '';
@@ -1262,6 +1373,7 @@ export class Game extends Made {
 		this.controls.letGo();
 		this.#owed = 0;
 		this.screen = 'switchboard';
+		this.#stuckAt = null;
 		this.#settle();
 	}
 	/** A board for this platform, or the one she had. */
@@ -1562,6 +1674,7 @@ export class Game extends Made {
 	use(): void {
 		this.#look();
 		if (this.screen !== 'play' || !this.near || this.#climb) return;
+		this.#stuckAt = null;
 		// The bus says so itself.
 		if (this.#shift!.passing) { const bus = !!this.#shift!.run.train!.bus; this.#shift!.request(); this.#sounds.play(bus ? 'cord' : 'choose'); if (!bus) this.#say('Stop requested', 1.6); this.#pass(); this.#look(); return; }
 		const { does, passage } = this.#shift!.near!;
@@ -1646,6 +1759,7 @@ export class Game extends Made {
 
 	/** Puts a menu up over the fight. */
 	#stop(screen: Screen): void {
+		if (screen !== 'paused') this.#stuckAt = null;
 		this.#rest = 0;
 		if (this.#waiting || this.#offHome || this.#beyond) this.#clock.open(this.#now);
 		this.controls.letGo();
@@ -1681,21 +1795,23 @@ export class Game extends Made {
 		if (this.map.up) this.look(() => this.map.back()); else this.resume();
 	}
 	/** The page is in front again, after something else was. */
-	returned(): void { this.#version.returned(); this.#lookForNew(); }
+	returned(): void { this.#version.returned(); this.deliveries.again(); this.#lookForNew(); }
+	/** The phone has a signal again. */
+	retry(): void { this.deliveries.again(); }
 	#lookForNew(): void { void this.#version.look(Date.now()).then(() => this.#offerNew()); }
 	/** Asks to reload for a new version, once there's nothing to lose by it: at home, with nothing started, no menu up and everything saved. */
 	#offerNew(): void {
 		if (!this.#version.newer || this.screen !== 'play' || this.#skipped || this.#moved) return;
 		this.#look();
 		if (this.begun) return;
-		if (this.kept && canKeep(this.#store)) this.#stop('version');
+		if (this.#safeToReload) this.#stop('version');
 	}
 	#presses = 0;
 	async reload(): Promise<void> {
 		if (this.reloading) return;
 		const press = ++this.#presses;
 		this.reloading = true;
-		const version = await this.#version.fetch();
+		const version = await this.#version.fetch(this.#needs);
 		// She can back out while it's coming, and be on a train by the time it's here. Or she's pressed it again since, and that one's still going.
 		if (!this.reloading || press !== this.#presses) return;
 		if (version) return this.#version.reload(version);
@@ -1738,12 +1854,15 @@ export class Game extends Made {
 	/** Back home with nothing started: in the room she came in to, or the one she's in, and by her tent if she never made it. */
 	quit(): void {
 		const { end, at, homes, fight, aside, paid } = this.#shift!.run, fell = end === 'down' && fight!.kind === 'station' && homes.includes(at.station);
-		// Fighting for a room costs nothing, so what she had before it is still hers.
-		this.begin(end === 'home' || !end ? at.line : undefined, aside && { powers: aside, paid });
-		const { run } = this.#shift!;
-		if (fell && this.safe) Object.assign(run.fight!.player, this.content.rooms[run.fight!.room]!.wakes);
-		this.#second();
-		this.#offerNew();
+		const line = end === 'home' || !end ? at.line : undefined;
+		this.#once([this.#roomLine(line)], () => {
+			// Fighting for a room costs nothing, so what she had before it is still hers.
+			this.begin(line, aside && { powers: aside, paid });
+			const { run } = this.#shift!;
+			if (fell && this.safe) Object.assign(run.fight!.player, this.content.rooms[run.fight!.room]!.wakes);
+			this.#second();
+			this.#offerNew();
+		});
 	}
 	/** Asks before she starts a new game, or goes back to the pause it was asked from. There's only one save, so there's no going back once it's gone. */
 	askAnew(ask = true): void { this.screen = ask ? 'anew' : 'paused'; this.#settle(); }

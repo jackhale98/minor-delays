@@ -377,8 +377,10 @@ export class Shift {
 	get stairs(): Use | null { const { fight } = this.run; return (fight && atPlatform(fight) && (this.busTo(0) ?? this.busTo(1)) && this.#up(fight)) || null; }
 	/** The room some stairs go to that go up to a bus as well, while there is one, and which way she walks onto them. */
 	get shared(): { room: string; way: Way } | null { const room = this.stairs?.shares, here = this.#home, lead = room !== undefined && Object.values(this.content.rooms[room]!.leads!).find((l) => l.room === here && l.way); return lead ? { room: room!, way: lead.way! } : null; }
+	/** The room she's walking through to this moment, if she is. */
+	walksTo(input: Input): string | null { const { run } = this; return run.phase === 'fight' && !run.fight!.over && !run.fight!.raising ? walksTo(this.#sim, input) : null; }
 	/** Whether she's walking onto those, so somebody has to ask her which. */
-	asks(input: Input): boolean { const { run, shared } = this; return !!shared && run.phase === 'fight' && !run.fight!.over && !run.fight!.raising && walksTo(this.#sim, input) === shared.room; }
+	asks(input: Input): boolean { const { shared } = this; return !!shared && this.walksTo(input) === shared.room; }
 	#up(fight: Fight): Use | undefined { return this.content.rooms[fight.kind === 'stop' ? fight.room : this.#home]!.uses?.find((u) => u.does === 'bus'); }
 	/** Puts what shows the way up to the street on the platform, or takes it away. */
 	#street(): void {

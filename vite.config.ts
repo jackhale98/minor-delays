@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { defineConfig, type Plugin } from 'vite';
+import { byLine } from './scripts/by-line.ts';
 import { front } from './scripts/front.ts';
 import { logos } from './scripts/logo.ts';
 import { version } from './scripts/version.ts';
@@ -22,7 +23,7 @@ const stamp: Plugin = {
 };
 
 export default defineConfig({
-	plugins: [svelte(), stamp, front, logos],
+	plugins: [svelte(), stamp, byLine(), front, logos],
 	// The site isn't at the top of its address, so everything is found from where the page is.
 	base: './',
 	define: { __RULES__: JSON.stringify(hash(rules).toString(36)) },
