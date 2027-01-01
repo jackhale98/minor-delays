@@ -2,23 +2,23 @@
 	import type { Game } from './game.svelte.ts';
 	// For testing: what to put in the car.
 	let { game }: { game: Game } = $props();
-	const picks = $derived(game.trying!), shells = $derived(game.shellsFor(picks.kind)), twists = $derived(game.twistsFor(picks.kind));
+	const picks = $derived(game.test.trying!), shells = $derived(game.test.shellsFor(picks.kind)), twists = $derived(game.test.twistsFor(picks.kind));
 </script>
 
 <div class="over" inert={!game.settled}>
 	<section>
 		<div class="row">
-			{#each game.kinds as { id, name } (id)}<button class="go alt" aria-pressed={picks.kind === id} onclick={() => game.tryOut({ kind: id, wears: 0, twist: null })}>{name}</button>{/each}
+			{#each game.test.kinds as { id, name } (id)}<button class="go alt" aria-pressed={picks.kind === id} onclick={() => game.test.tryOut({ kind: id, wears: 0, twist: null })}>{name}</button>{/each}
 		</div>
 		{#if shells.length}
-			<div class="row"><span>Wears</span>{#each shells as { name }, i (name)}<button class="go alt" aria-pressed={picks.wears === i} onclick={() => game.tryOut({ wears: i })}>{name}</button>{/each}</div>
+			<div class="row"><span>Wears</span>{#each shells as { name }, i (name)}<button class="go alt" aria-pressed={picks.wears === i} onclick={() => game.test.tryOut({ wears: i })}>{name}</button>{/each}</div>
 		{/if}
 		{#if twists.length}
-			<div class="row"><span>Twist</span>{#each [{ id: null, name: 'None' }, ...twists] as { id, name } (id)}<button class="go alt" aria-pressed={picks.twist === id} onclick={() => game.tryOut({ twist: id })}>{name}</button>{/each}</div>
+			<div class="row"><span>Twist</span>{#each [{ id: null, name: 'None' }, ...twists] as { id, name } (id)}<button class="go alt" aria-pressed={picks.twist === id} onclick={() => game.test.tryOut({ twist: id })}>{name}</button>{/each}</div>
 		{/if}
 		<div class="row">
-			<span>How many</span>{#each [1, 2, 4] as n (n)}<button class="go alt" aria-pressed={picks.count === n} onclick={() => game.tryOut({ count: n })}>{n}</button>{/each}
-			<button class="go alt" aria-pressed={picks.crowd} onclick={() => game.tryOut({ crowd: !picks.crowd })}>In a crowd</button>
+			<span>How many</span>{#each [1, 2, 4] as n (n)}<button class="go alt" aria-pressed={picks.count === n} onclick={() => game.test.tryOut({ count: n })}>{n}</button>{/each}
+			<button class="go alt" aria-pressed={picks.crowd} onclick={() => game.test.tryOut({ crowd: !picks.crowd })}>In a crowd</button>
 			<button class="go end" onclick={() => game.resume()}>Fight</button><button class="go alt" onclick={() => game.quit()}>Home</button>
 		</div>
 	</section>

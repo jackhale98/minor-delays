@@ -13,7 +13,7 @@
 	// green, and so are its way, its flag and its line at the top. The next trains to where she's standing are on the sign that stands
 	// there, and each has the same number on the line. Every other train is only a shape.
 	let { game }: { game: Game } = $props();
-	const { board, stations, here, lit, dot, wears, art } = untrack(() => ({ board: game.switches!, stations: game.line.stations, here: game.line.stations.findIndex((s) => s.id === game.run!.at.station), lit: new Set(game.save.lit), dot: Math.max(1, game.dot), wears: game.world.lines.get(game.line.id)!.places[0]?.wears ?? {}, art: game.art }));
+	const { board, stations, here, lit, dot, wears, art } = untrack(() => ({ board: game.switchboard.switches!, stations: game.line.stations, here: game.line.stations.findIndex((s) => s.id === game.run!.at.station), lit: new Set(game.save.lit), dot: Math.max(1, game.dot), wears: game.world.lines.get(game.line.id)!.places[0]?.wears ?? {}, art: game.art }));
 	const count = board.line.length, C = art.palette, KETTLE = art.map.home!.frames.far!.rows.slice(0, 12), house = stations.findIndex((s) => s.id === game.home), wardrobe = new Wardrobe(art), sprites = new Sprites(art), JOB = '#5fe08c', WAY = '#2c8a55';
 	/** What's asked of her now: which train, where it's going and how long that takes. */
 	interface Goal { n: number; /** What's painted on its front, or nothing if nobody's said. */ name: string; to: number; left: number; last: boolean; worth: number }
@@ -21,18 +21,18 @@
 
 	/** Everything's measured in the game's own pixels, which are `dot` of the page's. */
 	const wide = $derived(box.w / count), middle = $derived(box.y + 34), low = $derived(Math.round(box.y + box.h - 14));
-	const LANE = 13, asked = $derived(game.choices.length || roads.length);
+	const LANE = 13, asked = $derived(game.switchboard.choices.length || roads.length);
 
 	function press(on: number) { if (game.settled && !asked) board.cut(on); }
-	const turn = () => { const i = game.awaited.findIndex((a) => a.mine), other = game.awaited[(i + 1) % game.awaited.length]; if (other) game.awaits(other.service); };
+	const turn = () => { const i = game.switchboard.awaited.findIndex((a) => a.mine), other = game.switchboard.awaited[(i + 1) % game.switchboard.awaited.length]; if (other) game.switchboard.awaits(other.service); };
 	/** What's been tapped before the two were on screen for long enough to see isn't a choice. */
 	let shown = 0;
 	$effect(() => { if (asked) shown = performance.now(); });
-	const take = (n: number) => { if (performance.now() - shown > 450) game.take(n); };
+	const take = (n: number) => { if (performance.now() - shown > 450) game.switchboard.take(n); };
 	export function menu(choice: Choice) {
 		if (choice === 'use') return;
 		keys = true;
-		if (choice === 'back') game.putDown();
+		if (choice === 'back') game.switchboard.putDown();
 		else if (asked) { if (choice === 'choose') take(which); else which = choice === 'right' || choice === 'down' ? 1 : 0; }
 		else if (choice === 'choose') press(at);
 		else if (choice === 'left' || choice === 'right') at = Math.min(count - 1, Math.max(0, at + (choice === 'right' ? 1 : -1)));
@@ -50,9 +50,9 @@
 	/** What she's being told, until she's done it. */
 	let tip = $state<'turn' | 'rider' | null>(null), tipped = 0;
 	/** What the train she's on earns if it's clean: what the sign says, or something small once there have been enough in a row. */
-	const earns = $derived.by(() => { const a = goal && game.awaited.find((a) => a.n === goal!.n), { turnsUp: up } = game; return !goal ? '' : a?.worth ? a.worth.says : up ? (game.clean.now + goal.worth >= up.at ? up.mark : `${up.mark} at ${up.at} in a row`) : ''; });
+	const earns = $derived.by(() => { const a = goal && game.switchboard.awaited.find((a) => a.n === goal!.n), { turnsUp: up } = game.switchboard; return !goal ? '' : a?.worth ? a.worth.says : up ? (game.switchboard.clean.now + goal.worth >= up.at ? up.mark : `${up.mark} at ${up.at} in a row`) : ''; });
 	/** How the round that's just ended went, while it's being said. */
-	const how = $derived(game.result ? (game.result.clean ? 'kept' : 'missed') : over);
+	const how = $derived(game.switchboard.result ? (game.switchboard.result.clean ? 'kept' : 'missed') : over);
 	/** Which way back from a switch that's shut. */
 	const BACK = ['0111100', '0000010', '0000010', '0100010', '1111100', '0100000'];
 	/** Little things that fly off when something happens, the arcs between two that went in a row, how many that made, and where one's just turned back. */
@@ -71,7 +71,7 @@
 	const LEFT = 10;
 
 	function paint(g: CanvasRenderingContext2D, t: number, dt: number) {
-		const { state, lamps } = board, off = !lamps.some((l) => !l.parked), calm = game.map.calm, beat = calm ? 0 : Math.floor(t * 5) % 2, { job } = state, number = new Map(game.awaited.map((a) => [a.service, a.n]));
+		const { state, lamps } = board, off = !lamps.some((l) => !l.parked), calm = game.map.calm, beat = calm ? 0 : Math.floor(t * 5) % 2, { job } = state, number = new Map(game.switchboard.awaited.map((a) => [a.service, a.n]));
 		const block = (color: string, x: number, y: number, w: number, h: number) => { g.fillStyle = color; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
 		const digits = (n: number, color: string, x: number, y: number, big = 1) => [...String(n)].forEach((d, j) => [...DIGITS[Number(d)]!].forEach((on, i) => { if (on === '1') block(color, x + (j * 4 + (i % 3)) * big, y + Math.floor(i / 3) * big, big, big); }));
 		const held = spot(slots), post = spot(sign), slot = (n: number): [number, number] => [held.left + n * LEFT, held.top];
@@ -189,7 +189,7 @@
 		if (Math.floor(state.fuses) !== fuses) fuses = Math.floor(state.fuses);
 		if (state.dark.some((d, i) => d > 0 !== !!dark[i])) dark = state.dark.map((d) => d > 0);
 		// Hers ticks along with the sign.
-		const left = job ? Math.max(0, Math.ceil((job.last && game.awaited.find((a) => a.mine)?.left) || job.left)) : 0, now = job && { n: number.get(job.train) ?? 0, name: board.numbers[job.train] ?? '', to: job.last ? here : job.to, left, last: job.last, worth: job.worth };
+		const left = job ? Math.max(0, Math.ceil((job.last && game.switchboard.awaited.find((a) => a.mine)?.left) || job.left)) : 0, now = job && { n: number.get(job.train) ?? 0, name: board.numbers[job.train] ?? '', to: job.last ? here : job.to, left, last: job.last, worth: job.worth };
 		if (!now ? goal : goal?.to !== now.to || goal.left !== left || goal.n !== now.n || goal.name !== now.name) goal = now;
 		if (state.roads.length !== roads.length || state.roads.some((j, i) => Math.ceil(j.left) !== roads[i]!.left)) roads = state.roads.map((j) => ({ n: number.get(j.train) ?? 0, to: j.to, left: Math.ceil(j.left), worth: j.worth }));
 	}
@@ -225,12 +225,12 @@
 		<button class="stretch" aria-label="{stations[i]!.name} to {stations[i + 1]!.name}{dark[i] ? ', dark' : ''}" tabindex="-1" style:left="{(box.x + i * wide) * dot}px" style:width="{wide * dot}px" style:top="{(middle - 26) * dot}px" onpointerdown={(e) => { e.preventDefault(); keys = false; at = i; press(i); }} onclick={(e) => { if (!e.detail) press(i); }}></button>
 	{/each}{/if}
 	<div class={['top', here * 2 > count && 'turned']}>
-		<button class="close" onclick={() => game.putDown()}>Close</button>
+		<button class="close" onclick={() => game.switchboard.putDown()}>Close</button>
 		<div class="sign" bind:this={sign}>
-			<p class="where"><b>{stations[here]!.name}</b><span>{game.source}</span></p>
+			<p class="where"><b>{stations[here]!.name}</b><span>{game.trains.source}</span></p>
 			{#if game.closed}<p>Last train gone.{game.first ? ` First train ${game.first}` : ''}</p>{/if}
-			{#each game.awaited as a (a.service)}
-				<button class={['train', a.mine && 'mine', a.mine && game.warned && !game.result && 'soon']} aria-pressed={a.mine} onclick={() => game.awaits(a.service)}><i class={['n', goal?.n === a.n && 'now']}>{a.n}</i><span class="to"><i class={{ way: true, right: a.direction }}></i>{a.to}{#if a.homeward}<Dots rows={KETTLE.slice(0, 11)} label="Toward home" />{/if}</span><span>{a.when}</span><small class={{ all: a.prize }}>{(a.prize ?? (a.mine && game.result ? null : a.worth))?.mark}</small></button>
+			{#each game.switchboard.awaited as a (a.service)}
+				<button class={['train', a.mine && 'mine', a.mine && game.switchboard.warned && !game.switchboard.result && 'soon']} aria-pressed={a.mine} onclick={() => game.switchboard.awaits(a.service)}><i class={['n', goal?.n === a.n && 'now']}>{a.n}</i><span class="to"><i class={{ way: true, right: a.direction }}></i>{a.to}{#if a.homeward}<Dots rows={KETTLE.slice(0, 11)} label="Toward home" />{/if}</span><span>{a.when}</span><small class={{ all: a.prize }}>{(a.prize ?? (a.mine && game.switchboard.result ? null : a.worth))?.mark}</small></button>
 			{/each}
 		</div>
 		<div class={['job', !goal && how, !goal && !how && !asked && 'none']}>
@@ -238,20 +238,20 @@
 				<p>{keepClean(goal)}</p>
 				<p class="big"><b>{stations[goal.to]!.name}</b><span class={{ nearly: goal.last && goal.left <= 10 }}>{clock(goal.left)}</span></p>
 				<p class={{ tip }}>{tip ? game.tip(tip) : earns}</p>
-			{:else if game.result}<p class="big"><b>{stations[here]!.name}</b><span class="nearly">{clock(0)}</span></p>
+			{:else if game.switchboard.result}<p class="big"><b>{stations[here]!.name}</b><span class="nearly">{clock(0)}</span></p>
 			{:else if how}<p class="big"><b>{how === 'kept' ? 'Clean' : 'Not clean'}</b></p>{#if game.news}<p>{game.news}</p>{/if}
 			{:else if asked}<p class="big"><b>Pick one</b></p>{/if}
 		</div>
 		<div class="right">
 			<div class="fuses" bind:this={slots} role="img" aria-label="{fuses} of {RULES.most} ready" style:width="{RULES.most * LEFT * dot}px" style:height="{13 * dot}px"></div>
-			<p class={['row', over]}><b>{game.clean.now}</b> in a row</p>
-			{#if game.clean.best}<p class="row">Best {game.clean.best}</p>{/if}
+			<p class={['row', over]}><b>{game.switchboard.clean.now}</b> in a row</p>
+			{#if game.switchboard.clean.best}<p class="row">Best {game.switchboard.clean.best}</p>{/if}
 		</div>
 	</div>
-	{#if game.result}
-		<div class={['result', !game.result.clean && 'not']} role="status"><p>{game.result.clean ? 'Clean' : 'Not clean'}</p>{#if game.result.says}<span>{game.result.says}</span>{/if}{#if game.news}<span>{game.news}</span>{/if}</div>
+	{#if game.switchboard.result}
+		<div class={['result', !game.switchboard.result.clean && 'not']} role="status"><p>{game.switchboard.result.clean ? 'Clean' : 'Not clean'}</p>{#if game.switchboard.result.says}<span>{game.switchboard.result.says}</span>{/if}{#if game.news}<span>{game.news}</span>{/if}</div>
 	{:else if asked}
-		<div class="picks">{#each game.choices as c, i (c.name)}<button class={['pick', keys && which === i && 'at']} onclick={() => take(i)}><b>{c.name}</b><span>{c.text}</span></button>{:else}{#each roads as r, i (i)}<button class={['pick', keys && which === i && 'at']} onclick={() => take(i)}><b class="road">{r.n ? `Train ${r.n} to ` : 'Train to '}{stations[r.to]!.name}<i>{clock(r.left)}</i></b><span>{r.worth > 1 ? `More growth. Counts as ${r.worth}.` : 'Counts as 1.'}</span></button>{/each}{/each}</div>
+		<div class="picks">{#each game.switchboard.choices as c, i (c.name)}<button class={['pick', keys && which === i && 'at']} onclick={() => take(i)}><b>{c.name}</b><span>{c.text}</span></button>{:else}{#each roads as r, i (i)}<button class={['pick', keys && which === i && 'at']} onclick={() => take(i)}><b class="road">{r.n ? `Train ${r.n} to ` : 'Train to '}{stations[r.to]!.name}<i>{clock(r.left)}</i></b><span>{r.worth > 1 ? `More growth. Counts as ${r.worth}.` : 'Counts as 1.'}</span></button>{/each}{/each}</div>
 	{/if}
 </div>
 

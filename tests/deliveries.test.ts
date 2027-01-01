@@ -6,7 +6,8 @@ import { pack } from '../src/art/pack.ts';
 import { home, lines, published } from '../src/content/index.ts';
 import Between from '../src/play/Between.svelte';
 import { Deliveries } from '../src/play/deliveries.ts';
-import { Game, LATE } from '../src/play/game.svelte.ts';
+import { LATE } from '../src/play/downloads.svelte.ts';
+import { Game } from '../src/play/game.svelte.ts';
 import { gatesOf, leadsOn, roomFor } from '../src/rules/home.ts';
 
 // Each line's drawings come on their own, when she's heading there (src/play/deliveries.ts). This is the real game with only the drawings
@@ -76,7 +77,7 @@ describe('the first time it\'s opened', () => {
 	test('if it doesn\'t come she\'s told, and it goes on trying until it does', async () => {
 		answer = cut;
 		const game = await open();
-		await until(() => game.late === 'failed', 2);
+		await until(() => game.downloads.late === 'failed', 2);
 		expect([game.screen, says(game)]).toEqual(['late', `${LATE} Try again`]);
 		await wait(120);
 		const tries = asked.length;
@@ -85,7 +86,7 @@ describe('the first time it\'s opened', () => {
 		// Past whatever the phone had kept, in case that was what was wrong with it.
 		expect(new Set(asked.slice(1).map((a) => a.cache))).toEqual(new Set(['reload']));
 		answer = comes;
-		game.retry();
+		game.downloads.retry();
 		await wait(1);
 		expect([game.screen, asked.length, where(game)]).toEqual(['play', tries + 1, where(game)]);
 	});
@@ -94,14 +95,14 @@ describe('the first time it\'s opened', () => {
 		const game = await open();
 		expect([game.screen, says(game)]).toEqual(['late', '']);
 		await wait(4);
-		expect([game.late, says(game)]).toEqual(['slow', LATE]);
+		expect([game.downloads.late, says(game)]).toEqual(['slow', LATE]);
 		// Nothing's come for so long that it's given up on, and asked for again.
 		await wait(12);
-		expect(game.late).toBe('failed');
+		expect(game.downloads.late).toBe('failed');
 		answer = comes;
 		// It's asked again by now, and nothing's come of that either, so pressing it gives up on that one.
 		await wait(5);
-		game.retry();
+		game.downloads.retry();
 		await wait(1);
 		expect(game.screen).toBe('play');
 	});
@@ -111,7 +112,7 @@ describe('the first time it\'s opened', () => {
 		const game = await open();
 		expect(down(game)).toBe(false);
 		// One that fails at once: it's down for long enough to see.
-		game.tryAgain();
+		game.downloads.tryAgain();
 		expect(down(game)).toBe(true);
 		await wait(0.5);
 		expect(down(game)).toBe(true);
@@ -121,7 +122,7 @@ describe('the first time it\'s opened', () => {
 		answer = never;
 		const before = asked.length;
 		await until(() => asked.length > before);
-		game.tryAgain();
+		game.downloads.tryAgain();
 		expect(down(game)).toBe(true);
 		await wait(2);
 		expect([down(game), asked.length]).toEqual([true, before + 1]);
@@ -210,9 +211,9 @@ describe('another line', () => {
 		run(game).end = 'down';
 		game.quit();
 		await wait(3);
-		expect([game.screen, game.late, where(game)]).toEqual(['late', 'failed', FIRST]);
+		expect([game.screen, game.downloads.late, where(game)]).toEqual(['late', 'failed', FIRST]);
 		answer = comes;
-		game.tryAgain();
+		game.downloads.tryAgain();
 		await wait(1);
 		expect([game.screen, where(game)]).toEqual(['play', ROOM]);
 	});
@@ -225,9 +226,9 @@ describe('another line', () => {
 		other.tell();
 		old.touched();
 		await wait(3);
-		expect([old.screen, old.late, where(old)]).toEqual(['late', 'failed', FIRST]);
+		expect([old.screen, old.downloads.late, where(old)]).toEqual(['late', 'failed', FIRST]);
 		answer = comes;
-		old.tryAgain();
+		old.downloads.tryAgain();
 		await wait(1);
 		expect([old.screen, where(old), old.message]).toEqual(['play', ROOM, 'Picking up where you left off']);
 	});
@@ -277,11 +278,11 @@ describe('another line', () => {
 		await wait(1);
 		expect([game.screen, says(game)]).toEqual(['late', `${LATE} Try again Back`]);
 		game.map.slide = 200;
-		game.back!();
+		game.downloads.back!();
 		expect([game.screen, game.map.up, game.map.slide]).toEqual(['map', OTHER, 200]);
 		// Changing her mind means it, even once it's here.
 		answer = comes;
-		game.retry();
+		game.downloads.retry();
 		await wait(5);
 		expect([game.screen, where(game)]).toEqual(['map', FIRST]);
 		// Walking up to it again is a fresh look.
@@ -317,7 +318,7 @@ describe('another line', () => {
 		// She's still told, or she'd think nothing was coming.
 		expect([game.screen, where(game), game.message]).toEqual(['play', FIRST, LATE]);
 		answer = comes;
-		game.retry();
+		game.downloads.retry();
 		await wait(3);
 		expect([where(game), game.message]).toEqual([GATE, '']);
 	});
@@ -325,7 +326,7 @@ describe('another line', () => {
 		const turns: ((game: Game) => Promise<void> | void)[] = [
 			async (game) => { game.controls.key('KeyS', true); await wait(0.15); letGo(game); },
 			(game) => { game.controls.press('dash'); },
-			async (game) => { game.skippable = [{}] as never; game.skip(); await wait(0.5); game.resume(); }
+			async (game) => { game.trains.skippable = [{}] as never; game.trains.skip(); await wait(0.5); game.resume(); }
 		];
 		for (const turn of turns) {
 			answer = off;
@@ -340,7 +341,7 @@ describe('another line', () => {
 			await wait(2);
 			expect([game.screen, game.message === LATE]).toEqual(['play', false]);
 			answer = comes;
-			game.retry();
+			game.downloads.retry();
 			await wait(3);
 			expect([game.deliveries.has(OTHER), where(game)]).toEqual([true, FIRST]);
 			// And it's only for what she was doing then. Going back takes her.
@@ -358,7 +359,7 @@ describe('another line', () => {
 		letGo(game);
 		game.pause();
 		answer = comes;
-		game.retry();
+		game.downloads.retry();
 		await wait(3);
 		expect([game.screen, where(game)]).toEqual(['paused', FIRST]);
 		game.resume();
@@ -435,8 +436,8 @@ describe('a file that\'s gone', () => {
 		await wait(2);
 		site = built('new');
 		await wait(5);
-		expect([game.late, reloads]).toEqual(['failed', 0]);
-		game.tryAgain();
+		expect([game.downloads.late, reloads]).toEqual(['failed', 0]);
+		game.downloads.tryAgain();
 		await wait(1);
 		expect(reloads).toBe(1);
 	});
@@ -446,11 +447,11 @@ describe('a file that\'s gone', () => {
 		const game = await open();
 		await wait(2);
 		site = built('new');
-		game.tryAgain();
+		game.downloads.tryAgain();
 		await wait(1);
 		expect([fetched.includes(`${HOME}-new.txt`), reloads, game.screen]).toEqual([true, 0, 'late']);
 		file = () => new Response('all of it');
-		game.tryAgain();
+		game.downloads.tryAgain();
 		await wait(1);
 		expect(reloads).toBe(1);
 	});
@@ -460,11 +461,11 @@ describe('a file that\'s gone', () => {
 		const game = await open();
 		await until(() => game.screen === 'version', 5);
 		file = (name) => (name.endsWith('.txt') ? gone() : new Response('all of it'));
-		await game.reload();
+		await game.downloads.reload();
 		expect([fetched.includes(`${HOME}-new.txt`), reloads, game.screen]).toEqual([true, 0, 'play']);
 		file = () => new Response('all of it');
 		game.screen = 'version';
-		await game.reload();
+		await game.downloads.reload();
 		expect(reloads).toBe(1);
 	});
 	test('is asked about when she\'s at home, and never in the middle of something', async () => {
@@ -475,7 +476,7 @@ describe('a file that\'s gone', () => {
 		await until(() => asked.length > 1, 8);
 		await until(() => game.screen === 'version', 70);
 		expect(reloads).toBe(0);
-		game.later();
+		game.downloads.later();
 		expect(game.screen).toBe('play');
 		// She's said no, so it's only asked again at the gate, which can't open without it.
 		await wait(30);

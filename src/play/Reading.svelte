@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import { holding, lay, show, upClose } from '../drawing/pages.ts';
-	import type { Game, Page } from './game.svelte.ts';
+	import type { Game } from './game.svelte.ts';
+	import type { Page } from './house.svelte.ts';
 
 	let { game, page }: { game: Game; page: Page } = $props();
 	const { art } = $derived(game), drawing = $derived(upClose(art, page.on)!), twice = $derived(drawing.notes.page!.length > 4);
@@ -40,7 +41,7 @@
 		{#if twice}<div class="words" bind:this={words[0]}>{@render first()}</div><div class="words" bind:this={words[1]}>{@render rest()}</div>{:else}<div class="words" bind:this={words[0]}>{@render first()}{@render rest()}</div>{/if}
 		{#each holds as name, i (name)}<canvas bind:this={held[i]} aria-hidden="true"></canvas>{/each}
 	</article>
-	<div class="side" bind:this={side}><a class="go alt" href={page.source} target="_blank" rel="noopener">Read more</a><button class="go" onclick={() => game.putBack()}>Back</button></div>
+	<div class="side" bind:this={side}><a class="go alt" href={page.source} target="_blank" rel="noopener">Read more</a><button class="go" onclick={() => game.house.putBack()}>Back</button></div>
 </div>
 
 <style>
