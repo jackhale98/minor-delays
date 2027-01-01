@@ -840,6 +840,45 @@ describe('beyond a station', () => {
 		const again = await open(NOON);
 		expect(peek(again)).toMatchObject({ health, opened: [door], tools: game.gifts, fight: { kind: 'stop' } });
 	});
+	test('a room that was boarded up: closed in the middle of it, it opens on the platform with its door open, and once it\'s clear it stays clear and its recording has the sign to itself', async () => {
+		const [at, place] = Object.entries(fightContent.beyond).find(([, b]) => b.by)!, door = `${at}/in`, { needs } = fightContent.barriers[place.by!]!, part = fightContent.rooms[place.in]!.does!.find((d) => d.do === 'recites')!;
+		trying();
+		const first = await open(NOON);
+		first.visit(at, needs);
+		await wait(1.5);
+		const goIn = async (game: Game) => { await by(game, 'down'); game.use(); await wait(0.3); };
+		await goIn(first);
+		if (peek(first).fight!.room !== place.in) { await wait(0.5); first.use(); await wait(0.3); }
+		expect(peek(first).fight!).toMatchObject({ room: place.in, nests: 3 });
+		const game = await open(NOON);
+		expect(peek(game)).toMatchObject({ opened: [door], fight: { kind: 'stop' } });
+		await goIn(game);
+		expect(peek(game).fight!).toMatchObject({ room: place.in, nests: 3 });
+		peek(game).fight!.growth = [];
+		await until(() => game.screen === 'choose', 6);
+		while (game.screen === 'choose') { game.choose(game.offers[0]!); await wait(0.5); }
+		const after = await open(NOON);
+		await goIn(after);
+		expect(peek(after).fight!).toMatchObject({ room: place.in, nests: 0, growth: [] });
+		await until(() => after.board.length > 0, 3);
+		Object.assign(peek(after).fight!.player, { x: part.at[0], y: part.at[1] });
+		await wait(0.2);
+		expect(after.near).toBe(part.button);
+		after.use();
+		await wait(0.3);
+		expect(after.aloud).toBe(part.says);
+		const hud = await page('Hud', after);
+		expect([hud.includes(part.says), hud.includes('On the timetable')]).toEqual([true, false]);
+		await until(() => !after.aloud, part.lasts + 1);
+		after.use();
+		await wait(0.3);
+		expect(after.aloud).toBe(part.says);
+		// It's stopped by going out.
+		await by(after, 'up');
+		after.use();
+		await wait(0.5);
+		expect([peek(after).fight!.kind, after.aloud]).toEqual(['stop', '']);
+	});
 	test('what\'s in the way says so once, in a few words', async () => {
 		const game = await down([]), said = Object.values(fightContent.barriers).map((b) => b.says);
 		const [way] = Object.entries(fightContent.beyond[BELOW]!.rooms[peek(game).fight!.room]!).find(([, d]) => d.by && fightContent.barriers[d.by]!.fills)!;
