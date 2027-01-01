@@ -181,21 +181,21 @@ It's done the same way, except that it keeps its orange crew case, because orang
 
 - After adding a kind of growth, run `tests/boss.test.ts` and `tests/monsters.test.ts`. They check for frames that `tests/content.test.ts` doesn't.
 - `put` in `tests/rules.ts` makes growth that's stunned for good. Pass `stun: 0` if it should walk.
-- `npm run fights -- save` can drop a station's line, because it plays three of those that share a platform and a new fight changes which. Look at what's gone from `fights.json` before pushing it.
+- `npm run fights -- save` can drop a station's line, because it plays three of those that share a platform and a new fight changes which. It says which files are gone. Look at those before pushing.
 - A new station moves the seeds of the recorded fights after it in the alphabet. Leave it out of the list to see whether anything else has changed.
 - Saving a file in `src` or `content` reloads any browser that's playing it, and spoils the run.
 - `/play/?test` gives her nothing. Add `power=usual` for what somebody would have by there.
 
 ## Balance
 
-`npm run fights` plays every fight on its own, with every weapon, a middling bot and a practiced one. They go in with full health and what somebody would have by then. It says how often they win, how many cells it costs and how long it takes, then two lists: what stands out, and what's changed since it was last saved in `src/bots/fights.json`.
+`npm run fights` plays every fight on its own, with every weapon, a middling bot and a practiced one. They go in with full health and what somebody would have by then. It says how often they win, how many cells it costs and how long it takes, then two lists: what stands out, and what's changed since it was last saved in `src/bots/fights/`, where each station and each kind of ride has a file.
 
 Before a room goes in, play it with every damage in the rivet gun patched to 0. If a bot that only keeps itself safe wins more than now and then, the room's doing her fighting for her. Some powers do damage by themselves, so take those out too. Don't even the weapons out against a room or a boss.
 
 Going out and coming back several times leaves the same growth as staying. `tests/coming-back.test.ts` tries it in every dark room off a platform that has a part, a new one included.
 
 - Run it before and after. If something moved that you didn't mean to move, fix that or say why in the pull request.
-- `npm run fights -- save` once the new numbers are the ones we want, and put the file in the same pull request. If `main` has a newer one, take that and save again.
+- `npm run fights -- save` once the new numbers are the ones we want, and put the files in the same pull request. It only writes the ones that are new or that it says have changed. For one station it's `npm run fights -- save fights=place-aport`, and that writes its file whatever's changed. If `main` has a newer one of the same file, take that and save again.
 - `npm run fights -- powers` says what each power does by itself. One that's far ahead of the rest is the only one worth taking, and one that does nothing for either weapon isn't worth a card.
 - `'patch={"enemies":{"crawler":{"health":9}}}'` tries a number without changing a file.
 - `npm run far` and `npm run career` are for whole trips and a whole playthrough, against [the plan's targets](PLAN.md#how-hard-it-gets). They take longer. Run them at the end of a section.
@@ -224,9 +224,9 @@ Tidying that makes the next section quicker comes between sections, when few bra
 | `claude/push-wheel` | At Schedule Adjustment you push the drum into it, and it shoves the drum back at you | The owner's trying it. It wants somebody to play it blind before it goes in |
 | `claude/reading-express` | The boss at Oak Grove, in rough shapes. It has the jumper cables, so the flood door at Aquarium and the Red Line both wait for it | The owner's trying it. If they like it, it gets proper drawings |
 | `claude/maverick-loop` | The old streetcar loop, and the boarded-up door to it that the pry bar opens. Nests ride round on trucks. She shoves one through the tunnel and it comes out open | Drawn, with the tape in. Somebody new found it too hard: the button went to the wrong truck, and she shot at whatever was nearest. Both are being fixed, and then somebody else plays it |
-| `claude/smaller-files-1` | [Step 3 of the shared parts](PARTS.md#the-steps), so three people can build the Red Line without changing the same files | Being done, in small pull requests. Nothing a player would notice changes |
-| `claude/red-drafts` | How the Red Line looks: its platform, its cars, what rolls in them, what growth wears, and its first boss | Drawn, and only in `drafts/red`. The boss is being drawn again, much bigger. Its fight gets tried in plain shapes before anything's finished. A line can't have its own plain platform yet, so that's needed first |
-| `claude/switchboard-rounds` | [The switchboard](PLAN.md#the-switchboard) with two trains at once, which way she's going, growth that drops off her train, and marks toward a fare card | The owner's trying it. It doesn't go in until they like it, and nothing more gets built on it until they'd open it again tomorrow. Then [the rest in order](DECISIONS.md) |
+| `claude/smaller-files-4`, `-5` and on | [Step 3 of the shared parts](PARTS.md#the-steps), so three people can build the Red Line without changing the same files | Being done, in small pull requests. Nothing a player would notice changes |
+| `claude/red-drafts` | How the Red Line looks: its platform, its cars, what rolls in them, what growth wears, and its first boss | Drawn, and only in `drafts/red`. The boss is the customer, in a checked winter coat, with its sizes and reach in `drafts/red/README.md`. Its fight gets tried in plain shapes before anything's finished. A line can't have its own plain platform yet, so that's needed first |
+| `claude/switchboard-rounds` | [The switchboard](PLAN.md#the-switchboard) with two trains at once, which way she's going, growth that drops off her train, and marks toward a fare card | The owner's trying it. It doesn't go in until they like it, and nothing more gets built on it until they'd open it again tomorrow. Then [the rest in order](DECISIONS.md). **Git merges `main` into it with no conflict, and the result is broken:** #234 and this branch both added `#ways` and `asking` to `Game`. Merge `d834dc39` first and rename the switchboard's two. Then merge the rest, and move its switchboard code into `switchboard.svelte.ts`. `trial/rounds-after-split` shows how |
 | `claude/green-curve`, `claude/streets`, `claude/orange-room`, `claude/orange-looks` | Drawings and tries for later sections | Keep them |
 
 ## Small things to fix
@@ -236,6 +236,7 @@ Do these between bigger ones. Take a line out when it's done.
 - Whole trips came out about 4 points harder for the bots once there were ten more powers to be offered. Look again when the owner's played with them.
 - With the powers somebody would have by then, a middling bot wins more than 90% of the time without using the room's trick at Government Center, Aquarium, Maverick, Airport, Wood Island, Suffolk Downs, Beachmont, Revere Beach, both fights at Orient Heights, Wonderland's midway, and every Orange station from Downtown Crossing to Ruggles. Near home that's fine. Farther out it should climb. Do it in one go once the owner's played them, against [the plan's targets](PLAN.md#how-hard-it-gets).
 - Every boss can be beaten with every weapon by a good bot. A middling one never beats Last Stop with the rivet gun, which is the one everybody starts with. Weapons don't have to be level, so wait and see how the owner gets on there.
+- Eight fights have changed since they were last saved in `src/bots/fights/`, and nobody has said which numbers are wanted. Two to look at: Assembly with the rivet gun (a win rate of 63% that's now 38%) and Sullivan Square with the pressure washer (100%, now 83%). Play them with more tries first, in case it's luck. The others are the swallowed and packed Blue Line cars with the coil, the department store and pinball cars, and Stony Brook with the washer and the coil.
 - Five passport facts in Stand Clear have no source we could find, and Kent Street's still says it's going to close. It closed on December 14, 2026.
 
 **Nobody has checked:** Safari, a real controller, a screen reader, or the sound on a phone's speaker.
