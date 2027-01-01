@@ -1,0 +1,19 @@
+{
+  "bargain-basement": {
+    "width": 568,
+    "shows": 100,
+    "before": 24,
+    "floor": [
+      "floor"
+    ],
+    "bays": [
+      [
+        "wall"
+      ]
+    ],
+    "ends": {
+      "wall-left": "end-left",
+      "wall-right": "end-right"
+    }
+  }
+}

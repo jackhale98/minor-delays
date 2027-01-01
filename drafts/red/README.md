@@ -7,7 +7,7 @@ Nothing here is in the game. The folders are laid out like the project's own, so
 - `art/places/red-car/`: the car. Its pieces have the Orange car's names and sizes, so `art/places/orange-car/kit.json` fits. `folded` is a bay with the seats taken out. It's drawn from memory and not from a photo.
 - `art/things/`: the post, the seats, and the three things that roll.
 - `art/shells/`: what growth wears. They have every pose the crawler, lamp-eater, door-holder and feeder ask for, and go on with the code that's there now. In `content/lines/red/places.json` they're `"crawler": "box"`, `"lamp-eater": "lampshade"`, `"door-holder": "fridge-door"` and `"feeder": "power-strip"`.
-- `ideas/basement/`: the boss that opens the line, in the bargain basement at Downtown Crossing. The owner picked it. It's rough, one frame of each pose, and nothing in the game can read it yet. It's for trying the fight with.
+- `ideas/basement/`: the boss that opens the line, in the bargain basement at Downtown Crossing. These are the rough ones, for trying the fight with. The finished ones are below.
   - `customer.txt`: four of them on each other's shoulders in one big wool coat in a loud check. The coat never opens. It stays buttoned up, and the others look out between the buttons.
   - `polisher.txt`: the floor polisher the jumper cables start. Dead, running, and about to go left, right or toward you. Its handle tips the way it's going, and its lamp shines there first.
   - `room.txt`: a wall and a floor to look at it in.
@@ -33,3 +33,100 @@ Nothing here is in the game. The folders are laid out like the project's own, so
   | `in-a-heap` | When it's hurt. They're dazed, not beaten, and one's already feeling for the coat |
 
   The poses are only drawn at full price. The signs on the wall say the same as the ticket: SALE, then 25% OFF, 50% OFF and 75% OFF.
+
+## The customer, finished
+
+`art/places/bargain-basement/` has everything the fight draws, in the shapes the game loads now. Every drawing in a place shares one list of names, so it doesn't matter which file one is in. No new colors. It's 139 drawings and the room: 1.9 MB of text, and about 210 KB zipped. What's in the game now is 42 KB zipped, so that's what it costs.
+
+### Putting it in
+
+- Everything that faces a way faces right. It's turned round for left.
+- The ticket on its hat is a drawing of its own, and goes on last, or it'd read backward when it's turned round. `ticket` in a pose is where the ticket's `foot` goes. At 75% it's a third smaller.
+- These poses don't need the code's lean: it's in the drawings. `price-0` to `price-2` still want the bob while it walks, and `wobble` still wants the lean.
+- Swirls for eyes mean it can be hurt, and nothing else does. They're in the heaps, in `price-1-dizzy`, and in `beaten-0` as it goes. Everywhere else its coat's shut and its eyes are ordinary, out of breath included.
+- `price-1-dizzy` and the heaps have their own white stars, so the yellow ones can go.
+- A blow comes down on the side the bag's on. Turn the pose round to put `cuff` on that side.
+
+### What the notes in a drawing mean
+
+| Note | What it is |
+| --- | --- |
+| `foot` | Its middle, on the floor |
+| `cuff` | Where the arm with the bag comes out |
+| `hand` | On a bag, where the fist goes |
+| `ticket` | Where the ticket's `foot` goes |
+| `top`, `eyes` | The middle of the eyes under its hat, and of each pair between its buttons |
+| `swirls` | Three numbers for each swirl: across, down, and which size |
+
+### The arm
+
+The code still draws it, from `cuff` to the fist. In order:
+
+1. The arm, as three passes along the curve and a line round it: `k` a pixel bigger than the arm, `d` the whole width, `p` at three quarters, up and to the left of the middle by a fifth of the width, and `P` at a third, farther up, with gaps.
+2. The bag, by its `hand`.
+3. `fist`, in place of the two ovals.
+4. `sleeve-up`, `-up-right`, `-right`, `-down-right` or `-down`, on `cuff`, whichever's nearest to the way the arm sets off. Don't leave it out. It covers the end of the arm, which is a blunt pink stump without it. The last one's slap has `sleeve-small-` ones.
+
+On the charge there's no sleeve. It's the back one's arm, out through the gap it looks from.
+
+### How many frames, and for how long
+
+In seconds. Where it says how long the blow's warned, that's what the code does now.
+
+| Drawing | Frames | How long each one shows |
+| --- | --- | --- |
+| `asleep` | 1 | Until she wakes it |
+| `wakes-0` to `-2` | 3 | It looks for the first 2, then 1.2 each while it gets up, then `price-0` |
+| `price-0`, `-1`, `-2` | 1 each | Between blows |
+| `price-N-up` | 1 each | While the blow's warned, with `bag-up` |
+| `price-N-down` | 1 each | From when the bag starts down until it's dragged: 0.17 with `bag-falls`, 0.12 with `bag-lands`, 0.18 with `bag-lies` |
+| `price-N-back` | 1 each | While the bag's hauled back, with `bag-drags` |
+| `price-0-stomp-0` to `-2` | 3 | The first until there's 0.25 to go, the second for that 0.25, the third for 0.3 |
+| `price-1-spins-0` to `-3` | 4 | A quarter turn each, 0.14. Pick by where the bag is: right, toward us, left, behind it. `bag-out` at the sides, `bag-falls` toward us, `bag-up` behind, with the arm drawn before the coat |
+| `price-1-dizzy-0`, `-1` | 2 | 0.35, turn about, with `bag-lies` |
+| `price-2-aims-0`, `-1` | 2 | 0.12, turn about, until it's picked its lane |
+| `price-2-sure` | 1 | The last 0.65 before it goes |
+| `price-2-runs-0` to `-3` | 4 | 0.07, round and round, with `bag-drags` behind it on the floor |
+| `small` | 1 | Between turns, once it has its breath back |
+| `small-runs-0` to `-3` | 4 | 0.08, round and round |
+| `small-slaps-0`, `-1` | 2 | The first while it's warned, with `palm-0` 60 up and 14 back from `cuff`. The second for 0.3, with `palm-1` on the floor |
+| `small-hauls-0`, `-1` | 2 | 0.09, turn about, for the 0.9 it's warned |
+| `small-trips-0`, `-1` | 2 | 0.25 each, then `heap-3` |
+| `small-puffs-0`, `-1` | 2 | 0.3, turn about |
+| `coat` | 1 | Under the last one, always. It's as big as the floor it covers |
+| `coat-pulled-0`, `-1` | 2 | 0.45 each while the haul's warned |
+| `coat-goes-0`, `-1` | 2 | 0.1 each, and then there isn't one until the last one's back on its feet |
+| `wobble-0` to `-2` | 1 for each size | 0.5 |
+| `heap-0` to `-3` | 1 for each size | As long as it's down. The swirls turn, see below |
+| `leaves-0`, `-1`, `-2` | 3 each | The first for 0.35 as it decides, then the other two at 0.12, turn about |
+| `spill` | 1 | From 75% off to the end, where the heap was. Same `foot` as the heap |
+| `beaten-0` to `-3` | 4 | 0.25, 0.15, 0.2, and then the last one stays, on top of `coat` |
+| `sold` | 1 | Where it used to stand asleep, if she comes back |
+| `polisher-dead` | 1 | Until somebody starts it |
+| `polisher-starts-0`, `-1` | 2 | 0.07, turn about, for the 0.8 it strains at its cord |
+| `polisher-goes-0`, `-1` | 2 | 0.1, turn about |
+| `polisher-spent` | 1 | 0.6 after it hits something |
+| `polisher-home-0`, `-1` | 2 | 0.1, turn about, all the way back. Its lamp's dim, so it can't be taken for one that's coming |
+| `sign-sale`, `-25`, `-50`, `-75`, `-sold` | 1 each | The sign on the wall, hung from row 14 |
+| `sign-turns-0`, `-1` | 2 | 0.08 each as the price changes, twice round |
+| `marked-25`, `-50`, `-75` | 1 each | The big ticket slapped on at a markdown, 1.5 |
+
+### Its eyes
+
+`price-N` and `price-N-up` have `top` and `eyes`. Put `top-` and `pair-` there, `far-left`, `left`, `down`, `right` or `far-right`, whichever's nearest to where the blow's going to land. At full price its head's off the top of a small phone, and the pairs between its buttons are what's left to see.
+
+`swirl-5`, `-7`, `-8` and `-9` are four quarter turns each, 0.12 a turn. Put each on its `swirls` note. If that's too much, the ones already drawn can stay still.
+
+### Who leaves
+
+They walk to the stairs, at 96 across and 107 down, and go up into the dark. It's while the ticket's being slapped on and the rest are getting up. From then on the heap has to be the next one, `heap-1` at 25% off. The code draws the one before, all the time it's marked.
+
+- At 25% off, `leaves-0`: the bottom one. It's had enough, it's in one boot, and there's still a price on it.
+- At 50% off, `leaves-1`: the next one tiptoes off under a lampshade.
+- At 75% off, `leaves-2`: this one's wearing the bag. That's why there isn't one any more, and why what was in it is on the floor.
+
+What drops out and goes for her is still a crawler, and that's as it was.
+
+### The room
+
+`room.txt` and `kit.json`. The wall's 568 wide, with the stairs, a rack, a mirror, a bin, a rack, a table and the till. A stock room goes off past each end, so nothing stops in the middle of anything. It goes dark by `art/shades.txt` like every other place.
