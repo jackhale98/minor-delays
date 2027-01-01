@@ -115,15 +115,18 @@ describe.each(ways)('%s, getting up', (_, there) => {
 		if (boss(s).riding) return;
 		const woken = stirs(there), push = arch ? { x: 0, y: -1 } : { x: x < 40 ? -1 : 1, y: 0 };
 		until(woken, 3);
-		if (nailed(f(woken))) {
-			const { x, y } = fightContent.rooms[room]!.uses!.find((u) => u.does === 'up')!;
-			Object.assign(f(woken).player, { x, y });
+		// Some of them only have stairs out.
+		const up = fightContent.rooms[room]!.uses?.find((u) => u.does === 'up');
+		if (nailed(f(woken)) || (!arch && up && !fightContent.rooms[room]!.leads)) {
+			Object.assign(f(woken).player, { x: up!.x, y: up!.y });
 			run(woken, MEANS);
-			woken.press();
+			if (nailed(f(woken))) woken.press();
 			run(woken, 0.5);
 			expect([nailed(f(woken)), boss(woken).id]).toEqual([false, null]);
 			settle(woken).goUp();
 			expect(f(woken).room).not.toBe(room);
+			// There's no way down yet to one that's still being tried out.
+			if (fightContent.beyond[woken.run.at.station]?.hidden) return;
 			const down = fightContent.rooms[f(woken).room]!.uses!.find((u) => u.does === 'down')!;
 			Object.assign(f(woken).player, { x: down.x, y: down.y });
 			woken.goDown();

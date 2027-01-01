@@ -178,7 +178,37 @@ export type Behavior =
 	/** Hangs out of reach. Once she's been still for `still` seconds it drops something on her, comes down for it, stays `down` seconds and climbs back. After `patience` seconds it drops it anyway. */
 	| { do: 'hang'; speed: number; still: number; windup: number; reach: number; damage: number; climbs: number; down: number; rest: number; patience: number }
 	/** The big one at the end of a place, named in the place's file, or holding a room, named in the room's. It takes `wakes` seconds to get up, and `says` is what the voice has to say about it by then. When a train goes over it reaches up for the current for `feeds` seconds and does nothing else. */
-	| { do: 'boss'; wakes: number; feeds?: number; says?: string; stages: Stage[]; inside?: Inside; leaves?: Leaves; powered?: Powered; rides?: Rides; roosts?: Roosts };
+	| { do: 'boss'; wakes: number; feeds?: number; says?: string; stages: Stage[]; inside?: Inside; leaves?: Leaves; powered?: Powered; rides?: Rides; roosts?: Roosts; /** A part of its room has it on its feet and sees to everything it does. Its stages only say how much health each starts at. */ afoot?: Afoot };
+
+/** One thing a boss on its feet does in a turn: how many seconds in, and how long she's warned. `ahead` is for where she's going to be by then, and with `drags` the bag's pulled back to it along the floor. A turn goes on from when a run's over. */
+export type Swing =
+	| { do: 'slam'; at: number; warns: number; reach: number; ahead?: number; drags?: boolean }
+	| { do: 'slap'; at: number; warns: number; reach: number; ahead?: number }
+	| { do: 'whirl'; at: number; warns: number; lasts: number }
+	| { do: 'run'; at: number; warns: number };
+/** How one on its feet goes about things at each price. */
+export interface Markdown {
+	/** How much of its health is left when it starts, out of 1. Without this it starts when the next of its stages does. */
+	from?: number;
+	/** How fast it walks, how long it waits between turns, and how near it comes to her. */
+	pace: number; rest: number; keeps: number;
+	/** Half the width and half the depth of what she can't walk into, and of what a polisher gets it by, which is as far as the coat looks to go. */
+	body: [wide: number, deep: number]; feet: [wide: number, deep: number];
+	/** How long it's down in a heap. */
+	heap: number;
+	/** What it does, one turn after another and then round again, and what it does on its way up. */
+	turns: Swing[][]; rises: Swing[];
+}
+/** One on its feet, in one long coat. */
+export interface Afoot {
+	prices: Markdown[];
+	/** How much of a price a fall takes off, one where it only trips over its coat, and a polisher going into the heap. None of them finishes a price: a fall always leaves the first of `leaves` for her to do, and anything else the second. From the third fall on it's the last of them. */
+	worth: { falls: number; trips: number; bumps: number; leaves: [falls: number, others: number, later: number] };
+	/** How many times over the heap's hurt, and how long it's dizzy after going round and round. */
+	hurts: number; dizzy: number;
+	/** The last of them pulls its coat from under her once she's been on it for `minds` seconds, and not again for `again`. She's warned for `warns`, and it's down for `trips` if there was nobody on it. */
+	pulls: { minds: number; again: number; warns: number; trips: number };
+}
 
 /** What a boss is inside of, when it isn't rooted: a train standing at the platform, say. Its eyes go from window to window, and it can only be hit while it leans out of a door. Its room's `lair` is the middle of it, and how far out onto the floor it leans. */
 export interface Inside {
@@ -423,8 +453,8 @@ export type Spot = { x: number; y: number; size?: number; /** A wall: the floor 
 
 /** `home` is the platform you set off from with its lights on, and `stop` is any other platform with its lights on. Nothing grows in either, or in a `passage`, which goes from one of home's platforms to another. `beyond` is one of the rooms of a place off a station, such as under it. A `bus` is what runs in place of the trains, up on the street. */
 export type RoomKind = 'car' | 'platform' | 'tunnel' | 'station' | 'home' | 'passage' | 'stop' | 'beyond' | 'bus';
-/** Something to do, and where to stand to do it. `down` and `up` are the way to a place off this station and back, `lamps` is the board of a lamp for each station, `bus` is the way up to the street while there's a bus there, `open` is any door that isn't yet, `lock` is something the key would lock, `press` is anything the room does that she can have a hand in, `board` and `alight` are on and off a train that's going round, `unbar` is the door with what she hasn't seen to behind it, and `swap` is a cabinet with a weapon in it. `reach` is how near is near enough. */
-export interface Use { does: 'map' | 'weapons' | 'machine' | 'lights' | 'camp' | 'read' | 'books' | 'lamps' | 'take' | 'tool' | 'down' | 'up' | 'open' | 'build' | 'fix' | 'bus' | 'lock' | 'unbar' | 'press' | 'board' | 'alight' | 'swap'; x: number; y: number; reach: number; /** For `bus`, what shows the way, from things/, and where it stands. It's only there while the bus is. With no box, it's past the end of the room. */ way?: { thing: string; x: number; y: number; box?: Box; /** What hangs beside it, which comes and goes with it. */ sign?: { thing: string; x: number; y: number; box: Box } }; /** For `build`, which piece. */ build?: string; /** For `open` at home, which passage. */ passage?: string; /** For `bus`, if some stairs at home go up to it as well as to a room of their own: that room. There's no button for it, because walking onto them asks her which. */ shares?: string; /** For `board` and `alight`, the steps to the train: each spot she walks through from the foot of them. */ steps?: [number, number][] }
+/** Something to do, and where to stand to do it. `down` and `up` are the way to a place off this station and back, `lamps` is the board of a lamp for each station, `bus` is the way up to the street while there's a bus there, `open` is any door that isn't yet, `lock` is something the key would lock, `press` is anything the room does that she can have a hand in, `board` and `alight` are on and off a train that's going round, `unbar` is the door with what she hasn't seen to behind it, and `swap` is a cabinet with a weapon in it. `reach` is how near is near enough, and with `across` it's as near to anywhere this far to the left or right of it, for some stairs that are wider than a door. */
+export interface Use { does: 'map' | 'weapons' | 'machine' | 'lights' | 'camp' | 'read' | 'books' | 'lamps' | 'take' | 'tool' | 'down' | 'up' | 'open' | 'build' | 'fix' | 'bus' | 'lock' | 'unbar' | 'press' | 'board' | 'alight' | 'swap'; x: number; y: number; reach: number; across?: number; /** For `bus`, what shows the way, from things/, and where it stands. It's only there while the bus is. With no box, it's past the end of the room. */ way?: { thing: string; x: number; y: number; box?: Box; /** What hangs beside it, which comes and goes with it. */ sign?: { thing: string; x: number; y: number; box: Box } }; /** For `build`, which piece. */ build?: string; /** For `open` at home, which passage. */ passage?: string; /** For `bus`, if some stairs at home go up to it as well as to a room of their own: that room. There's no button for it, because walking onto them asks her which. */ shares?: string; /** For `board` and `alight`, the steps to the train: each spot she walks through from the foot of them. */ steps?: [number, number][] }
 export interface Room {
 	kind: RoomKind;
 	name?: string;
@@ -630,6 +660,8 @@ export interface Beyond {
 	rooms: Record<string, Partial<Record<Way, Door>>>;
 	/** What it's like once the tool that's found here is hers: the rooms that have other ways out by then, and all of them. It happens around her when she picks it up, and it's for good. It goes by the tool and nothing else, so there's nothing about it in a save. */
 	turns?: { rooms: Record<string, Partial<Record<Way, Door>>> };
+	/** The station she'll have been to by the time there's any getting in here, if that's farther out than this one is. The bots and the test page's "The usual" bring what she'd have by then. */
+	after?: string;
 	/** Not in the game yet, so the station is like any other. */
 	hidden?: boolean;
 }

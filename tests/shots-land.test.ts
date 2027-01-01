@@ -32,6 +32,8 @@ test.each(ways)('%s: it stays where it is, whatever\'s rolled into it', (_, ther
 	const s = there(), boss = () => f(s).boss!;
 	// One that lives in the roof goes where it likes up there.
 	if (boss().roost) return;
+	// And one that's on its feet goes after her.
+	if ((fightContent.enemies[boss().kind]!.behavior as { afoot?: boolean }).afoot) return;
 	f(s).nextWave = 1e6;
 	const at = new Set<string>();
 	for (let i = 0; i < 60 * 45; i++) {

@@ -1,8 +1,9 @@
-import { inSight, tucked } from '../rules/beyond.ts';
+import { beyondAt, inSight, tucked } from '../rules/beyond.ts';
 import { isBoss } from '../rules/boss.ts';
 import { pieces as homes } from '../rules/builds.ts';
 import type { Behavior, FightContent, Place, Room } from '../rules/content.ts';
 import { armsIn, EDGES, skin } from './arms.ts';
+import { checkCustomer } from './customer.ts';
 import type { Frame, Palette, Sheet } from './grids.ts';
 import { calls, type Camp, carOf, type Kit, type Rooms, type Shades, type Waits } from './places.ts';
 import { aboard, type Ride, shown, STRETCH } from './ride.ts';
@@ -133,7 +134,7 @@ export function checkArt(art: Art, content: FightContent, notes: readonly string
 	for (const [id, names] of Object.entries(TOOLS)) need('tools', id, names);
 	// What's for home has been part of its room all along, and she has to spot it, so there's nothing on it at all.
 	const looksOf = (ids: string[]) => Object.values(rooms).flatMap((kinds) => Object.values(kinds)).flatMap((r) => ('kinds' in r ? [] : ids.flatMap((id) => r.looks?.[id] ?? [])));
-	const found = Object.values(content.keeps).flatMap((k) => { const there = content.beyond[k.at ?? '']; return k.thing && Object.entries(content.rooms).some(([id, r]) => (there ? Object.hasOwn(there.rooms, id) : r.at === k.at) && inSight(r)) ? [k.thing] : []; }), spotted = new Set([...found, ...looksOf(found)]);
+	const found = Object.values(content.keeps).flatMap((k) => { const there = beyondAt(content, k.at ?? ''); return k.thing && Object.entries(content.rooms).some(([id, r]) => (there ? Object.hasOwn(there.rooms, id) : r.at === k.at) && inSight(r)) ? [k.thing] : []; }), spotted = new Set([...found, ...looksOf(found)]);
 	for (const id of spotted) if (folders.things[id] && (folders.things[id].frames.glint || ['light', 'bright'].some((note) => folders.things[id]!.notes[note]))) say(`art/things/${id}: she has to spot it for herself, so it can't have a light or a glint.`);
 	const [wide = 0, tall = 0] = (folders.tools.case?.notes.inside ?? []).map(Number);
 	for (const { thing, from } of Object.values(content.tools)) {
@@ -198,6 +199,8 @@ export function checkGrowth(art: Art, content: FightContent, places: Record<stri
 		const does = content.enemies[boss]?.behavior;
 		// One that's inside something is in pieces, and so is what it's inside of.
 		if (does?.do === 'boss' && does.inside) { for (const piece of INSIDE) if (!art.places[theme!]?.[piece]) say(`art/places/${theme} [${piece}]: it's part of the boss at ${id}, and there's no drawing of it.`); continue; }
+		// One that's on its feet is drawn by the part that has it on them.
+		if (does?.do === 'boss' && does.afoot) { for (const what of checkCustomer(art.places[theme!] ?? {})) say(`art/places/${theme} ${what}`); continue; }
 		if (does?.do === 'boss' && does.rides) {
 			const its = art.places[theme!] ?? {}, drum = art.things[does.rides.drum], [many = 0] = (drum?.notes.turns ?? []).map(Number);
 			for (const piece of RIDES) if (!its[piece]) say(`art/places/${theme} [${piece}]: it's part of the boss at ${id}, and there's no drawing of it.`);
