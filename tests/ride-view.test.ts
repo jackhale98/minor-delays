@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { checkArt } from '../src/art/check.ts';
 import { art } from '../src/art/index.ts';
-import { compose, type Kit } from '../src/art/places.ts';
+import { compose, type Kit, type Layout, plainOf } from '../src/art/places.ts';
 import { lookOf, shown } from '../src/art/ride.ts';
 import { passing } from '../src/art/views.ts';
 import { fightContent } from '../src/content/index.ts';
@@ -14,6 +14,7 @@ import { fit } from '../src/drawing/view.ts';
 import { roomOf } from '../src/rules/cars.ts';
 import { enter, STEP } from '../src/rules/fight.ts';
 import type { Shift } from '../src/rules/shift.ts';
+import { placeAt } from '../src/rules/track.ts';
 import vehicles from './recorded/vehicles.json' with { type: 'json' };
 import { board, f, line, places, RIVET, start, stations, STILL, where } from './rules.ts';
 
@@ -215,6 +216,17 @@ describe('drawing it', () => {
 		const steady = structuredClone(art);
 		steady.rides['blue-car']!.air.goesDark = false;
 		expect(['day', 'dusk', 'night'].map((sky) => seen(sky, steady))).toEqual([['day'], ['dusk'], ['night']]);
+	});
+	test('a station in a tunnel without drawings of its own has its line\'s, and one in the open doesn\'t', () => {
+		const whose = Object.keys(art.rooms).find((id) => art.places[id]!.sign && art.rooms[id]!.station)!, used = new Set<string>(), folder = plainOf('Blue');
+		const sheet = new Proxy(art.places[whose]!, { get: (all, name: string) => { used.add(name); return all[name]; } }), having = { ...art, rooms: { ...art.rooms, [folder]: { platform: art.rooms[whose]!.station! } }, places: { ...art.places, [folder]: sheet } }, [bay] = (art.rooms[whose]!.station as Layout).bays[0]!;
+		const passes = (from: number) => {
+			const s = sit(from, 1, 1), ride = new Ride(having, fightContent, s.run, '#0000ff'), { fight } = s.run;
+			used.clear();
+			while (s.run.fight === fight && s.run.phase === 'fight') { s.step(STILL); ride.step(s.run, STEP); ride.draw(canvas().getContext() as CanvasRenderingContext2D, view, s.run, name); }
+			return used.has(bay!);
+		}, bare = (open: boolean) => stations.findIndex((id, i) => i < END && [id, stations[i + 1]!].every((at) => !art.rooms[at] && placeAt(places, stations, stations.indexOf(at)).open === open));
+		expect([passes(bare(false)), passes(bare(true))]).toEqual([true, false]);
 	});
 	test('a platform in the open looks out at its own station, under the same sky, and one underground doesn\'t', () => {
 		const still = vi.spyOn(Passing.prototype, 'still').mockImplementation(() => {});

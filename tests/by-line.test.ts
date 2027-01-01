@@ -4,7 +4,7 @@ import { gzipSync } from 'node:zlib';
 import { read, SPARE, split } from '../scripts/by-line.ts';
 import type { Art } from '../src/art/check.ts';
 import { add, art, artOf } from '../src/art/index.ts';
-import { carOf } from '../src/art/places.ts';
+import { carOf, plainOf } from '../src/art/places.ts';
 import { pack, unpack } from '../src/art/pack.ts';
 import { home, lines, published, rails } from '../src/content/index.ts';
 import { Scene } from '../src/drawing/scene.ts';
@@ -65,6 +65,14 @@ describe('another line', () => {
 		expect(own.map(moved).filter((p) => !its.has(p))).toEqual([]);
 		expect(bigger.spare).toEqual(all.spare);
 	});
+});
+
+test('a line\'s own plain platform comes with that line, and no other', () => {
+	for (const id of lines.keys()) {
+		const path = `art/places/${plainOf(id)}/platform.txt`, more = split({ ...files, [path]: '[bay]\nkk\n' });
+		expect(more.first).toEqual(all.first);
+		for (const line of lines.keys()) expect(more.lines[line]!.includes(path), `${path} with ${line}`).toBe(line === id);
+	}
 });
 
 test('the game doesn\'t start with any line\'s places, or with more than it did with two lines', () => {
