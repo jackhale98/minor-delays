@@ -1,5 +1,5 @@
 import { clamp } from '../../rules/hits.ts';
-import { along, CAR, type Coming, CASE, caseAt, covered, type Doing, type Expresses, frontOf, isOpen, openness, type Rolling, rolls, STANDS, type Standing } from '../../rules/parts/expresses.ts';
+import { along, CAR, type Coming, CASE, caseAt, covered, type Doing, type Calling, frontOf, isOpen, openness, type Rolling, rolls, STANDS, type Standing } from '../../rules/parts/expresses.ts';
 import type { Fight, Sim } from '../../rules/state.ts';
 import type { Side, Waiter } from '../../rules/waiting.ts';
 import { Ink, walk } from '../arms.ts';
@@ -36,7 +36,7 @@ const KINDS = ['whole', 'cup', 'hat', 'box'];
 export const draw: Draw<Doing> = ({ g, art, sprites, calm }) => {
 	const { palette } = art, made = new Map<string, HTMLCanvasElement>();
 	let kept: { trains: Trains; alive: TrainId; dead: TrainId } | null = null, ink: Ink | null = null, struck = 0, low = 0, last = 0, said = '', mine: number | null = null;
-	const its = (s: Sim, part: Expresses) => (kept ??= (() => {
+	const its = (s: Sim, part: Calling) => (kept ??= (() => {
 		const who = (load: string): TrainId => ({ trip: 'express', direction: 1, station: 0, cars: part.cars, loads: part.cars.map(() => load) });
 		return { trains: new Trains(art, s.content, s.run.at.line, sprites.line?.[1] ?? palette.o!, s.fight.width, part.doors.map((d) => d - part.doors[0]! + CAR.door)), alive: who(EMPTY), dead: who(DEAD) };
 	})());
@@ -44,7 +44,7 @@ export const draw: Draw<Doing> = ({ g, art, sprites, calm }) => {
 	const row = ({ bottom }: Pick<Fight, 'bottom'>, side: Side) => (side < 0 ? 0 : bottom + UNDER);
 	/** How far the whole of it has to be moved for its front to be here. */
 	const from = ({ trains }: NonNullable<typeof kept>, who: TrainId, front: number) => { const { at, left } = trains.stop(who); return Math.round(front) - left - at * trains.pitch - CAR.long; };
-	const train = (s: Sim, part: Expresses, side: Side, front: number, open: Parameters<Trains['draw']>[3], dead: boolean, inside?: (t: NonNullable<typeof kept>, x: number) => void) => {
+	const train = (s: Sim, part: Calling, side: Side, front: number, open: Parameters<Trains['draw']>[3], dead: boolean, inside?: (t: NonNullable<typeof kept>, x: number) => void) => {
 		const t = its(s, part), who = dead ? t.dead : t.alive, x = from(t, who, front);
 		g.save(); g.translate(0, row(s.fight, side)); t.trains.draw(g, who, x, open, 0, s.fight.width, side > 0); if (!dead) inside?.(t, x); g.restore();
 	};

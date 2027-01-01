@@ -32,7 +32,7 @@ import { gather, leave, type Side, stand, type Waiter } from '../waiting.ts';
  *
  * Dead, the last one rolls in along the top with nothing in it and stays there. `over` is what the voice says then.
  */
-export interface Expresses { do: 'expresses'; cars: string[]; in: number; reach: number; waiting: number; doors: number[]; names: string[]; over: string; ways: Case[][]; stages: Phase[]; sounds?: { stands?: string; goes?: string; rolls?: string; spills?: string } }
+export interface Calling { do: 'expresses'; cars: string[]; in: number; reach: number; waiting: number; doors: number[]; names: string[]; over: string; ways: Case[][]; stages: Phase[]; sounds?: { stands?: string; goes?: string; rolls?: string; spills?: string } }
 interface Phase { rest: number; dark?: number; /** How many cells it leaves her as this begins. */ drops?: number; says?: string; turns: Does[][] }
 type Does =
 	| { do: 'comes'; at: number; warns: number; knows: number; lamp: number; pace: number; says: string; lies?: number; follows?: boolean }
@@ -58,7 +58,7 @@ export interface Nonstop {
 	/** Its growth, whether there's any getting at it now, and from where to where along the room it is then. */
 	id: number | null; there: boolean; on: [number, number];
 }
-export type Doing = Always<Expresses, Nonstop>;
+export type Doing = Always<Calling, Nonstop>;
 
 
 const turn = list(parts<Does>({
@@ -71,7 +71,7 @@ export const shape = {
 	cars: list(word, 1), in: amount, reach: more, waiting: whole, doors: list(more, 3), names: list(word, 3), over: word,
 	ways: list(list(fields<Case>({ at: amount, from: amount, own: maybe(number), to: maybe(number), deep: maybe(more) }), 1), 1),
 	stages: list(fields<Phase>({ rest: amount, dark: maybe(share), drops: maybe(whole), says: maybe(word), turns: list(turn, 1) }), 1),
-	sounds: maybe(fields<NonNullable<Expresses['sounds']>>({ stands: maybe(word), goes: maybe(word), rolls: maybe(word), spills: maybe(word) }))
+	sounds: maybe(fields<NonNullable<Calling['sounds']>>({ stands: maybe(word), goes: maybe(word), rolls: maybe(word), spills: maybe(word) }))
 };
 
 /** The track along the top is 1, and the one along the bottom is 2. */
@@ -103,8 +103,8 @@ const BEGINS = 0.9, BETWEEN = 1.6;
 /** How long until the last of whoever's waiting has noticed. */
 const NOTICED = 0.3;
 
-const orders = (part: Expresses): Does[] => part.stages.flatMap((s) => s.turns.flat());
-export const wrong = (c: FightContent, part: Expresses, r: Room | null): string[] => {
+const orders = (part: Calling): Does[] => part.stages.flatMap((s) => s.turns.flat());
+export const wrong = (c: FightContent, part: Calling, r: Room | null): string[] => {
 	if (!r) return ['a train with something in it needs a platform, and not a stretch of line.'];
 	const walks = part.reach / (SPEED.walk * SPEED.deep);
 	return [
@@ -117,12 +117,12 @@ export const wrong = (c: FightContent, part: Expresses, r: Room | null): string[
 };
 
 /** Where its front and its back end are along the room, and the car that matters. It's always on its way right. */
-export function along({ left, pace }: Pick<Coming, 'left' | 'pace'>, { cars, in: at }: Pick<Expresses, 'cars' | 'in'>): { front: number; back: number; car: [number, number] } {
+export function along({ left, pace }: Pick<Coming, 'left' | 'pace'>, { cars, in: at }: Pick<Calling, 'cars' | 'in'>): { front: number; back: number; car: [number, number] } {
 	const front = -left * pace, to = front - at * CAR.pitch;
 	return { front, back: front - cars.length * CAR.pitch, car: [to - CAR.long, to] };
 }
 /** Where the front of one that stands there is, which puts the doors of the car that matters where the room has them. */
-export function frontOf({ been, shuts }: Pick<Standing, 'been' | 'shuts'>, { in: at, doors }: Pick<Expresses, 'in' | 'doors'>): number {
+export function frontOf({ been, shuts }: Pick<Standing, 'been' | 'shuts'>, { in: at, doors }: Pick<Calling, 'in' | 'doors'>): number {
 	const out = Math.max(0, been - shuts - STANDS.waits);
 	return doors[0]! + CAR.long - CAR.door + at * CAR.pitch - Math.max(0, 1 - been / STANDS.comes) ** 2 * (CAR.long + STANDS.far) + out ** 2 * 620;
 }
@@ -133,9 +133,9 @@ export const isOpen = ({ been, opens, shuts }: Pick<Standing, 'been' | 'opens' |
 export const covered = ({ top, bottom }: { top: number; bottom: number }, side: Side, reach: number): [number, number] => (side < 0 ? [top, top + reach] : [bottom - reach, bottom + 4]);
 const edgeOf = ({ top, bottom }: { top: number; bottom: number }, side: Side): number => (side < 0 ? top : bottom);
 /** Whether there's still one to come, or the car that matters hasn't gone by yet, or one's still standing there. What's behind that can still be going past when the next is announced. */
-const busy = (width: number, part: Expresses, now: Nonstop): boolean => now.trains.some((t) => along(t, part).car[0] < width) || now.stands.some((t) => t.been < t.shuts + STANDS.waits);
+const busy = (width: number, part: Calling, now: Nonstop): boolean => now.trains.some((t) => along(t, part).car[0] < width) || now.stands.some((t) => t.been < t.shuts + STANDS.waits);
 
-export const begins = (_: Expresses, lit: boolean): Nonstop => ({ trains: [], stands: [], cases: [], crowd: lit ? [] : null, is: lit ? 'gone' : 'asleep', stage: 0, turn: -1, since: 0, done: 0, left: 0, last: 1, same: 0, lied: 0, door: -1, stops: 0, id: null, there: false, on: [0, 0] });
+export const begins = (_: Calling, lit: boolean): Nonstop => ({ trains: [], stands: [], cases: [], crowd: lit ? [] : null, is: lit ? 'gone' : 'asleep', stage: 0, turn: -1, since: 0, done: 0, left: 0, last: 1, same: 0, lied: 0, door: -1, stops: 0, id: null, there: false, on: [0, 0] });
 
 /** The voice says which track. */
 function announce(s: Sim, now: Nonstop, { warns, knows, lamp, pace, lies = 0, follows, says }: Extract<Does, { do: 'comes' }>): void {
@@ -155,10 +155,10 @@ function standsAt(s: Sim, { part, now }: Doing, { says, lies, opens, stands, war
 	Object.assign(now, { last: side, same: 1, door, stops: now.stops + 1 });
 }
 /** The other two doors, the nearer to the one that's open first. In the middle they're as near as each other, and it takes turns. */
-const others = ({ doors }: Expresses, { door, way, opens }: Standing): number[] => doors.map((_, i) => i).filter((i) => i !== door).sort((a, b) => Math.abs(doors[a]! - doors[door]!) - Math.abs(doors[b]! - doors[door]!) || (way % 2 ? b - a : a - b) * Math.sign(opens));
+const others = ({ doors }: Calling, { door, way, opens }: Standing): number[] => doors.map((_, i) => i).filter((i) => i !== door).sort((a, b) => Math.abs(doors[a]! - doors[door]!) - Math.abs(doors[b]! - doors[door]!) || (way % 2 ? b - a : a - b) * Math.sign(opens));
 
 /** Which train something would be thrown off now, if it takes this long to land. */
-const thrower = (width: number, part: Expresses, { trains }: Nonstop, warns: number): Coming | undefined => trains.find((t) => along(t, part).back + warns * t.pace < width) ?? trains[0];
+const thrower = (width: number, part: Calling, { trains }: Nonstop, warns: number): Coming | undefined => trains.find((t) => along(t, part).back + warns * t.pace < width) ?? trains[0];
 /** Whether that has to wait. */
 const holds = ({ fight }: Sim, { part, now }: Doing, { warns }: { warns: number }): boolean => { const t = thrower(fight.width, part, now, warns); return !!t && t.lit === undefined; };
 /** It lands on the half the train hasn't got covered. */
@@ -209,7 +209,7 @@ export function step(s: Sim, here: Doing, moment: number): void {
 	waits(s, here, dt);
 }
 /** How long until the first one's in the room, if it's to be through it by the time the boss is up. */
-const passing = (width: number, { cars }: Expresses, wakes: number): number => wakes - (width + cars.length * CAR.pitch + 80) / FIRST.pace;
+const passing = (width: number, { cars }: Calling, wakes: number): number => wakes - (width + cars.length * CAR.pitch + 80) / FIRST.pace;
 /** Everybody who's waiting. Once the car that matters has gone by one of them, it's got its mind on the next. */
 function waits(s: Sim, { part, now }: Doing, dt: number): void {
 	const groups = new Map<Coming | null, Waiter[]>(), there = now.stands.find((t) => t.been < t.shuts);
@@ -273,7 +273,7 @@ function slides(s: Sim, c: Rolling, dt: number): void {
 	if (Math.hypot(p.x - at.x, p.y - at.y) < CASE.wide) hurt(s, { x: at.x - c.vx * 4, y: at.y - c.vy * 4 }, `${fight.boss!.kind}/rolls`);
 	for (const o of [...fight.growth]) if (o.id !== fight.boss!.id && !c.hit.includes(o.id) && Math.hypot(o.x - at.x, o.y - at.y) < CASE.wide + 4) { c.hit.push(o.id); hit(s, o, CASE.damage, { place: true, pushX: c.vx * CASE.pushes, pushY: c.vy * CASE.pushes }); }
 }
-const its = ({ fight }: Sim): Expresses | undefined => (fight.does.find((h) => h.part.do === 'expresses') as Doing | undefined)?.part;
+const its = ({ fight }: Sim): Calling | undefined => (fight.does.find((h) => h.part.do === 'expresses') as Doing | undefined)?.part;
 /** How many seconds until a piece of luggage gets to a spot, or Infinity if it doesn't, or has been. */
 function reached(c: Rolling, at: Spot, spare = 1): number {
 	const on = (at.x - c.x) * c.vx + (at.y - c.y) * c.vy, off = Math.abs((at.x - c.x) * c.vy - (at.y - c.y) * c.vx), gone = c.been * CASE.pace;
@@ -354,7 +354,7 @@ export const hushed = ({ now }: Doing, { growth }: { growth: Growth[] }): boolea
 export const soon = (s: Sim, { part, now }: Doing, at: Spot): number => (s.fight.boss?.gone !== undefined ? Infinity : Math.min(Infinity, ...now.cases.map((c) => reached(c, at)), ...now.trains.map((t) => (t.lit === undefined ? Infinity : sweeps(s, part, t, t.side, at)))));
 /** Until there's a light, somebody who doesn't look at the others has it on the side it's said to be. */
 export const seems = (s: Sim, here: Doing, at: Spot): number => Math.min(soon(s, here, at), ...here.now.trains.map((t) => (t.lit === undefined ? sweeps(s, here.part, t, t.said, at) : Infinity)));
-function sweeps({ fight }: Sim, part: Expresses, t: Coming, side: Side, { x, y }: Spot): number {
+function sweeps({ fight }: Sim, part: Calling, t: Coming, side: Side, { x, y }: Spot): number {
 	const [high, low] = covered(fight, side, part.reach);
 	return t.shut || y < high - 2 || y > low + 1 || along(t, part).back - TRAILS > x ? Infinity : t.left + Math.max(0, x / t.pace);
 }

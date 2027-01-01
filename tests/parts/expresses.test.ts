@@ -9,7 +9,7 @@ import { beaten, goIn } from '../../src/rules/beyond.ts';
 import { body, bossMark, FLAT } from '../../src/rules/boss.ts';
 import type { FightContent } from '../../src/rules/content.ts';
 import { nearest } from '../../src/rules/hits.ts';
-import { along, CASE, caseAt, type Coming, covered, type Doing, type Expresses, isOpen, type Nonstop, soon, STANDS, type Standing } from '../../src/rules/parts/expresses.ts';
+import { along, CASE, caseAt, type Coming, covered, type Doing, type Calling, isOpen, type Nonstop, soon, STANDS, type Standing } from '../../src/rules/parts/expresses.ts';
 import { Shift } from '../../src/rules/shift.ts';
 import type { Sim } from '../../src/rules/state.ts';
 import type { Side } from '../../src/rules/waiting.ts';
@@ -21,8 +21,8 @@ import { CRAWLER } from './there.ts';
 // The train on Reading's two tracks: it goes by, then it stops, then it goes by in the dark. Whoever else is waiting for it always knows where it'll be.
 
 const ALL = rough(fightContent), ROOM = Object.keys(ALL.rooms).find((id) => ALL.rooms[id]!.does?.some((p) => p.do === 'expresses'))!, [ID, PLACE] = Object.entries(ALL.beyond).find(([, b]) => b.in === ROOM)!;
-const MINE = ALL.rooms[ROOM]!.does!.find((p): p is Expresses => p.do === 'expresses')!, KIND = PLACE.boss!, IT = ALL.enemies[KIND]!, MARK = bossMark(ID, KIND), FROM = IT.behavior.do === 'boss' ? IT.behavior.stages.map((s) => s.from) : [];
-type Does = Expresses['stages'][number]['turns'][number][number];
+const MINE = ALL.rooms[ROOM]!.does!.find((p): p is Calling => p.do === 'expresses')!, KIND = PLACE.boss!, IT = ALL.enemies[KIND]!, MARK = bossMark(ID, KIND), FROM = IT.behavior.do === 'boss' ? IT.behavior.stages.map((s) => s.from) : [];
+type Does = Calling['stages'][number]['turns'][number][number];
 const orders = <D extends Does['do']>(at: number, what: D) => MINE.stages[at]!.turns.flat().filter((d): d is Extract<Does, { do: D }> => d.do === what);
 /** The stages where it goes by, and the one where it stops. */
 const BY = MINE.stages.flatMap((_, at) => (orders(at, 'comes').length ? [at] : [])), STOPS = MINE.stages.findIndex((_, at) => orders(at, 'stops').length), STOP = orders(STOPS, 'stops')[0]!;
@@ -448,8 +448,8 @@ describe('on screen', () => {
 });
 
 describe('mistakes in the file', () => {
-	const broken = (change: (p: Expresses) => void) => { const c = structuredClone(fightContent); change(c.rooms[ROOM]!.does!.find((p): p is Expresses => p.do === 'expresses')!); return checkFight(c, REAL).join('\n'); };
-	const first = (p: Expresses, at: number) => p.stages[at]!.turns[0]!.find((d) => d.do === 'comes') as { lamp: number };
+	const broken = (change: (p: Calling) => void) => { const c = structuredClone(fightContent); change(c.rooms[ROOM]!.does!.find((p): p is Calling => p.do === 'expresses')!); return checkFight(c, REAL).join('\n'); };
+	const first = (p: Calling, at: number) => p.stages[at]!.turns[0]!.find((d) => d.do === 'comes') as { lamp: number };
 	test('there are none', () => expect(broken(() => {})).toBe(''));
 	test('a light too late to walk clear of, or for even a dash', () => { expect(broken((p) => { first(p, 0).lamp = 0.6; })).toContain('long enough to walk'); expect(broken((p) => { first(p, BY.at(-1)!).lamp = 0.4; })).toContain('long enough to dash'); });
 	test('something getting off that there isn\'t any of', () => expect(broken((p) => { (p.stages[STOPS]!.turns[0]![0] as { leaves: string }).leaves = 'nobody'; })).toContain('"nobody" gets off its train'));
