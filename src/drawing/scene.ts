@@ -103,7 +103,7 @@ export class Scene {
 	}
 	get view(): View { return this.#pic.view; }
 	set view(v: View) { this.#pic.view = v; }
-	#does(): Parts { return new Parts({ g: this.#pic.g, art: this.art, sprites: this.sprites, calm: this.calm, once: this.#once, hour: () => this.#pic.sky, behind: ({ run, fight }, at, image, thin) => this.#behind(run, fight, at, { image, x: -image.width / 2, y: -image.height }, image.width / 2, thin) }); }
+	#does(): Parts { return new Parts({ g: this.#pic.g, art: this.art, sprites: this.sprites, calm: this.calm, once: this.#once, hour: () => this.#pic.sky, top: () => this.#top, behind: ({ run, fight }, at, image, thin) => this.#behind(run, fight, at, { image, x: -image.width / 2, y: -image.height }, image.width / 2, thin) }); }
 
 	/** The size of the screen in its own pixels, and what's over the edges of it. */
 	resize(width: number, height: number, clear: Clear = { left: 0, right: 0, top: 0, buttons: 0 }): View {

@@ -10,6 +10,7 @@ import type { Frame } from './grids.ts';
 //   top       the middle of the eyes under its hat
 //   eyes      the middle of each pair between its buttons, two numbers each
 //   swirls    three numbers for each of its eyes that's a swirl: across, down, and which size. Those are only for when it can be hurt
+//   half      the same for one that's partly behind something. It doesn't turn
 //   plugs     where each of the jumper cables goes on a polisher, two numbers each
 //   lamp      the middle of its light
 
@@ -35,8 +36,19 @@ export const CUSTOMER: Record<string, Record<string, number>> = Object.fromEntri
 /** The ones with swirls for eyes that the game turns. */
 export const SWIRLS = [...frames('heap', 4), ...frames('price-1-dizzy', 2)];
 const numbers = (f: Frame, name: string): number[] => (f.notes[name] ?? []).filter((n) => typeof n === 'number');
+type Eye = [x: number, y: number, size: number];
 /** Where each swirl goes on a drawing, and its size. */
-export const swirls = (f: Frame): [x: number, y: number, size: number][] => { const all = numbers(f, 'swirls'); return Array.from({ length: Math.floor(all.length / 3) }, (_, i) => [all[i * 3]!, all[i * 3 + 1]!, all[i * 3 + 2]!]); };
+export const swirls = (f: Frame, which: 'swirls' | 'half' = 'swirls'): Eye[] => { const all = numbers(f, which); return Array.from({ length: Math.floor(all.length / 3) }, (_, i) => [all[i * 3]!, all[i * 3 + 1]!, all[i * 3 + 2]!]); };
+/** The same drawing with every eye that's a swirl screwed shut, for while it can't be hurt. What's in an eye is filled in with the skin round it, up to the edge of the hat. */
+export function shut(f: Frame): Frame {
+	const rows = f.rows.map((r) => [...r]), at = (x: number, y: number) => f.rows[y]?.[x] ?? '.', inside = (x: number, y: number) => 'kwO'.includes(at(x, y)) && ![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([i, j]) => 'qQj'.includes(at(x + i!, y + j!)));
+	for (const [x, y, size] of [...swirls(f), ...swirls(f, 'half')]) {
+		const round = Array.from({ length: 24 }, (_, i) => at(Math.round(x + Math.cos(i / 12 * Math.PI) * (size + 3)), Math.round(y + Math.sin(i / 12 * Math.PI) * (size + 3)))), skin = round.filter((c) => c === 'p').length > round.filter((c) => c === 'P').length ? 'p' : 'P', line: number[] = [];
+		for (let j = -size - 1; j <= size + 1; j++) for (let i = -size - 1; i <= size + 1; i++) if (Math.hypot(i, j) <= size + 1.5 && inside(x + i, y + j)) { rows[y + j]![x + i] = skin; if (!j && Math.abs(i) < size - 1) line.push(x + i); }
+		for (const i of line) for (const j of [0, 1]) rows[y + j]![i] = 'k';
+	}
+	return { rows: rows.map((r) => r.join('')), notes: f.notes };
+}
 /** What's wrong with a folder's drawings of it. */
 export function checkCustomer(sheet: Record<string, Frame>): string[] {
 	return [

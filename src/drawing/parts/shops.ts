@@ -1,4 +1,4 @@
-import { CUSTOMER, LOOKS, OFF, SLEEVES, swirls, TURNS } from '../../art/customer.ts';
+import { CUSTOMER, LOOKS, OFF, shut, SLEEVES, swirls, TURNS } from '../../art/customer.ts';
 import { type Frame, note } from '../../art/grids.ts';
 import { beaten } from '../../rules/beyond.ts';
 import { body, FLAT } from '../../rules/boss.ts';
@@ -26,12 +26,12 @@ const ENDS = [0.25, 0.4, 0.6];
 /** How long a polisher that's run into something, or been knocked out, smokes for. */
 const SPENT = 0.6;
 /** How far out the middle of the bag goes round, how far out the fist is at the sides, and how high. */
-const ROUND = { bag: 123, fist: 92, high: 46 };
+const ROUND = { bag: 123, fist: 84, high: 46 };
 /** How much of whoever's behind it shows through, because a pale line round them wouldn't show up on that coat. */
 const THIN = 0.5;
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
-export const draw: Draw<Doing> = ({ g, art, once, calm, behind }) => {
+export const draw: Draw<Doing> = ({ g, art, once, calm, top, behind }) => {
 	const { palette } = art;
 	let sheet: Record<string, Frame> = {};
 	/** Where its fist is now, when the picture was last drawn, when it was last hit, and which price the sign says and since when. */
@@ -44,22 +44,22 @@ export const draw: Draw<Doing> = ({ g, art, once, calm, behind }) => {
 	/** Which of a few drawings it is now, if each shows for that long. */
 	const step = (time: number, each: number, n: number) => (calm ? 0 : Math.floor(time / each) % n);
 
-	const image = ({ part }: Doing, name: string, white = false): { image: HTMLCanvasElement; foot: [number, number]; notes: Frame['notes'] } => {
+	const image = ({ part }: Doing, name: string, how: '' | 'white' | 'shut' = ''): { image: HTMLCanvasElement; foot: [number, number]; notes: Frame['notes'] } => {
 		const f = sheet[name]!, wide = f.rows[0]!.length, high = f.rows.length;
-		return { foot: [note(f.notes, 'foot', wide / 2), note(f.notes, 'foot', high, 1)], notes: f.notes, image: once(part, white ? `${name} white` : name, () => {
+		return { foot: [note(f.notes, 'foot', wide / 2), note(f.notes, 'foot', high, 1)], notes: f.notes, image: once(part, `${name} ${how}`, () => {
 			const [c, on] = blank(wide, high);
-			stamp(on, palette, f, Math.floor(wide / 2), high);
-			if (white) { on.globalCompositeOperation = 'source-in'; on.fillStyle = '#ffffff'; on.fillRect(0, 0, wide, high); }
+			stamp(on, palette, how === 'shut' ? shut(f) : f, Math.floor(wide / 2), high);
+			if (how === 'white') { on.globalCompositeOperation = 'source-in'; on.fillStyle = '#ffffff'; on.fillRect(0, 0, wide, high); }
 			return c;
 		}) };
 	};
-	/** How one's put down: bent over by `lean` at the top, squashed to `tall` of its height, turned round, or all white. */
-	interface Put { lean?: number; tall?: number; left?: boolean; white?: boolean }
+	/** How one's put down: bent over by `lean` at the top, squashed to `tall` of its height, turned round, or all white, or with its eyes shut. */
+	interface Put { lean?: number; tall?: number; left?: boolean; how?: 'white' | 'shut' }
 	/** How far over a row of it is then. */
 	const bends = (lean: number, foot: number, row: number) => (lean ? lean * clamp((foot - row) / foot, 0, 1) ** 1.3 : 0);
 	/** A drawing with its foot there, or whichever note it's held by. */
-	const puts = (here: Doing, name: string, x: number, y: number, { lean = 0, tall = 1, left = false, white = false }: Put = {}, by = 'foot') => {
-		const { image: i, notes } = image(here, name, white), from = [note(notes, by, 0), note(notes, by, 0, 1)] as const, band = lean ? 6 : i.height;
+	const puts = (here: Doing, name: string, x: number, y: number, { lean = 0, tall = 1, left = false, how }: Put = {}, by = 'foot') => {
+		const { image: i, notes } = image(here, name, how), from = [note(notes, by, 0), note(notes, by, 0, 1)] as const, band = lean ? 6 : i.height;
 		g.save();
 		g.translate(Math.round(x), 0);
 		if (left) { g.scale(-1, 1); g.translate(-1, 0); }
@@ -138,13 +138,10 @@ export const draw: Draw<Doing> = ({ g, art, once, calm, behind }) => {
 		const far = after.x - x, way = LOOKS[2 + (Math.abs(far) < 45 ? 0 : Math.sign(far) * (Math.abs(far) > 130 ? 2 : 1))]!;
 		for (const [which, pair] of [['top', 'top'], ['eyes', 'pair']] as const) for (let i = 0; i < (sheet[name]!.notes[which]?.length ?? 0); i += 2) { const to = at(here, name, which, x, y, how, i); puts(here, `${pair}-${way}`, to.x, to.y); }
 	};
-	/** The swirls it has for eyes, going round. That's only while it can be hurt, and when it can't be they're screwed shut. */
-	const dazes = (here: Doing, name: string, x: number, y: number, how: Put, open: boolean, time: number) => swirls(sheet[name]!).forEach(([, , size], i) => {
-		const to = at(here, name, 'swirls', x, y, how, i * 3);
-		if (open) puts(here, `swirl-${size}-${step(time, 0.12, TURNS)}`, to.x, to.y);
-		else { oval(g, palette.d!, to.x, to.y, size + 1, size + 1); oval(g, palette.p!, to.x, to.y - 1, size, size); block(g, palette.k!, to.x - size + 2, to.y, size * 2 - 3, 2); }
-	});
-	const ticket = (here: Doing, name: string, price: number, x: number, y: number, how: Put) => { if (price && sheet[name]!.notes.ticket) { const to = at(here, name, 'ticket', x, y, how); puts(here, `ticket-${OFF[price]}`, to.x, to.y); } };
+	/** The swirls it has for eyes, going round. */
+	const dazes = (here: Doing, name: string, x: number, y: number, put: Put, time: number) => swirls(sheet[name]!).forEach(([, , size], i) => { const to = at(here, name, 'swirls', x, y, put, i * 3); puts(here, `swirl-${size}-${step(time, 0.12, TURNS)}`, to.x, to.y); });
+	/** The ticket on its hat. On a small screen that can be off the top, and then it's as high as there's room for. */
+	const ticket = (here: Doing, name: string, price: number, x: number, y: number, how: Put) => { if (price && sheet[name]!.notes.ticket) { const to = at(here, name, 'ticket', x, y, how), it = `ticket-${OFF[price]}`; puts(here, it, to.x, Math.max(to.y, top() + 2 + image(here, it).foot[1])); } };
 	/** Whoever's behind it shows through, with a dark line round them. It's as wide as it goes both ways from its middle, and as tall. */
 	const covers = (s: Sim, here: Doing, name: string, x: number, y: number) => {
 		const { image: i, foot } = image(here, name), wide = Math.round(Math.min(foot[0], i.width - foot[0]) * 0.9) * 2;
@@ -303,13 +300,15 @@ export const draw: Draw<Doing> = ({ g, art, once, calm, behind }) => {
 			// In a heap she can be in the thick of it.
 			const low = heap ? now.y - 14 : now.y + 2;
 			all.push([low, () => {
-				if (!heap) shade(now.x, now.y + 2, last ? 30 : run ? 85 : 95, last ? 5 : 8);
+				// That one's ahead of itself, so its shadow's in the drawing.
+				if (!heap && name !== 'small-trips-1') shade(now.x, now.y + 2, last ? 30 : run ? 85 : 95, last ? 5 : 8);
 				const jolt = heap && !calm ? (flash ? (Math.floor(time * 40) % 2 ? 2 : -2) : now.is === 'down' && now.left < 0.7 ? Math.floor(time * 24) % 2 : 0) : 0, x = now.x + jolt, foot = heap ? now.y + 8 : y;
-				puts(here, name, x, foot, put);
-				if (heap || name.startsWith('price-1-dizzy')) dazes(here, name, x, foot, put, open, time);
-				else if (rise === 1 && !last) watches(here, name, x, foot, put, hits ?? p);
+				// Its eyes only swirl while it can be hurt, and while it's being marked down it can't.
+				puts(here, name, x, foot, heap && !open ? { ...put, how: 'shut' } : put);
+				if (open) dazes(here, name, x, foot, put, time);
+				else if (rise === 1 && !last && !heap) watches(here, name, x, foot, put, hits ?? p);
 				ticket(here, name, now.price, x, foot, put);
-				if (heap && flash) { g.globalAlpha = 0.22; puts(here, name, x, foot, { ...put, white: true }); g.globalAlpha = 1; }
+				if (heap && flash) { g.globalAlpha = 0.22; puts(here, name, x, foot, { ...put, how: 'white' }); g.globalAlpha = 1; }
 				covers(s, here, name, now.x, low);
 			}]);
 			// Its own hand, once it has nothing to hold.

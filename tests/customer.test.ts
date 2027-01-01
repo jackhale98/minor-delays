@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { type Art, checkGrowth } from '../src/art/check.ts';
-import { CUSTOMER, SWIRLS } from '../src/art/customer.ts';
+import { CUSTOMER, shut, SWIRLS, swirls } from '../src/art/customer.ts';
 import type { Frame } from '../src/art/grids.ts';
 import { art } from '../src/art/index.ts';
 import { fightContent, home, lines, rails } from '../src/content/index.ts';
@@ -70,6 +70,13 @@ describe('the customer', () => {
 		for (const id of SWIRLS) expect(wrong({ ...sheet, [id]: { ...sheet[id]!, notes: { ...sheet[id]!.notes, swirls: [] } } }).join(), id).toContain('it needs a "swirls" note');
 		const { 'swirl-7-2': _, ...rest } = sheet;
 		expect(wrong(rest).join()).toContain('there\'s no [swirl-7-2]');
+	});
+	test('has every eye shut when it isn\'t hurt, and the rest of it the same', () => {
+		for (const id of ['heap-0', 'heap-1', 'heap-2', 'heap-3']) {
+			const f = sheet[id]!, to = shut(f), eyes = [...swirls(f), ...swirls(f, 'half')];
+			for (const [x, y, size] of eyes) { const across = to.rows[y - 2]!.slice(x - size + 2, x + size - 2); expect(across, `${id} at ${x}`).not.toMatch(/[wO]/); expect(to.rows[y]!.slice(x - 2, x + 2), `${id} at ${x}`).toBe('kkkk'); }
+			to.rows.forEach((row, y) => [...row].forEach((c, x) => { if (c !== f.rows[y]![x]) expect(eyes.some(([i, j, size]) => Math.hypot(x - i, y - j) <= size + 2)).toBe(true); }));
+		}
 	});
 	// A drawing nobody sees is still a download.
 	test('has nothing in its folder that nothing draws', () => expect(Object.keys(sheet).filter((id) => !CUSTOMER[id] && !/^(wall|floor|end-(left|right)|swirl-\d+-[0-3])$/.test(id))).toEqual([]));
