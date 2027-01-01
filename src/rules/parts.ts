@@ -44,6 +44,7 @@ import * as shoves from './parts/shoves.ts';
 import * as sinks from './parts/sinks.ts';
 import * as sits from './parts/sits.ts';
 import * as splits from './parts/splits.ts';
+import * as sprouts from './parts/sprouts.ts';
 import * as starves from './parts/starves.ts';
 import * as steams from './parts/steams.ts';
 import * as swings from './parts/swings.ts';
@@ -124,6 +125,7 @@ export type Doing =
 	| sinks.Doing
 	| sits.Doing
 	| splits.Doing
+	| sprouts.Doing
 	| starves.Doing
 	| steams.Doing
 	| swings.Doing
@@ -175,6 +177,7 @@ const list = (): List => ({
 	sinks,
 	sits,
 	splits,
+	sprouts,
 	starves,
 	steams,
 	swings,
@@ -232,6 +235,8 @@ interface Any<D extends Doing> {
 	aims?: (s: Sim, here: D, e: Growth) => number;
 	/** Whether it's down behind something there. She doesn't aim at it then, and what she fires goes over its head. */
 	ducks?: (s: Sim, here: D, e: Growth) => boolean;
+	/** Whether it's lost sight of her because of it. A nest doesn't spit at somebody it can't see. */
+	misses?: (here: D, e: Growth) => boolean;
 	/** Whether whatever jumps from one growth to another passes it by. */
 	lone?: (e: Growth, here: D) => boolean;
 	/** Whether what she sprays gets no further than this spot because of it. */
@@ -362,6 +367,8 @@ export const hushed = ({ fight }: Pick<Sim, 'fight'>): boolean => fight.does.som
 export const stopped = ({ fight }: Pick<Sim, 'fight'>, at: At): boolean => fight.does.some((h) => !!h.now && !!rules(h.part).stops?.(h, at));
 /** Whether it's down behind a part of the room, so what she fires goes over it. */
 export const ducked = (s: Sim, e: Growth): boolean => s.fight.does.some((h) => !!rules(h.part).ducks?.(s, h, e));
+/** Whether it's lost sight of her because of what the room does. */
+export const misses = ({ fight }: Pick<Sim, 'fight'>, e: Growth): boolean => fight.does.some((h) => !!rules(h.part).misses?.(h, e));
 /** Whichever growth a jump from one to another passes by. */
 export const loners = (s: Sim): number[] => s.fight.growth.filter((e) => s.fight.does.some((h) => !!rules(h.part).lone?.(e, h))).map((e) => e.id);
 export const slows = (s: Sim, e: Growth): number => s.fight.does.reduce((share, h) => share * (rules(h.part).slows?.(s, h, e) ?? 1), 1);
