@@ -27,7 +27,7 @@
     "to": "place-haecl",
     "open": false,
     "madeOf": { "seats": "seat-orange", "screen": "screen", "loose": "suitcase", "page": "plaque" },
-    "but": { "place-tumnl": { "page": "loose-sheet" }, "place-bbsta": { "page": "notice-board-small" } },
+    "but": { "place-tumnl": { "page": "loose-sheet" }, "place-bbsta": { "page": "notice-board-small" }, "place-haecl": { "page": "journal-crate" } },
     "twists": { "live": 0.2, "roommates": 0.15 },
     "does": [
       { "do": "doors", "first": 4, "every": 7, "warns": 1.6, "open": 2.8, "comes": 0.95, "inside": 1, "joins": [{ "enemy": "door-holder", "share": 6, "minutes": 1 }], "says": "The doors will open on the left.", "held": "Please don't block the doors.", "sounds": { "warns": "doors-chime", "comes": "doors-open", "over": "doors-shut" } }
@@ -39,6 +39,7 @@
     "to": "place-north",
     "open": false,
     "madeOf": { "seats": "seat-orange", "low-spot": "puddle", "screen": "screen", "loose": "suitcase", "page": "plaque" },
+    "but": { "place-north": { "page": "notice-board-worn" } },
     "twists": { "live": 0.2, "roommates": 0.15 },
     "does": [
       { "do": "doors", "first": 5, "every": 8, "warns": 1.6, "open": 3.4, "comes": 0.95, "inside": 0.84, "joins": [{ "enemy": "door-holder", "share": 6, "minutes": 1 }], "says": "The doors will open on the left.", "held": "Please don't block the doors.", "sounds": { "warns": "doors-chime", "comes": "doors-open", "over": "doors-shut" } }
@@ -50,7 +51,7 @@
     "to": "place-welln",
     "open": true,
     "madeOf": { "seats": "seat-orange", "screen": "screen", "loose": "suitcase", "page": "plaque" },
-    "but": { "place-sull": { "page": "journal-drum" }, "place-astao": { "page": "notice-board" }, "place-welln": { "page": "loose-sheet-held" } },
+    "but": { "place-ccmnl": { "page": "loose-sheet" }, "place-sull": { "page": "journal-drum" }, "place-astao": { "page": "notice-board" }, "place-welln": { "page": "loose-sheet-held" } },
     "twists": { "live": 0.2, "roommates": 0.15 },
     "does": [
       { "do": "doors", "first": 5, "every": 8, "warns": 1.6, "open": 3.2, "comes": 0.95, "inside": 1, "joins": [{ "enemy": "door-holder", "share": 6, "minutes": 1 }], "says": "The doors will open on the left.", "held": "Please don't block the doors.", "sounds": { "warns": "doors-chime", "comes": "doors-open", "over": "doors-shut" } },
