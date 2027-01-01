@@ -7,7 +7,7 @@
   "dark": 0.52,
   "start": {"x": 236, "y": 146},
   "joins": [{"enemy": "small-fry", "share": 0.3}],
-  "nests": {"enemy": "nest", "from": [0, 0, 0, 3], "still": true, "perMinute": 3, "at": [{"x": 222, "y": 116}, {"x": 420, "y": 86}, {"x": 58, "y": 124}, {"x": 290, "y": 136}]},
+  "nests": {"enemy": "nest", "from": [0, 0, 0, 3], "still": true, "perMinute": 3, "at": [{"x": 222, "y": 116}, {"x": 400, "y": 86}, {"x": 58, "y": 124}, {"x": 272, "y": 138}]},
   "does": [
     {
       "do": "rings",

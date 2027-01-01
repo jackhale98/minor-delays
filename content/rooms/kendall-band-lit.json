@@ -8,7 +8,7 @@
   "doors": [187, 373],
   "start": {"x": 366, "y": 136},
   "wakes": {"x": 424, "y": 112},
-  "nests": {"enemy": "nest", "from": [0], "perMinute": 4, "at": [{"x": 512, "y": 118}], "or": {"x": 40, "y": 118}},
+  "nests": {"enemy": "nest", "from": [0], "perMinute": 4, "at": [{"x": 252, "y": 118}], "or": {"x": 40, "y": 118}},
   "does": [
     {
       "do": "rings",
