@@ -4,6 +4,7 @@ import { fightContent, home, lines } from '../src/content/index.ts';
 import { getOffAt } from '../src/play/trial.ts';
 import type { Shift } from '../src/rules/shift.ts';
 import type { Input } from '../src/rules/state.ts';
+import { keepOut } from '../src/rules/surroundings.ts';
 import { near } from './parts/there.ts';
 import { f, put, RIVET, run, start, STILL } from './rules.ts';
 
@@ -40,6 +41,20 @@ describe.each(platforms)('the stairs off the platform at %s', (at, { box }) => {
 			stand(s, x - 16, y);
 			expect([y, walk(s, push(1)), s.near?.does]).toEqual([y, true, 'down']);
 		}
+	});
+	test('she comes up just clear of them', () => {
+		const s = there();
+		stand(s, x, ys[1]!);
+		s.goDown();
+		const up = fightContent.rooms[f(s).room]!.uses!.find((u) => u.does === 'up')!;
+		stand(s, up.x, up.y);
+		// The way out is only offered once there's been nothing else to press for a moment.
+		quiet(s);
+		run(s, 1.5);
+		s.goUp();
+		const { x: at, y } = f(s).player, free = { x: at, y };
+		keepOut({ content: fightContent, run: s.run, fight: f(s) }, free, 4);
+		expect([free, s.near?.does]).toEqual([{ x: at, y }, 'down']);
 	});
 	test('not with a stick that was already held, and not along the front of the platform', () => {
 		const s = there();
