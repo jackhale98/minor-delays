@@ -355,6 +355,18 @@ describe('every pick changes what a cut does', () => {
 		play(s, ROW, { lights: [it] }, 1, once(1));
 		expect(s.growth).toHaveLength(1);
 	});
+	test('whatever a pick clears counts along with what goes in the same cut, however much later that is', () => {
+		const runs = (id: string, all: Partial<Crawler>[], seconds: number, lights: Light[] = [train(0)]) => { const s = lone(ROW, train(0), all); s.picks = [id]; return play(s, ROW, { lights }, seconds, once(2)).flatMap((h) => (h.type === 'gone' ? h.n : [])); };
+		// The train ahead clears two at once, and the two in the dark go a good while after.
+		const other = train(2, 0.5, { id: 'other', next: [{ to: 3, left: 20 }, { to: 4, left: 80 }] });
+		expect(runs('plow', [{ on: 3, at: 0.3 }, { on: 3, at: 0.6 }, { on: 2, at: 0.45 }, { on: 2, at: 0.55 }], starve + 1, [train(0), other])).toEqual([1, 2, 3, 4]);
+		// The dark moves on, and what's asleep there goes too.
+		expect(runs('roll', [{ on: 2, at: 0.45 }, { on: 2, at: 0.55 }, { on: 3, at: 0.5, asleep: 9 }], dark + starve + 0.5)).toEqual([1, 2, 3]);
+	});
+	test('another cut starts counting over, unless something goes in it right after', () => {
+		const runs = (wait: number) => { const s = lone(ROW, train(0), [{ on: 2, at: 0.5, asleep: 9 }, { on: 3, at: 0.5, asleep: 9 }]); return [...play(s, ROW, {}, wait, once(2)), ...play(s, ROW, {}, starve + 0.5, once(3))].flatMap((h) => (h.type === 'gone' ? h.n : [])); };
+		expect([runs(0.5), runs(1.5)]).toEqual([[1, 2], [1, 1]]);
+	});
 	test('it\'s the same ones that are in the game', () => { expect(new Set(Object.values(picks).map((p) => p.does.do))).toEqual(new Set(Object.values(BOARD.picks).map((p) => p.does.do))); });
 });
 

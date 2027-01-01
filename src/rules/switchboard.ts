@@ -47,7 +47,7 @@ export interface Crawler {
 	/** The station it's standing at, if it straddles. */
 	node: number | null;
 	/** It's going, dark or not, because of what went beside it. */
-	taken?: boolean;
+	taken?: number;
 }
 /** The growth on a train: now, and when it was first seen. */
 export interface Aboard { now: number; was: number }
@@ -85,8 +85,8 @@ export interface Switchboard {
 	offers: string[]; roads: Job[]; picks: string[]; taking: string | null;
 	/** The kinds that have come up so far, and how many have turned back. */
 	met: string[]; turned: number;
-	/** How many have gone in a row, and how long until that's over. */
-	chain: number; linked: number;
+	/** The cut each stretch is dark from, how many have gone in each of her cuts so far, the last one something went in, and how much longer whatever goes in another counts with it. */
+	by: number[]; runs: number[]; run: number; linked: number;
 	/** What's just happened, for the sounds. */
 	happened: Clack[];
 }
@@ -163,7 +163,7 @@ export const RULES = {
 /** A board to start on, or `was`, to go on with. */
 export const begin = (seed: number, stretches: number, row = 0, was?: Kept): Switchboard => {
 	const each = <T>(of: T) => Array<T>(stretches).fill(of);
-	return { seed: seed | 0, ids: 1, time: 0, dark: each(0), out: each(0), hot: each(0), rolled: each(false), waits: [], fuses: RULES.most, growth: [], next: 0, trains: {}, job: null, before: [], rest: 0.4, jobs: 0, row, heat: 0, offers: [], roads: [], picks: [], taking: null, met: [], turned: 0, chain: 0, linked: 0, happened: [], ...(was && { ...was, picks: was.picks.slice(0, RULES.holds), trains: Object.fromEntries(Object.entries(was.trains).map(([id, t]) => [id, { ...t }])) }) };
+	return { seed: seed | 0, ids: 1, time: 0, dark: each(0), out: each(0), hot: each(0), rolled: each(false), waits: [], fuses: RULES.most, growth: [], next: 0, trains: {}, job: null, before: [], rest: 0.4, jobs: 0, row, heat: 0, offers: [], roads: [], picks: [], taking: null, met: [], turned: 0, by: each(0), runs: [0], run: 0, linked: 0, happened: [], ...(was && { ...was, picks: was.picks.slice(0, RULES.holds), trains: Object.fromEntries(Object.entries(was.trains).map(([id, t]) => [id, { ...t }])) }) };
 };
 /** Between two rounds, with only the trains she's made any difference to. */
 export const keeps = ({ picks, offers, jobs, heat, met, turned, trains, job }: Switchboard): Kept => ({ picks: [...picks], offers: [...offers], jobs, heat, met: [...met], turned, trains: Object.fromEntries(Object.entries(trains).flatMap(([id, { now: has, was }]) => { const now = job?.trains.find((t) => t.train === id)?.had ?? has; return now === was ? [] : [[id, { now, was }]]; })) });
@@ -229,7 +229,7 @@ export function step(s: Switchboard, line: readonly Stretch[], board: Board, han
 	const refill = RULES.refill * RULES.both.refill ** Math.max(0, (s.job?.trains.filter((t) => !t.in).length ?? 1) - 1);
 	s.fuses = Math.min(RULES.most, s.fuses + dt / refill);
 	s.hot = s.hot.map((left) => Math.max(0, left - dt));
-	if ((s.linked -= dt) <= 0) s.chain = 0;
+	s.linked -= dt;
 
 	const find = (id: string) => lights.find((l) => l.id === id);
 	if (s.job) seen(s.job);
@@ -260,7 +260,7 @@ export function step(s: Switchboard, line: readonly Stretch[], board: Board, han
 		say({ type: 'back', on });
 		const roll = knack('roll'), next = roll && !s.rolled[on] ? beside(on).filter((i) => !s.dark[i]).sort((a, b) => away(b, 0.5) - away(a, 0.5))[0] : undefined;
 		s.rolled[on] = false;
-		if (roll && next !== undefined && marked.length) { off(next, roll.lasts); s.rolled[next] = true; }
+		if (roll && next !== undefined && marked.length) { off(next, roll.lasts, s.by[on]!); s.rolled[next] = true; }
 	});
 	if (!job || !marked.length) { s.growth = []; return; }
 
@@ -298,8 +298,9 @@ export function step(s: Switchboard, line: readonly Stretch[], board: Board, han
 	function beside(on: number): number[] { return line.map((_, i) => i).filter((i) => i !== on && line[i]!.some((n) => line[on]!.includes(n))); }
 	function holds(g: Crawler, on: number): boolean { return g.node === null ? g.on === on : line[on]!.includes(g.node); }
 	/** A stretch goes dark, and an eel on it's off. */
-	function off(on: number, lasts: number): void {
+	function off(on: number, lasts: number, by: number): void {
 		s.dark[on] = lasts;
+		s.by[on] = by;
 		s.out[on] = 0;
 		for (const g of s.growth) { const does = board.kinds[g.kind]!.does; if (does?.do === 'dart' && g.on === on && g.asleep <= 0) { g.dart = does.far; g.age = 0; say({ type: 'dart', on, at: g.at }); } }
 	}
@@ -326,11 +327,11 @@ export function step(s: Switchboard, line: readonly Stretch[], board: Board, han
 	}
 	/** Throws a switch, and the one beside it if they go together. */
 	function throws(on: number): void {
-		const { all, costs } = goes(on), swept = all.flatMap(ahead);
+		const { all, costs } = goes(on), swept = all.flatMap(ahead), by = s.runs.push(0) - 1;
 		s.waits = s.waits.filter((i) => !all.includes(i));
 		s.fuses -= costs;
-		for (const i of all) { off(i, RULES.dark); s.hot[i] = RULES.dark + RULES.cool; say({ type: 'cut', on: i }); }
-		for (const g of s.growth) if (g.node === null && swept.includes(g.on)) g.taken = true;
+		for (const i of all) { off(i, RULES.dark, by); s.hot[i] = RULES.dark + RULES.cool; say({ type: 'cut', on: i }); }
+		for (const g of s.growth) if (g.node === null && swept.includes(g.on)) g.taken = by;
 	}
 	/** One more comes up near a marked train, where no other's been for a while. With a few marked, it's mostly between them. */
 	function sprout(): void {
@@ -356,10 +357,10 @@ export function step(s: Switchboard, line: readonly Stretch[], board: Board, han
 	/** One growth, a moment later, and whether it's still there. */
 	function live(g: Crawler): boolean {
 		const kind = board.kinds[g.kind]!, { does } = kind, touches = g.node === null ? [g.on] : at(g.node), out = touches.filter((i) => s.dark[i]).length;
-		if (g.taken || (does?.do !== 'dart' && out >= Math.min(2, touches.length))) {
+		if (g.taken !== undefined || (does?.do !== 'dart' && out >= Math.min(2, touches.length))) {
 			g.starved += dt;
 			// They go one after another, not all at once, so there's a run of them to hear.
-			if (g.taken || g.starved >= RULES.starve) return s.linked <= RULES.linked - RULES.link ? gone(g) : true;
+			if (g.taken !== undefined || g.starved >= RULES.starve) return s.linked <= RULES.linked - RULES.link ? gone(g, g.taken ?? s.by[touches.find((i) => s.dark[i])!]!) : true;
 			return g.asleep > 0 || g.node !== null ? true : flees(g, fast * RULES.dim * kind.speed * dt);
 		}
 		g.starved = 0;
@@ -431,14 +432,21 @@ export function step(s: Switchboard, line: readonly Stretch[], board: Board, han
 		else { g.on = on; g.at = line[on]![0] === node ? 0.001 : 0.999; g.starved = 0; }
 		return true;
 	}
-	/** It's gone, and that may be one in a row. */
-	function gone(g: Crawler): false {
-		s.chain++;
+	/** It's gone, in one of her cuts. Everything that goes in the same one counts together, however long its picks take over it, and so does what goes right after something in another. */
+	function gone(g: Crawler, by: number): false {
+		if (s.linked > 0 && by !== s.run) {
+			const [from, to] = s.runs[by]! > s.runs[s.run]! ? [s.run, by] : [by, s.run];
+			s.by = s.by.map((b) => (b === from ? to : b));
+			for (const o of s.growth) if (o.taken === from) o.taken = to;
+			by = to;
+		}
+		const n = ++s.runs[by]!;
+		s.run = by;
 		s.linked = RULES.linked;
-		if (s.chain % RULES.free === 0) s.fuses = Math.min(RULES.most, s.fuses + 1);
-		say({ type: 'gone', kind: g.kind, on: g.on, at: g.at, n: s.chain });
-		if (s.chain === knack('burst')?.of) { const near = beside(g.on); for (const o of s.growth) if (o !== g && !o.asleep && near.includes(o.on)) o.taken = true; }
-		if (s.chain === knack('cool')?.of) s.hot = s.hot.map((h, i) => Math.min(h, s.dark[i]!));
+		if (n % RULES.free === 0) s.fuses = Math.min(RULES.most, s.fuses + 1);
+		say({ type: 'gone', kind: g.kind, on: g.on, at: g.at, n });
+		if (n === knack('burst')?.of) { const near = beside(g.on); for (const o of s.growth) if (o !== g && !o.asleep && near.includes(o.on)) o.taken = by; }
+		if (n === knack('cool')?.of) s.hot = s.hot.map((h, i) => Math.min(h, s.dark[i]!));
 		return false;
 	}
 }
