@@ -9,7 +9,7 @@
   "doors": [187, 373],
   "start": { "x": 284, "y": 126 },
   "wakes": { "x": 424, "y": 112 },
-  "nests": { "enemy": "nest", "from": [0], "perMinute": 4, "at": [{ "x": 512, "y": 118 }], "or": { "x": 300, "y": 160 } },
+  "nests": { "enemy": "nest", "from": [0], "perMinute": 4, "at": [{ "x": 512, "y": 118 }], "or": { "x": 300, "y": 136 } },
   "does": [
     {
       "do": "escalates",
