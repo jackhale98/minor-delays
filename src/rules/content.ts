@@ -430,7 +430,7 @@ export interface Room {
 	name?: string;
 	/** The one station it's for, by its id. Every other station gets one of those that don't say. For a room at home, it's where that is if it isn't at home's own station. */
 	at?: string;
-	/** At home: the line whose trains stop in it. A new game starts in the one for home's own line, and the rest are hers once she's been through a passage and taken them back. */
+	/** At a station that's on two lines: the one whose platform it is. The other's is like any that doesn't have a room of its own. At home: the line whose trains stop in it. A new game starts in the one for home's own line, and the rest are hers once she's been through a passage and taken them back. */
 	line?: string;
 	/**
 	 * In a passage: which of its ways goes to which room at home, and where in that room she walks in, at the foot of the arch. See home.ts. A stair along that room's back wall is walked onto from beside

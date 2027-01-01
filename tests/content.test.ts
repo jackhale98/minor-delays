@@ -5,12 +5,15 @@ import { checkHome, checkLine, checkShared } from '../src/content/check.ts';
 import { contentProblems, home, lines } from '../src/content/index.ts';
 import type { LineFolder } from '../src/content/types.ts';
 import { along } from '../src/trains/timetable.ts';
+import { runsOf } from '../src/trains/ways.ts';
 
 test('how far along the line each station is matches the real timetable, short trips and all', () => {
-	for (const { line, timetable } of lines.values()) along(timetable.days.weekday, line.stations.length).forEach((m, i) => expect(Math.abs(m - line.minutes[i]!), `${line.name}: ${line.stations[i]!.name}`).toBeLessThan(2));
+	for (const { line, timetable } of lines.values()) along(timetable.days.weekday, line.stations.length, runsOf(line)).forEach((m, i) => expect(Math.abs(m - line.minutes[i]!), `${line.name}: ${line.stations[i]!.name}`).toBeLessThan(2));
 	// Two trips out take 2 and 4 minutes, and one that turns back halfway takes 3.
 	expect(along([{ direction: 1, stops: [0, 1, 2], minutes: [0, 2, 6], starts: [1] }, { direction: 0, stops: [2, 1, 0], minutes: [0, 6, 10], starts: [1] }, { direction: 1, stops: [0, 1], minutes: [0, 3], starts: [1] }], 3)).toEqual([0, 3, 8]);
 	expect(() => along([{ direction: 1, stops: [0, 1], minutes: [0, 3], starts: [1] }], 3)).toThrow('between stations 1 and 2');
+	// Two branches that meet at 2, one of them longer. Each is only ever timed by its own trains, and both are as far from the end they share.
+	expect(along([{ direction: 1, stops: [0, 2, 3], minutes: [0, 5, 7], starts: [1] }, { direction: 1, stops: [1, 2, 3], minutes: [0, 2, 4], starts: [1] }], 4, [[1, 2, 3], [0, 2, 3]])).toEqual([-3, 0, 2, 4].map((m) => m + 3));
 });
 test('all the content is sound', () => {
 	expect(lines.size).toBeGreaterThan(0);

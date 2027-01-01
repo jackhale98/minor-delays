@@ -295,6 +295,19 @@ describe('where she is on the railway', () => {
 			expect(s.next).toBe(HOME);
 		}
 	});
+	test('where it forks, each end has a train to skip to, and the switchboard has both branches', async () => {
+		kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME, ACROSS], camp: at(set(OTHER, {}, forked), ACROSS).camp()! }));
+		const game = new Game(forked, art);
+		game.start(canvas(), true);
+		game.resize(1136, 520, { left: 0, right: 0, top: 0, buttons: 0 });
+		// It forks at home, and this is its platform there.
+		const { run } = game.shift!, { line } = forked.lines.get(OTHER)!, name = (id: string) => line.stations.find((s) => s.id === id)!.name;
+		run.at = stand(run.lines, OTHER, HOME, 1);
+		await vi.advanceTimersByTimeAsync(3000);
+		expect(game.trains.nexts(game.trains.due(Date.now())).map((r) => line.stations[r.to]!.name).toSorted()).toEqual(['made-dock', ACROSS, BRANCH].map(name).toSorted());
+		expect([game.nextTo(1), game.nextTo(0)]).toEqual([[ACROSS, BRANCH], ['made-dock']]);
+		expect(new Switches(line, 1, 1, boardFor(forked.switchboards)).line).toHaveLength(3);
+	});
 	test('a train goes along its own branch, and no train goes from one to the other', () => {
 		for (const [to, not] of [[ACROSS, BRANCH], [BRANCH, ACROSS]] as const) {
 			const s = set(OTHER, {}, forked);

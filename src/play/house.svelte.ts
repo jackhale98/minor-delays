@@ -96,14 +96,14 @@ export class House extends Part {
 		this.boardOn = this.game.line.id;
 	}
 	/**
-	 * What's on the shelf at home. It opens on the line asked for, which is the one it was on unless she's just walked up. Home's book is
-	 * on every line that stops there, but by itself it doesn't bring up a line she hasn't got.
+	 * What's on the shelf at home. It opens on the line asked for, which is the one it was on unless she's just walked up. A station's book
+	 * is on every line that stops there, but it doesn't bring up a line she hasn't got if it's already on one she has.
 	 */
 	browse(on = this.shelfOn): void {
-		const hers = this.game.hers, order = [...new Set([this.game.world.home.line, ...this.game.world.lines.keys()])];
+		const hers = this.game.hers, out = new Set(hers.flatMap((id) => this.game.rails[id]!.stations)), order = [...new Set([this.game.world.home.line, ...this.game.world.lines.keys()])];
 		this.shelf = order.flatMap((id) => {
 			const { line } = this.game.world.lines.get(id)!, books = line.stations.filter((s) => this.game.save.read.includes(s.id) || s.id === this.game.home).map(({ id, name }) => ({ id, name }));
-			return books.some((b) => b.id !== this.game.home) || (books.length && hers.includes(id)) ? [{ id, name: line.name, colors: this.game.colorsOf(line), books }] : [];
+			return books.length && (hers.includes(id) || books.some((b) => !out.has(b.id))) ? [{ id, name: line.name, colors: this.game.colorsOf(line), books }] : [];
 		});
 		this.shelfOn = this.shelf.some((l) => l.id === on) ? on : this.shelf[0]!.id;
 		this.game.stop('books');

@@ -182,6 +182,22 @@ describe('a line somebody adds', () => {
 			expect([...seen].sort(), name).toEqual(run.stations.map((s) => s.id).sort());
 		}
 	});
+	test.each(others.filter((d) => d.runs.length > 1).map((d) => [d.id]))('up close, each way along the %s line has every stop\'s name along it, and the rest of the line leaves it where it forks', (id) => {
+		const all = opened(id), open = new Map([LINE, id].map((l) => [l, all.get(l)!])), bigger = system(drawn, open, {}, ground, all);
+		for (const [lead, run] of bigger.runs.entries()) if (run.line.id === id) for (const [name, on] of SCREENS) {
+			const show = showing({ up: id }), type = letters(on), foot = on.height - on.bottom - 47 / on.dot - 4, seen = new Set<string>();
+			for (let slide = 0, reach = 0; slide < reach + 40; slide += 40) {
+				const shape = close(bigger, on, id, type, show.home, foot, slide, show.trouble, lead), { names } = arrange(bigger, on, shape, show, type, art);
+				reach = shape.reach;
+				expect(shape.lead).toBe(lead);
+				for (const n of names) if (inside(n, on)) seen.add(n.id);
+				// Where both stop is in one place, and where only the other does is somewhere else.
+				const spot = (r: number, stop: string) => { const { points, stops } = shape.runs[r]!, i = bigger.runs[r]!.stations.findIndex((s) => s.id === stop); return i < 0 || !stops.length ? null : points[stops[i]!]!; };
+				for (const [r, other] of bigger.runs.entries()) if (r !== lead && other.line.id === id) for (const s of other.stations) { const [its, mine] = [spot(r, s.id), spot(lead, s.id)]; if (its && mine) expect(its.map(Math.round), `${s.name} at ${name}`).toEqual(mine.map(Math.round)); }
+			}
+			for (const s of run.stations) expect(seen, `${s.name} at ${name}`).toContain(s.id);
+		}
+	});
 	test('with every line that home has a room for open at once, their ends are named, and trouble anywhere on them hangs in plain sight', () => {
 		const all = mapOf(published, [...rideable.keys()]), open = all.runs.filter((r) => r.open), stops = [...new Set(open.flatMap((r) => r.stations.map((s) => s.id)))], ends = open.flatMap((r) => [r.stations[0]!.id, r.stations.at(-1)!.id]), ridden = (n: number) => !!all.runs[n]!.open;
 		expect(open.map((r) => r.line.id).sort()).toEqual([...rideable.keys()].sort());

@@ -120,7 +120,7 @@ export class Scene {
 		const pic = this.#pic;
 		const fight = run.fight!, where = pic.where!, { theme } = this.content.rooms[fight.room]!;
 		const over = fight.kind === 'beyond' ? skyOver(this.art, theme!, fight.room) : undefined, hour = over ? over.hours[here.sky ?? 'night'] ?? null : fight.kind === 'beyond' ? null : hourOf(this.art, run.at.line, fight.open, here.sky), car = fight.kind === 'car', id = over ? theme! : carOf(run.at.line), view = over ?? this.art.views[id];
-		const outside = view && (car || hour) ? new Passing(this.art.palette, this.art.shades, { ...this.art.places[id]!, ...borrowed(this.art, passing(view)) }, view, hour, (car || fight.kind === 'tunnel' ? ahead(trackOf(run), run.at.station, run.direction)[0] : run.at.station) ?? '') : null;
+		const outside = view && (car || hour) ? new Passing(this.art.palette, this.art.shades, { ...this.art.places[id]!, ...borrowed(this.art, passing(view)) }, view, hour, (car || fight.kind === 'tunnel' ? run.going[0] ?? ahead(trackOf(run), run.at.station, run.direction)[0] : run.at.station) ?? '') : null;
 		this.#passing = car || over ? outside : null;
 		if (!car) where.behind = outside;
 		this.#paint(this.#sunny(this.dress(where, run), car ? hour : null), this.art.things.scraps?.frames);
@@ -149,7 +149,7 @@ export class Scene {
 		if (this.#ride) return;
 		this.#daylight(run, here);
 		this.#street = fight.kind === 'bus' ? new Street(this.art, here.sky, this.calm, here.name) : null;
-		if (atPlatform(fight) && (pic.trains?.line !== run.at.line || pic.trains.width !== fight.width)) [pic.trains, pic.lower] = [0, 1].map(() => new Trains(this.art, this.content, run.at.line, here.color, fight.width, where.doors)) as [Trains, Trains];
+		if (atPlatform(fight) ? pic.trains?.line !== run.at.line || pic.trains.width !== fight.width : pic.trains && pic.trains.line !== run.at.line) [pic.trains, pic.lower] = [0, 1].map(() => new Trains(this.art, this.content, run.at.line, here.color, fight.width, where.doors)) as [Trains, Trains];
 		pic.trains?.clear();
 		pic.lower?.clear();
 		pic.clean();

@@ -1,6 +1,6 @@
 import type { FightContent, Place, Use } from '../rules/content.ts';
 import { homeRooms } from '../rules/home.ts';
-import type { Rails } from '../rules/track.ts';
+import { ahead, lay, type Rails } from '../rules/track.ts';
 import type { AlertKind } from '../trains/alerts.ts';
 import type { ShiftKind } from '../trains/shift.ts';
 import type { Load } from '../trains/types.ts';
@@ -40,7 +40,7 @@ export const home: Home = where;
 export interface World { home: Home; lines: Map<string, LineFolder>; content: FightContent; /** The lines on the map at home, and what's pinned to it. */ drawn: Record<string, DrawnLine>; notes: Record<string, Note>; /** What grows on a switchboard, and what there is to pick for one. */ switchboards: Switchboards; /** Rides to try on the ?test page, and places to. */ tries?: Try[]; visits?: Visit[] }
 const toTry = waiting as (Try | Visit)[];
 /** What's in content/, which is what people play. */
-export const published: World = { home, lines, content: fightContent, drawn, notes, switchboards, tries: toTry.filter((t): t is Try => 'line' in t), visits: toTry.filter((t): t is Visit => 'at' in t) };
+export const published: World = { home, lines, content: fightContent, drawn, notes, switchboards, tries: toTry.filter((t): t is Try => 'from' in t), visits: toTry.filter((t): t is Visit => 'at' in t) };
 /** The lines she can ever ride: the one home's on, and any that home has a room for. Trips only start from home, so a line with nothing but a folder has to wait. */
 export const ridden = ({ home, lines, content }: Pick<World, 'home' | 'lines' | 'content'>): Map<string, LineFolder> => { const rooms = homeRooms(content).map((id) => content.rooms[id]!.line); return new Map([...lines].filter(([id]) => id === home.line || rooms.includes(id))); };
 export const rideable = ridden(published);
@@ -71,9 +71,9 @@ export function contentProblems({ home, lines, content, drawn, notes, switchboar
 		...checkKeeps(content, stations),
 		...checkCars(content, [...lines.keys()]),
 		...checkBeyond(content, stations),
-		...tries.filter(({ line, from, way }) => { const all = lines.get(line)?.line.stations.map((s) => s.id) ?? []; return !all[all.indexOf(from) + (way ? 1 : -1)] || !all.includes(from); }).map(({ name }) => `tries: "${name}" doesn't go anywhere.`),
+		...tries.filter(({ line, from, way, to }) => { const on = lines.get(line); return !on || !ahead(lay(rails(on)), from, way, to).length; }).map(({ name }) => `tries: "${name}" doesn't go anywhere.`),
 		...tries.filter(({ load, tool }) => (load && !Object.hasOwn(content.shifts.loads, load)) || (tool && !Object.hasOwn(content.tools, tool))).map(({ name }) => `tries: "${name}" is on a train or with a tool there isn't.`),
-		...visits.filter(({ at, as }) => !stations.includes(at) || (as === 'tool' && !(content.beyond[at]?.lights && offers(content, at, 'tool'))) || (as === 'swap' && !offers(content, at, 'swap')) || (as === 'boss' && !content.beyond[at]?.boss)).map(({ name }) => `tries: "${name}" isn't somewhere to go.`),
+		...visits.filter(({ at, as, line }) => !(line === undefined ? stations : lines.get(line)?.line.stations.map((s) => s.id) ?? []).includes(at) || (as === 'tool' && !(content.beyond[at]?.lights && offers(content, at, 'tool'))) || (as === 'swap' && !offers(content, at, 'swap')) || (as === 'boss' && !content.beyond[at]?.boss)).map(({ name }) => `tries: "${name}" isn't somewhere to go.`),
 		...checkMap(drawn, ridden({ home, lines, content }), notes, ground, lines),
 		...checkSwitchboard(switchboards, content.enemies, [...lines.values()].map(({ line, switchboard }) => ({ name: line.name, order: switchboard })))
 	];

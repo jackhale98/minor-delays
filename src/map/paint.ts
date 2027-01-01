@@ -1,6 +1,6 @@
 import type { Palette } from '../art/grids.ts';
 import type { System } from '../content/map.ts';
-import { along, type At, type Box, type Layout, type Page, type Showing, walk, WIDTHS } from './layout.ts';
+import { along, type At, type Box, type Layout, ofLine, type Page, type Showing, walk, WIDTHS } from './layout.ts';
 
 /** A train on one of the map's runs, by the run's place in the list. Or it's a stretch of it with buses in place of trains. Nobody knows where those are, so it's in the middle. */
 export interface OnMap { run: number; at: number; direction: 0 | 1; bus?: true }
@@ -112,7 +112,7 @@ export function paint(system: System, screen: Page, layout: Layout, look: Look, 
 
 	// Every lit stop lights the wall around it, and so does the track between two of them.
 	for (const s of stops.values()) if (lit.has(s.id)) p.pool(s.x, s.y, light);
-	system.runs.forEach((run, n) => { if (up ? n === shape.lead : run.open) run.stations.forEach(({ id }, i) => { if (i && lit.has(id) && lit.has(run.stations[i - 1]!.id)) for (let k = 0; k <= 1; k += 0.05) { const q = along(shape.runs[n]!, i - 1 + k); p.pool(q.x, q.y, light); } }); });
+	system.runs.forEach((run, n) => { if (up ? ofLine(system, shape, n) : run.open) run.stations.forEach(({ id }, i) => { if (i && lit.has(id) && lit.has(run.stations[i - 1]!.id)) for (let k = 0; k <= 1; k += 0.05) { const q = along(shape.runs[n]!, i - 1 + k); p.pool(q.x, q.y, light); } }); });
 	// Light falls on a stop and its name together, in a piece that stops short of the name next door. Nothing lights a dark one.
 	if (!look.moving) {
 		const gap = up ? Math.min(4, Math.max(0, Math.floor(Math.min(...names.filter((n) => n.side === 'right').flatMap((n, i, all) => (i ? [Math.abs(all[i - 1]!.y - n.y) - n.h] : []))) - 3))) : 4;

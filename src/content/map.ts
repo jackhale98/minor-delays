@@ -98,8 +98,11 @@ export function checkMap(from: Record<string, DrawnLine>, lines: Map<string, Lin
 		if (ids.has(line.id)) say(`${where}: another file is the ${line.id} line too.`);
 		ids.add(line.id);
 		if (line.colors.length !== 3) say(`${where}: it needs three colors.`);
-		// Up close there's one run, so that's the one that has to have every stop.
-		if (open && runs[0]!.stations.map((s) => s.id).join() !== open.line.stations.map((s) => s.id).join()) say(`${where}: its first run needs the same stations as the ${open.line.name}'s folder, in the same order.`);
+		// Up close there's one run at a time, so between them they have to have every way its trains go, with every stop.
+		if (open) {
+			const ways = (open.line.runs ?? [open.line.stations.map((s) => s.id)]).map((way) => way.join()), its = runs.map((r) => r.stations.map((s) => s.id).join());
+			if (!open.line.runs ? its[0] !== ways[0] : ways.some((way) => !its.includes(way)) || its.some((way) => !ways.includes(way))) say(`${where}: its ${open.line.runs ? 'runs need' : 'first run needs'} the same stations as the ${open.line.name}'s folder, in the same order.`);
+		}
 		for (const id of [line.close?.climbs, line.close?.shore, ...Object.keys(line.close?.names ?? {})]) if (id && !on.has(id)) say(`${where}: "${id}" isn't on the line.`);
 		for (const { route, stations, path } of runs) {
 			const stops = stations.map((s) => s.id), given = path.flatMap((b) => b[2] ?? []);

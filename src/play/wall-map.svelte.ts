@@ -12,6 +12,8 @@ export class WallMap {
 	/** The line that's up close, or null for the whole map. */
 	up = $state<string | null>(null);
 	picked = $state('');
+	/** Which of the map's runs that is, the one with the picked stop on it. A line that forks has more than one. */
+	lead = $state(-1);
 	/** Whether the picked stop's card is out. */
 	reading = $state(false);
 	/** The stop under a finger or the mouse. */
@@ -26,7 +28,13 @@ export class WallMap {
 	#here: string | null = null;
 	constructor(system: System, private home: string) { this.open(system); }
 	/** Back to how it is when you walk up to it, by now. */
-	open(system = this.system, here = this.#here): void { this.system = system; this.#here = here; Object.assign(this, { up: null, picked: this.home, reading: false, over: null, slide: 0 }); }
+	open(system = this.system, here = this.#here): void { this.system = system; this.#here = here; Object.assign(this, { up: null, picked: this.home, reading: false, over: null, slide: 0 }); this.#follow(); }
+	/** Keeps to the run that's up for as long as the picked stop's on it. */
+	#follow(): void {
+		const { runs } = this.system, on = (r: System['runs'][number] | undefined) => r?.line.id === this.up && r.stations.some((s) => s.id === this.picked);
+		if (!this.up) this.lead = -1;
+		else if (!on(runs[this.lead])) { const at = runs.findIndex(on); this.lead = at < 0 ? runs.findIndex((r) => r.line.id === this.up) : at; }
+	}
 	/** Picks a stop. From the whole map that brings its line up close, if it's one you can ride. Where two of those meet it's the one she's on. Up close it gets the card out, or puts it away. */
 	choose(id: string | null): void {
 		if (this.up) this.reading = !!id && !(this.reading && this.picked === id);
@@ -34,14 +42,16 @@ export class WallMap {
 		// The name of one that isn't open stays up.
 		this.over = this.up ? null : id;
 		if (id) this.picked = id;
+		this.#follow();
 	}
 	/** Goes straight to a stop on a line, with its card out. */
-	show(line: string, id: string): void { Object.assign(this, { up: line, picked: id, reading: true, over: null }); }
+	show(line: string, id: string): void { Object.assign(this, { up: line, picked: id, reading: true, over: null }); this.#follow(); }
 	/** Moves along a line to the next stop that way. */
 	push(layout: Layout, dx: number, dy: number): void {
 		const to = toward(this.system, layout, this.over ?? this.picked, dx, dy);
 		if (!to) return;
 		this.picked = to;
+		this.#follow();
 		if (this.up) this.reading = true; else this.over = to;
 	}
 	/** How far one view has turned into the other after so many milliseconds, or null once it's there. */
@@ -52,6 +62,7 @@ export class WallMap {
 	back(): boolean {
 		if (!this.up) return false;
 		Object.assign(this, { up: null, reading: false, over: null });
+		this.#follow();
 		return true;
 	}
 }

@@ -4,11 +4,11 @@ import { goIn, nestless } from '../rules/beyond.ts';
 import { bossIn, bossMark } from '../rules/boss.ts';
 import type { Door, FightContent, Place, Way, Worn } from '../rules/content.ts';
 import { apart, suits } from '../rules/hits.ts';
-import { between, pick } from '../rules/random.ts';
+import { between as among, pick } from '../rules/random.ts';
 import { Shift } from '../rules/shift.ts';
 import { type Sale, shelf } from '../rules/shop.ts';
 import type { Run } from '../rules/state.ts';
-import { stand, trackOf } from '../rules/track.ts';
+import { between, joins, stand, trackOf } from '../rules/track.ts';
 
 // For testing, behind ?test: a car that never arrives, with whatever growth somebody wants a look at. Nothing in it is saved.
 
@@ -53,8 +53,7 @@ export const withBosses = (content: FightContent): FightContent => ({ ...content
 export const rough = (content: FightContent): FightContent => ({ ...content, beyond: Object.fromEntries(Object.entries(content.beyond).map(([id, b]) => [id, b.lights ? { ...b, hidden: false } : b])) });
 /** For testing: off a train at a dark station, with a power for each stop on the way there, or none. */
 export function getOffAt(shift: Shift, station: string, more = true): void {
-	const { content, run } = shift, { line } = run.at, { stations } = trackOf(run), from = stations.indexOf(run.home), to = stations.indexOf(station), way = to > from ? 1 : 0;
-	const stops = stations.slice(Math.min(from, to) + (way ? 1 : 0), Math.max(from, to) + (way ? 1 : 0)), can = Object.entries(content.powers).filter(([id, { hidden, needs }]) => !hidden && !needs && suits(shift, id));
+	const { content, run } = shift, { line } = run.at, { way, stops } = between(trackOf(run), joins(run, line), station) ?? { way: 1 as const, stops: [] }, can = Object.entries(content.powers).filter(([id, { hidden, needs }]) => !hidden && !needs && suits(shift, id));
 	for (const _ of more ? stops : []) {
 		const id = pick(run, can.filter(([id, p]) => (run.powers[id] ?? 0) < p.max).map(([id]): [string, number] => [id, 1]))!, health = content.powers[id]!.gives.health ?? 0;
 		run.powers[id] = (run.powers[id] ?? 0) + 1;
@@ -105,7 +104,7 @@ export function toTool({ content, run }: Shift, powers: Record<string, number>, 
 export function bring(content: FightContent, run: Run, kind: string): void {
 	const f = run.fight!, { comes = 1 } = content.enemies[kind]!;
 	let x = 0, y = 0;
-	for (let k = 0; k < 30; k++) { x = between(run, 20, f.width - 20); y = between(run, f.top + 8, f.bottom - 6); if (apart({ x, y }, f.player) >= 62 && Math.abs(x - f.player.x) < 160) break; }
+	for (let k = 0; k < 30; k++) { x = among(run, 20, f.width - 20); y = among(run, f.top + 8, f.bottom - 6); if (apart({ x, y }, f.player) >= 62 && Math.abs(x - f.player.x) < 160) break; }
 	f.coming.push({ kind, x, y, left: 0.8, ...(comes > 1 && { more: comes - 1 }) });
 }
 

@@ -7,7 +7,7 @@ import { worth } from '../../src/rules/boss.ts';
 import type { Art } from '../../src/art/check.ts';
 import type { Game } from '../../src/play/game.svelte.ts';
 import type { Save } from '../../src/play/save.ts';
-import type { FightContent, Upgrade } from '../../src/rules/content.ts';
+import type { Beyond, FightContent, Upgrade } from '../../src/rules/content.ts';
 import { beats } from '../../src/rules/parts.ts';
 import { ends } from '../../src/rules/parts/ends.ts';
 import { spawn } from '../../src/rules/growth.ts';
@@ -111,11 +111,11 @@ describe('beyond a station', () => {
 		for (const place of game.test.visits) {
 			game.test.drop(place);
 			const run = peek(game), fight = run.fight!, [tool] = Object.entries(fightContent.tools).find(([, { from }]) => from === place.at) ?? [''];
-			expect(run).toMatchObject({ at: { station: place.at }, health: run.full });
+			expect(run).toMatchObject({ at: { station: place.at, ...(place.line && { line: place.line }) }, health: run.full });
 			// Lit, it's to try something she needs a tool for.
 			if (place.as === 'lit') { expect([fight.kind, run.tools]).toEqual(['stop', game.test.gifts]); continue; }
 			expect(run.tools).not.toContain(tool);
-			const { rooms, boss, in: first } = fightContent.beyond[place.at]!, below = place.as === 'tool' || place.as === 'swap' || place.as === 'boss';
+			const { rooms = {}, boss, in: first }: Partial<Beyond> = fightContent.beyond[place.at] ?? {}, below = place.as === 'tool' || place.as === 'swap' || place.as === 'boss';
 			expect([fight.lights, fight.kind]).toEqual([below && fight.room === first ? 'on' : null, below ? 'beyond' : 'station']);
 			if (place.as === 'boss') { expect([Object.keys(rooms).includes(fight.room), fight.boss!.kind]).toEqual([true, boss]); continue; }
 			if (place.as === 'tool') expect(fight.things.map((t) => t.kind)).toContain(fightContent.tools[tool]!.thing);

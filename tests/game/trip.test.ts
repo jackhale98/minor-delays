@@ -286,7 +286,7 @@ describe('out and back', () => {
 		again.controls.key(open_, true);
 		await until(() => again.screen === 'walk', 15);
 		// It says how long the train there would be.
-		expect(again.walk!.when).toMatch(/^1[01] min$/);
+		expect(again.walk!.all[0]!.when).toMatch(/^1[01] min$/);
 		await wait(0.5);
 		again.setOff();
 		await until(() => again.title.startsWith('Walking to'), 2);
@@ -299,7 +299,7 @@ describe('out and back', () => {
 			front(noon);
 			noon.controls.key(key, true);
 			await until(() => noon.screen === 'walk', 15);
-			expect(noon.walk!.when).toMatch(/^([1-9] min|Arriving)$/);
+			expect(noon.walk!.all[0]!.when).toMatch(/^([1-9] min|Arriving)$/);
 			noon.controls.key(key, false);
 			vi.clearAllTimers();
 		}

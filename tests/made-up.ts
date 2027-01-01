@@ -62,10 +62,10 @@ export function madeUp({ forks = false } = {}): { world: World; art: Art } {
 	for (const note of ['sign', 'light', 'bright']) delete art.things[MADE]!.notes[note];
 	delete art.things[MADE]!.frames.glint;
 	content.keeps[MADE] = { name: 'the made thing', at: BELOW, thing: MADE };
-	// Home has a room for each line. One that forks can't have one yet: up close, the map only shows one way.
+	// Home has a room for each line.
 	const [own, second] = homeRooms(content);
 	rooms[own!]!.line = RIDDEN;
-	if (!forks) rooms[second!]!.line = OTHER;
+	rooms[second!]!.line = OTHER;
 	/** Clear floor, whatever size the room is: about halfway from one door to the other. */
 	const between = (r: Room) => Math.round((r.doors![0]! + r.doors![1]!) / 2);
 	for (const r of Object.values(rooms)) if (r.kind === 'home') r.things.push({ thing: MADE, x: between(r), y: 150, has: MADE });

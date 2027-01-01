@@ -302,7 +302,7 @@ describe('real trains', () => {
 		game.controls.key('KeyA', true);
 		await until(() => game.screen === 'walk', 20);
 		const to = game.line.stations[along(game) - 1]!.name;
-		expect(game.walk).toMatchObject({ way: 0, to, when: '' });
+		expect(game.walk).toMatchObject({ way: 0, all: [{ to, when: '' }] });
 		await wait(0.5);
 		game.setOff();
 		await until(() => game.title.startsWith('Walking to'), 2);
