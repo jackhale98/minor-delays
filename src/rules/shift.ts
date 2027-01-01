@@ -3,7 +3,7 @@ import { on, plans, stands, start as raise, upNow } from './builds.ts';
 import { hung, letGo, swap } from './cabinet.ts';
 import { giveBack, hers, lendTool } from './loan.ts';
 import { across, atGap, carsOf, loadsOf, nextCars, roomOf } from './cars.ts';
-import type { Build, FightContent, Standing, Use, Way } from './content.ts';
+import type { Build, FightContent, Standing, Use, Way, Box } from './content.ts';
 import { beyondAt, goIn, holdsOut, inSight, leave, leaveRoom, open, openable, owed, setOff, spot, stirs, through, toFind, toTake, tucked, waysFrom } from './beyond.ts';
 import { atPlatform, enter, fix, overrun, rideLength, safe, STEP, step, trouble, troubleAt } from './fight.ts';
 import { cargo, type Found, isFind, leftIn, look } from './finds.ts';
@@ -28,6 +28,8 @@ const HEALTH = 5;
 const LESS = 0.25;
 /** How long after a hit's knocked her onto the way back up it isn't offered, about as long as she's blinking. */
 const LANDS = 1;
+/** How long a push into some stairs takes to count, the same as walking off the end of a platform. */
+const WALKS_IN = 0.2;
 /** A train as the rules need to know it. */
 export interface Boarding { trip: string; /** What it's known by on the feed and the timetable alike. */ service: string; direction: 0 | 1; /** The id of the last station it goes to. Not every train runs to the end of the line. */ to: string; load: string; /** The numbers of its cars, or an empty list if the feed doesn't say. */ cars: string[]; /** How full each car is, where the feed says. */ loads?: (string | null)[]; /** How much of the growth on it she got off at the switchboard, from 0 to 1. */ cleared?: number }
 /** A car she could step into. `at` counts from the front of the train. */
@@ -190,10 +192,18 @@ export class Shift {
 	get hides(): boolean { return this.run.fight?.kind === 'stop' && this.#below && !!(this.#keep || this.#tool || (!this.run.beyond?.hung && this.hung)); }
 	/** Beyond the station it's a door she can open, something to read or take, or the way back up. Whatever has a tool has to be dead first. */
 	get #nearBeyond(): Use | null {
-		const { fight, phase } = this.run, s = this.#sim, found = openable(s), use = this.content.rooms[fight!.room]!.uses?.find((u) => (u.does === 'up' ? !nailed(fight!) : fight!.lights !== 'off') && (u.does !== 'take' || (this.#keep && !fight!.boss)) && (u.does !== 'read' || !underway(fight!)) && (u.does !== 'tool' || (this.#tool && (!fight!.boss || holdsOut(fight!)))) && (u.does !== 'unbar' || owed(s)) && (u.does !== 'swap' || !!hung(this.content, this.run)) && (u.does !== 'board' || atRamp(s)) && (u.does !== 'alight' || !fight!.boss) && Math.hypot(u.x - fight!.player.x, u.y - fight!.player.y) <= u.reach);
+		const { fight, phase } = this.run, s = this.#sim, found = openable(s), use = this.content.rooms[fight!.room]!.uses?.find((u) => (u.does === 'up' ? !nailed(fight!) : fight!.lights !== 'off') && (u.does !== 'take' || (this.#keep && !fight!.boss)) && (u.does !== 'read' || !underway(fight!)) && (u.does !== 'tool' || (this.#tool && (!fight!.boss || holdsOut(fight!)))) && (u.does !== 'unbar' || owed(s)) && (u.does !== 'swap' || !!hung(this.content, this.run)) && (u.does !== 'board' || atRamp(s)) && (u.does !== 'alight' || !fight!.boss) && this.#within(u));
 		// Nobody walks out in the middle of it.
 		if (fight!.rush || (fight!.lights && fight!.turning !== undefined)) return null;
 		return fight!.over || phase !== 'fight' ? null : found ? { does: 'open', ...spot(s, found[0]), reach: 0 } : use?.does === 'up' && fight!.player.knocked && fight!.lights === 'off' ? null : use ?? null;
+	}
+	/** Whether she's near enough to use it. Out of the open end of some stairs, the way up them counts across all of it. */
+	#within(u: Use): boolean {
+		const { things, player: p } = this.run.fight!, near = Math.hypot(u.x - p.x, u.y - p.y) <= u.reach;
+		if (near || u.does !== 'up') return near;
+		// The open end is the side of the stairwell that the spot's just outside, left or right.
+		const out = (box: Box, x: number) => Math.max(box[0] - x, x - box[2]), box = things.find((t) => this.content.things[t.kind]!.stairs && t.box && out(t.box, u.x) >= 0 && out(t.box, u.x) <= 12 && u.y > t.box[1] && u.y < t.box[3])?.box;
+		return !!box && (u.x > box[2]) === (p.x > box[2]) && out(box, p.x) >= 0 && out(box, p.x) <= 14 && p.y >= box[1] - 8 && p.y <= box[3] + 8;
 	}
 	/** The tool at this station, if she hasn't got it. */
 	get #tool(): string | undefined { return toFind(this.content, this.run); }
@@ -298,6 +308,30 @@ export class Shift {
 		run.log.skipped++;
 		return true;
 	}
+	/** How long she's been walking into some stairs. Not again until she's let go, turned round or walked clear. */
+	#onto: { fight: Fight | null; for: number } = { fight: null, for: 0 };
+	/** Whether she's walked far enough into the stairs off a platform, or up to a bus, that that's taking them. */
+	takes(input: Input): boolean {
+		const { fight, phase } = this.run;
+		if (!fight || phase !== 'fight' || fight.over) return false;
+		// However she got here, a stick that's already held doesn't count.
+		if (this.#onto.fight !== fight) this.#onto = { fight, for: Infinity };
+		if (!this.#walksIn(input)) this.#onto.for = 0;
+		else if (this.#onto.for < Infinity && (this.#onto.for += STEP) >= WALKS_IN) { this.#onto.for = Infinity; return true; }
+		return false;
+	}
+	#walksIn({ x, y }: Input): boolean {
+		const fight = this.run.fight!, { near } = this;
+		if (near?.does !== 'down' && near?.does !== 'bus') return false;
+		const way = near.does === 'bus' ? near.way : near, stairs = way && fight.things.find((t) => this.content.things[t.kind]!.stairs && t.x === way.x && t.y === way.y);
+		if (!stairs) return false;
+		// Which way they face: into the nearer end of the platform.
+		const on = stairs.x > fight.width / 2 ? 1 : -1, { box } = stairs, p = fight.player;
+		if (x * on <= 0 || Math.abs(x) <= Math.abs(y)) return false;
+		if (!box) return (stairs.x - p.x) * on >= 0 && (stairs.x - p.x) * on <= 30 && Math.abs(p.y - stairs.y) <= 18;
+		const short = ((on > 0 ? box[0] : box[2]) - p.x) * on;
+		return short >= -2 && short <= 14 && p.y >= box[1] - 6 && p.y <= box[3] + 4;
+	}
 	/** Takes another weapon or tool, or something she's just bought, at home, finds she can put more up or less, or hears about trouble, wherever the lights are on. */
 	getReady(more: { weapon?: string; tool?: string; owns?: string[]; ready?: string[]; alerts?: Run['alerts'] }): void {
 		const { run, content } = this, { fight } = run;
@@ -366,7 +400,7 @@ export class Shift {
 	#knocks(): void {
 		const { room, player: p } = this.run.fight!, up = this.content.rooms[room]!.uses?.find((u) => u.does === 'up');
 		if (!up) return;
-		if (Math.hypot(up.x - p.x, up.y - p.y) > up.reach) { if (Math.abs(p.vx) + Math.abs(p.vy) > 3) p.knocked = LANDS; else delete p.knocked; }
+		if (!this.#within(up)) { if (Math.abs(p.vx) + Math.abs(p.vy) > 3) p.knocked = LANDS; else delete p.knocked; }
 		else if (p.knocked && (p.knocked -= STEP) <= 0) delete p.knocked;
 	}
 	step(input: Input): void {
@@ -664,7 +698,16 @@ export class Shift {
 		if (beyondAt(this.content, this.here)?.lights) { this.#quiet(); guard(this.#sim); } else this.#fight(this.#room('station', this.here));
 	}
 	/** The way in to the place off this station, where it is on the platform. */
-	#door(s: Sim, at: { x: number; y: number }): void { const { door, box } = beyondAt(this.content, this.here)!; place(s, door, at.x, at.y, undefined, null, box && [...box]); }
+	#door(s: Sim, at: { x: number; y: number }): void { const { door, box, sign } = beyondAt(this.content, this.here)!;
+		place(s, door, at.x, at.y, undefined, null, box && [...box]);
+		if (sign) place(s, sign.thing, sign.x, sign.y, undefined, null, [...sign.box]);
+	}
+	/** The same way in on the platform in the dark, where the fight's on it, grown over like everything else. */
+	#shutIn(s: Sim): void {
+		const { content } = this, before = content.rooms[this.#room('stop', this.here)]!;
+		this.#door(s, before.uses!.find((u) => u.does === 'down')!);
+		for (const e of s.fight.growth) keepOut(s, e, content.enemies[e.kind]!.size);
+	}
 	/** Onto the platform of a dark station whose nests are in a room of their own. It's the one she'll have once it's lit, with the way in on it. Once she's been in, there's nothing else there. */
 	#quiet(): void {
 		const { run, content } = this, room = content.rooms[this.#room('stop', this.here)]!.before!, { start, uses } = content.rooms[room]!, s = enter(content, run, room, this.here), down = uses!.find((u) => u.does === 'down')!;
@@ -678,5 +721,6 @@ export class Shift {
 		Object.assign(fight.player, start ?? { x: 40, y: (fight.top + fight.bottom) / 2 });
 		if (content.rooms[room]!.nests) nest(s);
 		settle(s);
+		if (beyondAt(content, this.here)) this.#shutIn(s);
 	}
 }

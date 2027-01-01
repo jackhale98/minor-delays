@@ -974,6 +974,7 @@ Claude makes the art, agents who didn't make it review it, and you approve it. N
 - **The growth is squatters.** Soft pink things living in old electrical fittings, the way hermit crabs live in shells: insulators, a lamp globe, a power cabinet. They have eyes and no mouths.
 - **Cars come in kinds.** On the Blue Line the ordinary one has growth along its wiring, the dangerous one has had the harbor in it, and now and then you find one somebody lived in.
 - **Real before invented.** Tiles, signs, benches and car interiors start from photos of the real thing, used as reference and never copied.
+- **Stairs stand on something.** Up, they go along the wall at the end and out past it. Down, they're a hole in the floor with a rail round it, open at the end she walks in by. None hang in the air.
 
 ### Rules for the words
 
