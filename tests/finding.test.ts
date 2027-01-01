@@ -11,7 +11,7 @@ import { bossMark } from '../src/rules/boss.ts';
 import { keepOut } from '../src/rules/surroundings.ts';
 import { stand } from '../src/rules/track.ts';
 
-// What there is to bring home. Where its room has a spot for it, it's been there all along and nothing points at it. Anywhere else it still turns up with the lights, with a sign on.
+// What there is to bring home. It's been part of its room all along and nothing points at it.
 
 const LINES = Object.fromEntries([...lines].map(([id, folder]) => [id, rails(folder)]));
 const ALL = Object.entries(fightContent.keeps).flatMap(([id, k]) => {
@@ -49,7 +49,7 @@ describe('what there is to bring home', () => {
 	test.each(ALL)('$id isn\'t at $at for anybody who has it at home', (one) => {
 		for (const lit of [false, true]) { const s = inside(one, lit, [one.id]), { x, y } = take(inside(one, true)); expect(sees(s, one)).toEqual([]); expect(by(s, x, y)).not.toBe('take'); }
 	});
-	test('some of it is part of the room by now', () => expect(SPOTTED.length).toBeGreaterThan(2));
+	test('every bit of it is part of the room', () => expect(SPOTTED).toEqual(ALL));
 	test.each(SPOTTED)('$id has been there all along, with nothing pointing at it', (one) => {
 		const [dark, lit] = [inside(one, false), inside(one, true)], [spot] = sees(dark, one), { x, y } = take(lit), { notes, frames } = art.things[one.thing]!;
 		expect(sees(dark, one)).toHaveLength(1);
@@ -59,20 +59,20 @@ describe('what there is to bring home', () => {
 		const { start, uses, doors } = roomOf(lit);
 		for (const at of [...(start ? [start] : []), ...uses!.filter((u) => u.does !== 'take'), ...(doors ?? []).map((door) => ({ x: door, y: roomOf(lit).top + 8 }))]) expect(by(lit, at.x, at.y)).not.toBe('take');
 		expect(Object.keys(fightContent.things[one.thing]!)).toEqual(['size']);
-		expect([notes.sign, notes.light, notes.bright, frames.glint]).toEqual([undefined, undefined, undefined, undefined]);
+		expect([notes.light, notes.bright, frames.glint]).toEqual([undefined, undefined, undefined]);
 		// No nest's on it, nor right in front of it.
 		for (const n of roomOf(dark).nests?.at ?? []) expect(Math.hypot(n.x - spot![0]!, n.y - spot![1]!)).toBeGreaterThanOrEqual(30);
 	});
 	test('is back if she goes down before she gets it home', () => {
 		for (const one of SPOTTED) { const s = inside(one, true), { x, y } = take(s); by(s, x, y); s.take(); expect(s.run.carrying).toEqual([one.id]); expect(s.run.has).toEqual([]); expect(sees(inside(one, true), one)).toHaveLength(1); }
 	});
-	test('is reported if it moves, gets in the way, gives itself away or has a sign on', () => {
+	test('is reported if it moves, gets in the way, or gives itself away', () => {
 		const wrong = (change: (c: typeof fightContent) => void) => { const own = structuredClone(published); change(own.content); return contentProblems(own).join('\n'); }, spots = (kind: string) => (c: typeof fightContent) => Object.values(c.rooms).find((r) => r.kind === kind && !r.hidden && inSight(r))!, { thing } = SPOTTED[0]!;
 		expect(wrong((c) => { spots('station')(c).things.find((t) => t.role === 'keep')!.x += 1; })).toContain('what there is to take home has to be in the same place');
 		expect(wrong((c) => { c.things[thing]!.solid = true; })).toContain(`things/${thing}: it's been there all along, so it can't stop anybody`);
 		expect(wrong((c) => { spots('beyond')(c).uses!.find((u) => u.does === 'take')!.reach = 30; })).toContain('or the button gives it away');
 		const own = structuredClone(art);
-		own.things[thing]!.notes.sign = ['FREE'];
+		own.things[thing]!.notes.bright = [1];
 		expect(checkArt(own, fightContent).join('\n')).toContain(`art/things/${thing}: she has to spot it for herself`);
 	});
 });
