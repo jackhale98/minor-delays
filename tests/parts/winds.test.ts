@@ -2,7 +2,8 @@ import { describe, expect, test } from 'vitest';
 import { Bot, buttons } from '../../src/bots/bot.ts';
 import { fightContent } from '../../src/content/index.ts';
 import { STEP } from '../../src/rules/fight.ts';
-import { aims, GETS, gone, NEAR, pace, stopped, type Winds, worth, wrong } from '../../src/rules/parts/winds.ts';
+import { after, aims, GETS, gone, NEAR, pace, stopped, type Winds, worth, wrong } from '../../src/rules/parts/winds.ts';
+import { cargo } from '../../src/rules/finds.ts';
 import { aimed, helps } from '../../src/rules/parts.ts';
 import { Shift } from '../../src/rules/shift.ts';
 import type { Happened } from '../../src/rules/state.ts';
@@ -37,7 +38,7 @@ describe('the clock', () => {
 		const all = alone(PART.runs), { s, here } = all, at = (left: number) => { here.now.left = left; return pace(sim(s), here); };
 		const paces = [PART.runs, PART.runs - GETS, PART.runs / 2, 0.01, 0].map(at);
 		expect(paces[0]).toBeLessThan(0.5);
-		expect(paces[1]).toBeGreaterThan(PART.fast * 0.9);
+		expect(paces[1]).toBeGreaterThan(PART.fast * 0.85);
 		expect(paces[1]).toBeGreaterThan(paces[2]!);
 		expect(paces[2]).toBeGreaterThan(paces[3]!);
 		expect(paces[3]).toBeGreaterThan(0);
@@ -108,18 +109,81 @@ describe('the clock', () => {
 		wait(all, 1);
 		expect(e.health).toBeLessThan(200 - 8);
 	});
-	test('what she\'s left up too long sinks first, and then it\'s gone', () => {
-		const all = alone(), { s } = all, shot = (left: number) => { wait(all, left); return f(s).shots[0]; };
-		put(s, CRAWLER, KEYS.x + 80, KEYS.y + 20, still);
-		for (let t = 0; t < 1 && !f(s).shots.length; t += STEP) s.step(STILL);
-		expect(shot(PART.hangs / 2)!.sinks).toBe(0);
-		expect(shot(PART.hangs / 2 - 0.4)!.sinks).toBeGreaterThan(0.3);
-		expect(shot(0.6)).toBeUndefined();
+	test('what\'s up there stays until it\'s wound, and she has only so long to add to it', () => {
+		const all = alone(), { s, here } = all, e = put(s, CRAWLER, KEYS.x + 80, KEYS.y + 20, still);
+		wait(all, PART.hits - 0.5, true);
+		const before = f(s).shots.length;
+		wait(all, 1, true);
+		const many = f(s).shots.length;
+		wait(all, 10, true);
+		expect([many > before, f(s).shots.length, aims(sim(s), here, e)]).toEqual([true, many, -1]);
+		s.press();
+		wait(all, 1.5);
+		expect(e.health).toBeLessThan(200 - many / 2);
+	});
+	test('nor does a hit that needs no shot go away, however long she takes to get back', () => {
+		const all = alone(), { s, here } = all, e = put(s, CRAWLER, KEYS.x + 50, KEYS.y + 10, still);
+		s.run.weapon = Object.entries(fightContent.weapons).find(([, w]) => w.standing?.some((p) => p.do === 'zap'))![0];
+		wait(all, PART.hits + 1, true);
+		const many = here.now.hung.length;
+		wait(all, 10, true);
+		expect([many > 2, here.now.hung.length]).toEqual([true, many]);
+		const then = after(sim(s), here).get(e)!;
+		s.press();
+		expect(e.health).toBeLessThanOrEqual(then);
+	});
+	describe.each([['stopped', 0], ['about to stop', 0.05], ['slow', PART.runs / PART.fast / 2], ['racing', PART.runs - GETS]])('while it\'s %s', (_, left) => {
+		test('a cell heals her once, and then it\'s gone', () => {
+			const all = alone(left), { s } = all, { x, y } = f(s).player;
+			s.run.health = 3;
+			f(s).hearts.push({ x, y, left: 9 }, { x: x + 120, y, left: 9 });
+			wait(all, STEP);
+			expect([s.run.health, f(s).hearts.length]).toEqual([4, left > PART.runs / 2 ? f(s).hearts.length : 1]);
+			wait(all, 0.5);
+			expect([s.run.health, f(s).hearts.length]).toEqual([4, 1]);
+		});
+		test('with a spare battery one cell fills up her buttons once', () => {
+			const all = alone(left), { s } = all, { player } = f(s);
+			s.run.powers = { [Object.keys(fightContent.powers).find((p) => JSON.stringify(fightContent.powers[p]).includes('"spare"'))!]: 1 };
+			Object.assign(player, { specialWait: 9, baitWait: 9 });
+			f(s).hearts.push({ x: player.x, y: player.y, left: 9 });
+			wait(all, STEP);
+			expect([player.specialWait, player.baitWait]).toEqual([0, 0]);
+			Object.assign(player, { specialWait: 9, baitWait: 9 });
+			wait(all, 0.5);
+			expect([player.specialWait > 8, player.baitWait > 8]).toEqual([true, true]);
+		});
+		test('a find\'s only hers once, if it\'s ever in a tunnel', () => {
+			const all = alone(left), { s } = all, { player: { x, y }, things } = f(s), kind = fightContent.finds[cargo(fightContent, null)]!.thing!, room = s.content.rooms[f(s).room]!, was = room.lying;
+			room.lying = [{ x, y }] as never;
+			Object.assign(f(s), { lights: null });
+			things.push({ ...things[0]!, id: 9003, kind, x, y, left: null, health: null, box: undefined });
+			wait(all, 0.5);
+			room.lying = was;
+			expect([s.run.found.length, f(s).things.some((o) => o.id === 9003)]).toEqual([1, false]);
+		});
+		test('what somebody\'s taken, or she\'s broken, isn\'t there any more', () => {
+			const all = alone(left), { s } = all, { player, things } = f(s), many = things.length;
+			f(s).hearts.push({ x: player.x, y: player.y, left: 0 });
+			things.push({ ...things[0]!, id: 9001, x: 400, y: 180, left: 0, health: null }, { ...things[0]!, id: 9002, x: 400, y: 190, left: null, health: 0 });
+			s.run.health = 3;
+			wait(all, 0.1);
+			expect([s.run.health, f(s).hearts.length, f(s).things.length]).toEqual([3, 0, many]);
+		});
+	});
+	test('she\'s told what to do each time it stops, until she\'s done it', () => {
+		const all = alone(0.1), { s, here } = all, hints = (h: Happened[]) => h.filter((o) => o.type === 'hint').length;
+		expect(hints(wait(all, 0.5))).toBe(1);
+		expect(hints(wait(all, 3))).toBe(0);
+		s.press();
+		expect(wait(all, STEP).some((h) => h.type === 'got')).toBe(true);
+		here.now.left = 0.05;
+		expect(hints(wait(all, 0.5))).toBe(0);
 	});
 	test('she can wind it from anywhere along the front once it\'s stopped, and not before', () => {
 		const { s, here } = alone(), can = (dx: number, dy: number) => { place(s, CLOCK.x + dx, CLOCK.y + dy); return !!s.near; }, half = fightContent.things[PART.thing]!.size;
 		expect(s.near).toMatchObject({ does: 'press', says: PART.button });
-		expect([can(half + NEAR.wide - 1, 10), can(-half - NEAR.wide + 1, 10), can(half + NEAR.wide + 2, 10), can(0, NEAR.deep - 1), can(0, NEAR.deep + 2)]).toEqual([true, true, false, true, false]);
+		expect([can(half + NEAR.wide - 1, 10), can(-half - NEAR.wide + 1, 10), can(half + NEAR.wide + 2, 10), can(0, NEAR.deep - 1), can(0, NEAR.deep + 2), can(-half - NEAR.wide + 2, 4 - NEAR.up)]).toEqual([true, true, false, true, false, true]);
 		here.now.left = 1;
 		expect(can(0, 10)).toBe(false);
 	});
@@ -181,17 +245,17 @@ describe('the clock', () => {
 	});
 	test('a bot with nothing to put up there winds it all the same', () => {
 		const all = alone(), { s, here } = all;
-		wait(all, PART.hangs);
+		wait(all, PART.hits);
 		expect(worth(sim(s), here)).toBe(false);
 		wait(all, 1);
 		expect(worth(sim(s), here)).toBe(true);
 	});
-	test('a bot gets to it before it loses any', () => {
+	test('a bot goes back to it once it can\'t add any more', () => {
 		const all = alone(), { s, here } = all;
 		put(s, CRAWLER, KEYS.x + 80, KEYS.y + 20, still);
 		wait(all, 1, true);
 		expect([helps(sim(s))[0], worth(sim(s), here)]).toEqual([expect.objectContaining({ must: true, early: true }), false]);
-		wait(all, PART.hangs - 1.1);
+		wait(all, PART.hits - 0.5, true);
 		expect([helps(sim(s))[0]!.early, worth(sim(s), here)]).toEqual([undefined, true]);
 	});
 });

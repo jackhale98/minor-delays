@@ -47,8 +47,6 @@ export interface Extras { /** Whether there's something here she hasn't read, or
 const FLAT = 40;
 /** Shots leave the tip of the tool and sink to the height of the growth, over this many pixels. */
 const FLIGHT = { to: 5, over: 26 };
-/** How far one sinks that's about to drop. */
-const SINKS = 12;
 /** Seconds it takes a place in the dark to turn into the same place with its lights on. */
 const FADES = 0.8;
 /** Seconds the picture takes to go to the top for the sign, or back down to see a train in below. */
@@ -441,13 +439,9 @@ export class Scene {
 		}
 		for (const s of fight.shots) {
 			const at = this.#from.get(s) ?? this.#set(run, fight, s), gone = Math.hypot(s.x - at.x, s.y - at.y), off = Math.exp(-gone / FLIGHT.over), tail = 0.026 * Math.min(1, gone / 7);
-			const x = s.x + at.offX * off;
-			let y = s.y - FLIGHT.to + at.offY * off;
+			const x = s.x + at.offX * off, y = s.y - FLIGHT.to + at.offY * off;
 			g.fillStyle = s.heavy ? '#ffffff' : '#ffe9ad';
-			// One that's hung there too long sinks and goes out.
-			if (s.sinks) { g.globalAlpha = 1 - s.sinks * 0.7; y += s.sinks ** 2 * SINKS; }
 			line(x, y, x - s.vx * tail, y - s.vy * tail, (x, y) => g.fillRect(x, y, 1, s.heavy ? 2 : 1));
-			if (s.sinks) g.globalAlpha = 1;
 		}
 		for (const o of fight.spits) {
 			const y = rise(this.#pic.art, o);

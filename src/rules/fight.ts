@@ -13,7 +13,7 @@ import { always, begin, changed, fills, hushed, jolts, paces, parts, stills, war
 import { atDoorway, lastStop, stuck } from './parts/doors.ts';
 import { random } from './random.ts';
 import type { Fight, Input, Outcome, Player, Run, Sim, Trouble } from './state.ts';
-import { clearOf, ends, flash, inWater, keepOut, opening, place, shockAt, surroundings, WALL } from './surroundings.ts';
+import { clearOf, ends, flash, inWater, keepOut, opening, place, shockAt, surroundings, WALL, wornOut } from './surroundings.ts';
 import { fixing } from './finds.ts';
 import { archways, inDoorway, steady, walkThrough } from './home.ts';
 import { trackOf } from './track.ts';
@@ -108,6 +108,7 @@ export function step(s: Sim, input: Input): void {
 	for (const button of BUTTONS) pressed[button] = false;
 	const goes = paces(s);
 	for (let i = 0; i < goes; i++) moment(s, dt, push);
+	if (!goes) clears(fight);
 	always(s, dt, true);
 	if (fight.braking > 0 && !stuck(fight) && (fight.braking -= dt) <= 0) brake(s);
 	if (fight.lurch > 0) fight.lurch -= dt;
@@ -116,6 +117,12 @@ export function step(s: Sim, input: Input): void {
 	if (!fight.over) walkThrough(s, input, dt);
 	for (let i = 0; i < goes && !fight.over; i++) parts(s, dt);
 	settles(s);
+}
+/** What she's used up, broken or finished off goes, even while nothing else in the room moves. */
+function clears(fight: Fight): void {
+	fight.growth = fight.growth.filter((e) => e.health > 0);
+	fight.hearts = fight.hearts.filter((h) => h.left > 0);
+	wornOut(fight);
 }
 /** A moment for everything but her: the growth, what's in the air, and what's in the room. */
 function moment(s: Sim, dt: number, push: number): void {
@@ -151,7 +158,7 @@ export const dashes = (s: Pick<Sim, 'content' | 'run' | 'fight'>): number => Mat
 /** She walks over a cell and it's hers, wherever she is. */
 function pickUp(s: Sim): void {
 	const { fight } = s;
-	if (fight.over !== 'down') for (const h of fight.hearts) if (apart(h, fight.player) < 13) heals(s, h);
+	if (fight.over !== 'down') for (const h of fight.hearts) if (h.left > 0 && apart(h, fight.player) < 13) heals(s, h);
 }
 function heals(s: Sim, h: Fight['hearts'][number]): void {
 	h.left = 0;

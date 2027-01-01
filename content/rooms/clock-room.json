@@ -9,9 +9,9 @@
   "without": ["eel", "lamp-eater"],
   "joins": [{ "enemy": "small-fry", "share": 0.3 }],
   "start": { "x": 114, "y": 184 },
-  "nests": { "enemy": "nest", "from": [0, 0, 0], "every": 1.5, "perMinute": 10, "at": [{ "x": 138, "y": 108 }, { "x": 340, "y": 128 }, { "x": 478, "y": 130 }] },
+  "nests": { "enemy": "nest", "from": [0, 0, 0], "every": 1.5, "perMinute": 10, "at": [{ "x": 138, "y": 108 }, { "x": 330, "y": 106 }, { "x": 432, "y": 140 }] },
   "does": [
-    { "do": "winds", "thing": "tower-clock", "runs": 10, "first": 6, "fast": 3, "hangs": 6, "button": "Wind it", "sounds": { "comes": "clock-stops", "over": "clock-wound" } }
+    { "do": "winds", "thing": "tower-clock", "runs": 10, "first": 6, "fast": 3, "hits": 6, "button": "Wind it", "hint": "Wind the clock.", "sounds": { "comes": "clock-stops", "over": "clock-wound" } }
   ],
   "uses": [
     { "does": "up", "x": 90, "y": 190, "reach": 20 },

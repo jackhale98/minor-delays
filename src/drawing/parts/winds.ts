@@ -1,6 +1,5 @@
-import { clockIn, type Doing, DROOPS, GETS, gone, stopped } from '../../rules/parts/winds.ts';
+import { after, clockIn, type Doing, full, GETS, gone, stopped } from '../../rules/parts/winds.ts';
 import { rests } from '../../rules/parts.ts';
-import type { Growth } from '../../rules/state.ts';
 import { block, line } from '../paint.ts';
 import type { Draw } from '../parts.ts';
 import { glow } from '../sprites.ts';
@@ -19,14 +18,11 @@ const PENDULUM = { x: 60, from: 98, long: 62, swings: 0.2, times: 9 };
 const KEEPS = { swing: 2.4, turn: 60 };
 /** How many times its wheels move on half a tooth in one winding. */
 const TEETH = 70;
-/** Where the crank is on it, how far it glows, and how fast that comes and goes. */
-const CRANK = { x: -21, up: 15, glows: 26, beats: 5 };
-/** How often what's about to drop blinks. */
-const BLINKS = 7;
+/** Where the crank is on it, how far it glows, how fast that comes and goes, and how fast once there's nothing else for her to do. */
+const CRANK = { x: -21, up: 15, glows: 26, beats: 5, hurries: 11 };
 
 export const draw: Draw<Doing> = ({ g, art: { palette }, sprites, calm }) => {
 	const put = (kind: string, x: number, y: number, frame = 'whole') => { const s = sprites.still('things', kind, frame); g.drawImage(s.image, Math.round(x) + s.x, Math.round(y) + s.y); };
-	const hung = (here: Doing, e: Growth) => here.now.hung.filter((h) => h.id === e.id).reduce((most, h) => Math.min(most, h.age), Infinity);
 	return {
 		wall(s, here) {
 			const t = clockIn(s, here.part), { left, wound } = here.now, { runs } = here.part, on = rests(s.fight) ? s.fight.time : 0;
@@ -59,16 +55,14 @@ export const draw: Draw<Doing> = ({ g, art: { palette }, sprites, calm }) => {
 			const t = clockIn(s, here.part);
 			if (!t || !stopped(s, here)) return;
 			g.globalCompositeOperation = 'lighter';
-			g.globalAlpha = calm ? 0.4 : 0.34 + Math.sin(s.fight.time * CRANK.beats) * 0.14;
+			const done = full(s, here);
+			g.globalAlpha = calm ? (done ? 0.7 : 0.4) : (done ? 0.6 : 0.34) + Math.sin(s.fight.time * (done ? CRANK.hurries : CRANK.beats)) * (done ? 0.3 : 0.14);
 			g.drawImage(glow(palette.y!, CRANK.glows), t.x + CRANK.x - CRANK.glows, t.y - CRANK.up - CRANK.glows);
 			g.globalAlpha = 1;
 			g.globalCompositeOperation = 'source-over';
 		},
-		// A hit that's waiting to land leaves them lit up, the way any hit does, until it lands. If she's about to lose it, it goes on and off.
-		looks(_, here, e) {
-			const age = hung(here, e), left = here.part.hangs - age;
-			return age === Infinity || (left < DROOPS && Math.floor(left * BLINKS) % 2) ? null : 'white';
-		},
+		// What's landed on somebody shows, and so does what it'll take out of them. It only counts once it's wound.
+		owes(s, here, e) { return stopped(s, here) && here.now.hung.some((h) => h.id === e.id) ? e.health - Math.max(0, after(s, here).get(e) ?? e.health) : 0; },
 		lights(s, here) {
 			const t = clockIn(s, here.part);
 			return !t || rests(s.fight) ? [] : [[t.x, t.y - DIAL.up, 84], [t.x, t.y, 62], [t.x + WEIGHT.x, t.y - 46, 44]];
