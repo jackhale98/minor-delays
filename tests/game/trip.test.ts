@@ -39,7 +39,7 @@ describe('from one shift to the next', () => {
 		expect(game.hint).toBe('Dashing wakes the growth.');
 		game.pause(); game.quit(); game.controls.letGo(); game.begin();
 		await wait(1);
-		expect(game.hint).not.toMatch(/tunnel/);
+		expect(game.hint).not.toMatch(/Walk off/);
 	});
 });
 
@@ -275,11 +275,11 @@ describe('out and back', () => {
 		expect(hole).toBeGreaterThan(0);
 		const game = await open(new Date(hole).toISOString());
 		await wait(1.5);
-		expect(game.hint).toMatch(/tunnel/);
+		expect(game.hint).toMatch(/Walk off/);
 		expect(game.closed).toBe(false);
 		const open_ = due(at).find((d) => d.direction === 1)!.at - Date.now() > 10 * 6e4 ? 'KeyD' : 'KeyA';
 		await wait(3 * 60);
-		expect(game.hint).not.toMatch(/tunnel/);
+		expect(game.hint).not.toMatch(/Walk off/);
 		const again = await open(new Date(hole).toISOString());
 		await wait(1.5);
 		front(again);
@@ -295,7 +295,7 @@ describe('out and back', () => {
 		for (const key of ['KeyA', 'KeyD']) {
 			const noon = await open(NOON);
 			await wait(1.5);
-			expect(noon.hint).not.toMatch(/tunnel/);
+			expect(noon.hint).not.toMatch(/Walk off/);
 			front(noon);
 			noon.controls.key(key, true);
 			await until(() => noon.screen === 'walk', 15);
