@@ -4,6 +4,7 @@ import { wonFor } from '../src/play/trial.ts';
 import type { FightContent } from '../src/rules/content.ts';
 import { farOut } from '../src/rules/growth.ts';
 import { roomFor } from '../src/rules/home.ts';
+import { report } from '../src/rules/report.ts';
 import { Shift } from '../src/rules/shift.ts';
 import { joins, stand } from '../src/rules/track.ts';
 import { approach, beat, f, run } from './rules.ts';
@@ -58,6 +59,7 @@ describe('how far out it is goes by the nearest platform she\'s won', () => {
 		// Nobody camps at home.
 		expect(Shift.wake(WITH, { ...camp, at: stand(s.run.lines, LINE, THERE) }, day([FIRST, OTHER], { lit: [home.station, THERE] }))).toBeNull();
 	});
+	test.todo('a camp at a platform that\'s hers by the next morning isn\'t lost: what she\'d found comes home');
 	test('a trip that\'s under way when she wins one is nearer home from then on', () => {
 		// Home's other room, moved to where this one is, with what has it still in there.
 		const room = Object.keys(fightContent.rooms).find((id) => fightContent.rooms[id]!.kind === 'home' && id !== FIRST && fightContent.rooms[id]!.before)!, gates = Object.keys(fightContent.rooms).filter((id) => fightContent.rooms[id]!.kind === 'passage'), line = fightContent.rooms[room]!.line!;
@@ -72,6 +74,12 @@ describe('how far out it is goes by the nearest platform she\'s won', () => {
 		for (let i = 0; i < 20 && !s.run.won.includes(room); i++) run(s, 1);
 		expect([s.run.won, s.run.homes]).toEqual([[FIRST, room], [home.station, THERE]]);
 		expect(s.run.out).toEqual(start([FIRST, room], {}, content).run.out);
+		// A trip from here is from here, and its train going hasn't everything worked out again.
+		const { out: now } = s.run;
+		run(s, 1);
+		expect([s.run.been, s.run.out === now]).toEqual([[THERE], true]);
+		s.giveUp();
+		expect(report(s.run, 'test').from).toBe(THERE);
 		expect(s.run.out[far]).toBeLessThanOrEqual(was[far]!);
 		expect(Object.keys(was).some((id) => s.run.out[id]! < was[id]! - 1)).toBe(true);
 		// And so is what she meets.

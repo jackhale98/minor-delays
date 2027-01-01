@@ -449,7 +449,7 @@ export class Shift {
 		if (fight.kind === 'beyond') { const it = this.#reaches; if (it && !leaves(it)) this.#other = { fight, at: fight.time }; }
 		this.#knocks();
 		// Hers from the moment whatever had it is dead. The rest is only its train going.
-		if (fight.boss?.gone !== undefined && this.content.rooms[this.#home]!.before === fight.room) win(this, this.#home);
+		if (fight.boss?.gone !== undefined && this.content.rooms[this.#home]!.before === fight.room && !this.run.won.includes(this.#home)) win(this, this.#home);
 		if (fight.kind === 'platform' && !fight.over && run.paid < 3 && fight.waited > 60 * (run.paid + 1)) { run.paid++; this.#offer('wait', null); return; }
 		if (fight.boss?.owes && !fight.over) { run.more = fight.boss.owes; delete fight.boss.owes; this.#offer('boss', null); return; }
 		if (!fight.over || fight.ending > 0) return;
