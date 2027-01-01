@@ -60,6 +60,8 @@ if (isMainThread) {
 	const vite = await createServer({ root, configFile: `${root}/vite.config.ts`, server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true } }), load = (path) => vite.ssrLoadModule(path);
 	const { fightContent: content, lines, home, rails } = await load('/src/content/index.ts'), { drawn } = await load('/src/content/map.ts'), { Bot, play } = await load('/src/bots/bot.ts'), { explore } = await load('/src/bots/explorer.ts'), { Shift } = await load('/src/rules/shift.ts'), { stand } = await load('/src/rules/track.ts'), { STEP } = await load('/src/rules/fight.ts'), { Scene } = await load('/src/drawing/scene.ts'), { art } = await load('/src/art/index.ts'), { Looking, roomsIn, stationsFor } = await load('/src/play/look.ts'), { getOffAt, rough = (c) => c } = await load('/src/play/trial.ts');
 	const weapons = Object.keys(content.weapons), kinds = Object.keys(content.shifts.kinds), loads = Object.keys(content.shifts.loads), own = lines.get(home.line).line.stations.map((s) => s.id), HOME = own.indexOf(home.station), every = Object.fromEntries([...lines].map(([id, folder]) => [id, rails(folder)]));
+	/** A station's own number, so one that's new doesn't change how any of the others goes. */
+	const luckOf = (id) => [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7);
 	const pick = (all, n) => all[n % all.length], from = (seed) => ({ seed, weapon: pick(weapons, seed), kind: 'day', lines: every, line: home.line, home: home.station, lit: [home.station] });
 
 	/** Every shift there is to write down: what it's called, and how to play it. `watch` is given each one before it starts. */
@@ -84,8 +86,8 @@ if (isMainThread) {
 	// Each kind of growth, in a car of each line, where there's always one more of it.
 	for (const growth of Object.keys(content.enemies)) for (const [n, { line: { stations } }] of [...lines.values()].entries()) job(`growth ${growth} ${stations[1].id}`, (watch) => still(watch, { room: pick(Object.keys(content.rooms).filter((r) => content.rooms[r].kind === 'car'), n * 3), at: stations[1].id, hour: '', weapon: '', growth }, n));
 	// Everywhere there is to go down to.
-	for (const [n, at] of Object.keys(content.beyond).filter((id) => !content.beyond[id].lights).entries()) for (let seed = 0; seed < 6; seed++) job(`beyond ${at} ${seed}`, (watch) => {
-		const line = Object.keys(every).find((id) => every[id].stations.includes(at)), shift = Shift.start(content, { ...from(seed * 7 + n), lit: [home.station, at], tools: seed % 2 ? Object.keys(content.tools) : [] }), { run } = shift;
+	for (const at of Object.keys(content.beyond).filter((id) => !content.beyond[id].lights)) for (let seed = 0; seed < 6; seed++) job(`beyond ${at} ${seed}`, (watch) => {
+		const line = Object.keys(every).find((id) => every[id].stations.includes(at)), shift = Shift.start(content, { ...from(seed * 7 + luckOf(at)), lit: [home.station, at], tools: seed % 2 ? Object.keys(content.tools) : [] }), { run } = shift;
 		Object.assign(run, { at: stand(run.lines, line, at), phase: 'fork' });
 		shift.getOff();
 		hardy(run);
@@ -95,8 +97,8 @@ if (isMainThread) {
 	const whole = rough(content);
 	// A line that doesn't stop at home is ridden from where she'd change for it.
 	const changes = (line) => { const ids = every[line].stations; return ids.includes(home.station) ? home.station : ids.find((at) => Object.values(every).some(({ stations: all }) => all.includes(home.station) && all.includes(at))); };
-	for (const [n, at] of Object.keys(content.beyond).filter((id) => content.beyond[id].lights).entries()) for (const weapon of weapons) for (let seed = 0; seed < 6; seed++) job(`fight ${at} ${weapon} ${seed}`, (watch) => {
-		const line = Object.keys(every).find((id) => every[id].stations.includes(at)), shift = Shift.start(whole, { ...from(seed * 13 + n), weapon, line, home: changes(line) }), { run } = shift, bot = new Bot(seed + 3, seed % 3 ? 1 : 0.5);
+	for (const at of Object.keys(content.beyond).filter((id) => content.beyond[id].lights)) for (const weapon of weapons) for (let seed = 0; seed < 6; seed++) job(`fight ${at} ${weapon} ${seed}`, (watch) => {
+		const line = Object.keys(every).find((id) => every[id].stations.includes(at)), shift = Shift.start(whole, { ...from(seed * 13 + luckOf(at)), weapon, line, home: changes(line) }), { run } = shift, bot = new Bot(seed + 3, seed % 3 ? 1 : 0.5);
 		getOffAt(shift, at);
 		const { x, y } = content.rooms[run.fight.room].uses.find((u) => u.does === 'down');
 		Object.assign(run.fight.player, { x, y: y + 16 });

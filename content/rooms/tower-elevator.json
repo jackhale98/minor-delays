@@ -25,12 +25,12 @@
   "uses": [
     { "does": "up", "x": 14, "y": 134, "reach": 20 },
     { "does": "read", "x": 160, "y": 98, "reach": 24 },
-    { "does": "take", "x": 298, "y": 104, "reach": 34 },
+    { "does": "take", "x": 50, "y": 108, "reach": 20 },
     { "does": "tool", "x": 160, "y": 150, "reach": 24 }
   ],
   "things": [
-    { "thing": "model-stand", "x": 301, "y": 97, "box": [284, 84, 318, 100] },
-    { "role": "keep", "x": 301, "y": 97.1 },
+    { "thing": "model-stand", "x": 42, "y": 97, "box": [25, 84, 59, 100] },
+    { "role": "keep", "x": 42, "y": 97.1 },
     { "role": "page", "x": 160, "y": 84 }
   ]
 }
