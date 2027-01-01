@@ -5,7 +5,7 @@ import { giveBack, hers, lendTool } from './loan.ts';
 import { across, atGap, carsOf, loadsOf, nextCars, roomOf } from './cars.ts';
 import type { Build, FightContent, Standing, Use, Way, Box } from './content.ts';
 import { enough } from './layout.ts';
-import { beyondAt, contested, goIn, holdsOut, inSight, leave, leaveRoom, open, openable, owed, setOff, shutOut, spot, stirs, through, toFind, toTake, tucked, waysFrom } from './beyond.ts';
+import { beyondAt, contested, downThere, goIn, holdsOut, inSight, leave, leaveRoom, open, openable, owed, setOff, shutOut, spot, stirs, through, toFind, toTake, tucked, waysFrom } from './beyond.ts';
 import { atPlatform, enter, fix, overrun, rideLength, safe, STEP, step, trouble, troubleAt } from './fight.ts';
 import { cargo, type Found, isFind, leftIn, look } from './finds.ts';
 import { bring, farOut, guard, mix, nest, swell, wave } from './growth.ts';
@@ -215,8 +215,8 @@ export class Shift {
 		raise(this.run.fight!, near.build!);
 		return near.build!;
 	}
-	/** Whether the station's page, what there is to take home and any tool are down in the place below it. They aren't if there's something in the way of that. */
-	get #below(): boolean { return this.#down && !beyondAt(this.content, this.here)!.by; }
+	/** Whether the station's page, what there is to take home and any tool are down in the place below it. */
+	get #below(): boolean { return this.#down && downThere(this.content.rooms, beyondAt(this.content, this.here)); }
 	/** Whether there's a place below the platform she's on. */
 	get #down(): boolean { const { fight } = this.run; return !!beyondAt(this.content, this.here) && !!this.content.rooms[fight!.room]!.uses?.some((u) => u.does === 'down'); }
 	/** Whether something to take home is still down there. */

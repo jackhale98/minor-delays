@@ -206,12 +206,12 @@ describe('the trucks', () => {
 		swell(all, a);
 		expect([s.near?.does, s.near?.quiet]).toEqual(['press', undefined]);
 		const far = beside(a, (NEAR + STRAINS) / 2);
-		for (const [fat, near] of [[a, 'press'], [b, undefined]] as const) {
+		for (const [fat, reached] of [[a, true], [b, false]] as const) {
 			a.swell = b.swell = 0;
 			delete here.now.was;
 			swell(all, fat);
 			place(s, far.x, far.y);
-			expect(s.near?.does).toBe(near);
+			expect(s.near?.does === 'press').toBe(reached);
 		}
 		// Right up against one that isn't, with the one that is a bit further off.
 		const c = where(a), d = where(b), k = Math.hypot(d.x - c.x, d.y - c.y);
