@@ -36,6 +36,8 @@ kkkkk...kk.....k.............k......k.kkkHCHHCHHCHHCHHCHHCHHCHHCHHCHHCHHCHHCHHCH
 
 [polisher-goes]
 foot 23 42
+plugs 19 15 27 15
+lamp 41 35
 ......................................................kkkkkkkkkkkkk
 .....................................................kkkkkkkkkkkkkk
 .....................................................kk!!!!!!!!!!!!

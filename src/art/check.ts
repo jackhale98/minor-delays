@@ -3,6 +3,7 @@ import { isBoss } from '../rules/boss.ts';
 import { pieces as homes } from '../rules/builds.ts';
 import type { Behavior, FightContent, Place, Room } from '../rules/content.ts';
 import { armsIn, EDGES, skin } from './arms.ts';
+import { checkCustomer } from './customer.ts';
 import type { Frame, Palette, Sheet } from './grids.ts';
 import { calls, type Camp, carOf, type Kit, type Rooms, type Shades, type Waits } from './places.ts';
 import { aboard, type Ride, shown, STRETCH } from './ride.ts';
@@ -199,7 +200,7 @@ export function checkGrowth(art: Art, content: FightContent, places: Record<stri
 		// One that's inside something is in pieces, and so is what it's inside of.
 		if (does?.do === 'boss' && does.inside) { for (const piece of INSIDE) if (!art.places[theme!]?.[piece]) say(`art/places/${theme} [${piece}]: it's part of the boss at ${id}, and there's no drawing of it.`); continue; }
 		// One that's on its feet is drawn by the part that has it on them.
-		if (does?.do === 'boss' && does.afoot) continue;
+		if (does?.do === 'boss' && does.afoot) { for (const what of checkCustomer(art.places[theme!] ?? {})) say(`art/places/${theme} ${what}`); continue; }
 		if (does?.do === 'boss' && does.rides) {
 			const its = art.places[theme!] ?? {}, drum = art.things[does.rides.drum], [many = 0] = (drum?.notes.turns ?? []).map(Number);
 			for (const piece of RIDES) if (!its[piece]) say(`art/places/${theme} [${piece}]: it's part of the boss at ${id}, and there's no drawing of it.`);
