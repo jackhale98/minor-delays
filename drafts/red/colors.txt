@@ -1,0 +1,18 @@
+# What the Red Line adds to art/palette.txt.
+
+!      #bf3a20   Red Line paint
+&      #8c2a1a   Red Line paint, shaded
+$      #dc5a38   Red Line paint, catching the light
+@      #54201a   Red Line paint, in the dark
+<      #96705c   Red Line floor tile
+>      #7c5a4c   Red Line floor tile
+?      #8a6450   Red Line floor tile
+
+# What it adds to art/shades.txt: dark, edge, lit, soaked.
+
+!     @    &    !   &        the Red Line's paint
+&     @    @    &   @        the Red Line's paint, shaded
+$     &    &    $   &        the Red Line's paint, catching the light
+<     j    q    <   q        red quarry tile
+>     K    j    >   j        red quarry tile
+?     j    q    ?   q        red quarry tile
