@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { checkFight } from '../src/content/fight.ts';
-import { fightContent, REAL } from '../src/content/index.ts';
+import { fightContent, lines, REAL } from '../src/content/index.ts';
 import type { Breaking, FightContent } from '../src/rules/content.ts';
 import { mix } from '../src/rules/growth.ts';
 import { STEP } from '../src/rules/fight.ts';
@@ -440,7 +440,9 @@ describe('getting around what\'s solid', () => {
 	});
 	test('she can hit whatever is behind something solid', () => {
 		// Shots break anything that stops them, so there's nowhere to sit that no weapon reaches.
-		const placed = Object.values(fightContent.rooms).flatMap((r) => r.things), walls = new Set([...placed.flatMap((t) => (t.box ? [t.thing] : [])), ...Object.values(fightContent.beyond).flatMap((b) => (b.box ? [b.door] : []))]);
+		const placed = Object.values(fightContent.rooms).flatMap((r) => r.things), walls = new Set([...placed.flatMap((t) => (t.box ? [t.thing] : [])), ...Object.values(fightContent.beyond).flatMap((b) => (b.box ? [b.door] : [])),
+			// What's loose in a line's cars is only ever put down as one.
+			...[...lines.values()].flatMap(({ places }) => places.flatMap(({ does = [] }) => does)).flatMap((part) => (part.do === 'trundles' ? part.has.map(({ thing }) => thing) : []))]);
 		// A wall can't be broken, and nothing gets into one to sit there.
 		for (const id of walls) expect(placed.filter((t) => t.thing === id && !t.box), id).toEqual([]);
 		for (const [id, t] of Object.entries(fightContent.things)) if (t.stops?.includes('shots') && !walls.has(id)) expect([id, !!t.health && t.hurtBy?.includes('strike')]).toEqual([id, true]);

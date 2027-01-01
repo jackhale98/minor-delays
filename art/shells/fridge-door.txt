@@ -1,0 +1,58 @@
+# A fridge door with a drawing on it. It looks over the top. Lifted, it shows what was on its shelves.
+# Must be recognized: white, a long steel handle, the gap under the freezer, and somebody's drawing held up with a magnet.
+
+[front]
+pin 8 12
+.wwwwwwwwwwwwwwG.
+wmmmmmmmmmmkggkGG
+MMMMMMMMMMMkkkkGG
+kkkkkkkkkkkkkkkGG
+wwwwwwwwwwwkkkkGG
+wmmmmmmmmmmkwgkGG
+wmmmmoommmmkwgkGG
+wmmHHHHHHmmkwgkGG
+wmmHHOOHHmmkwgkGG
+wmmHOOOOHmmkwgkGG
+wmmHuuuuHmmkkkkGG
+wmmmmmmmmmmmmmmGG
+MMMMMMMMMMMMMMMGG
+
+[over]
+pin 12 9
+.GGGGGGGGGGGGGGGGGGGGGG.
+GmmmmmmmmmmmmmmmmmmmmmmG
+GmMMMMMMMmMMMMMMMmMMMMmG
+GmMOoMFFMmMwwMUUMmwMwMmG
+GmMOoMFFMmMwwMUUMmwMwMmG
+GmMOoMFFMmMNNMUUMmwMwMmG
+GmMOoMFFMmMwwMUUMmwMwMmG
+GmggggggggggggggggggggmG
+.mmmmmmmmmmmmmmmmmmmmmm.
+..GGGGGGGGGGGGGGGGGGGG..
+
+[off]
+pin 8 12
+......wwwwwwwwwwwwwwG.
+....wmmmmmmmmmmkggkGG.
+....MMMMMMMMMMMkkkkGG.
+....kkkkkkkkkkkkkkkGG.
+...wwwwwwwwwwwkkkkGG..
+...wmmmmmmmmmmkwgkGG..
+..wmmmmoommmmkwgkGG...
+..wmmHHHHHHmmkwgkGG...
+..wmmHHOOHHmmkwgkGG...
+.wmmHOOOOHmmkwgkGG....
+.wmmHuuuuHmmkkkkGG....
+wmmmmmmmmmmmmmmGG.....
+MMMMMMMMMMMMMMMGG.....
+
+[down]
+pin 12 7
+....GGGGGGGGGGGGGGGGGGG.
+...GMMMMMMMMMMkkkkkkMMqG
+..GMMGGGGGMMMMMMMMMMMqG.
+.GMMGGnbnGMMMMMMMMMMqG..
+GMMGGGGGGMMMMMMMMMMqG...
+GMMMMMMMMMMMMMMMMMqG....
+GGGGGGGGGGGGGGGGGGG.....
+qqqqqqqqqqqqqqqqqq......
