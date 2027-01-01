@@ -1,0 +1,27 @@
+{
+  "kind": "beyond",
+  "theme": "mushroom-tunnel",
+  "fits": "in",
+  "width": 560,
+  "top": 84,
+  "bottom": 212,
+  "dark": 0.42,
+  "without": ["eel"],
+  "joins": [{ "enemy": "lamp-eater", "share": 0.15 }],
+  "start": { "x": 114, "y": 184 },
+  "nests": { "enemy": "nest", "from": [0, 0, 0], "every": 1.5, "perMinute": 10, "near": 230, "at": [{ "x": 190, "y": 112 }, { "x": 318, "y": 122 }, { "x": 470, "y": 116 }] },
+  "does": [
+    { "do": "sprouts", "most": 6, "apart": 40, "grows": 1.2, "reach": 48, "lasts": 5, "sees": 46, "near": 0, "times": 3, "pace": 0.4, "sounds": { "comes": "mushroom-pops", "over": "mushroom-puffs", "hits": "dust-hits" } }
+  ],
+  "uses": [
+    { "does": "up", "x": 90, "y": 190, "reach": 20 },
+    { "does": "read", "x": 250, "y": 110, "reach": 22 },
+    { "does": "take", "x": 408, "y": 106, "reach": 18 },
+    { "does": "tool", "x": 524, "y": 108, "reach": 20 }
+  ],
+  "things": [
+    { "thing": "stairs-down", "x": 42, "y": 198, "box": [0, 160, 80, 212] },
+    { "role": "page", "x": 250, "y": 98 },
+    { "role": "keep", "x": 408, "y": 94 }
+  ]
+}

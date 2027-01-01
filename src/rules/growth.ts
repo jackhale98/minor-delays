@@ -5,7 +5,7 @@ import { apart, arc, clamp, die, dodged, frozen, gift, hit, hurt, say, wake } fr
 import { BRUISED } from './hose.ts';
 import { between, hash, pick, random } from './random.ts';
 import { shutIn } from './key.ts';
-import { bracing, led, lets, slows, tame, walks, wants } from './parts.ts';
+import { bracing, led, lets, misses, slows, tame, walks, wants } from './parts.ts';
 import { post } from './parts/doors.ts';
 import type { Growth, Sim, ThingHere } from './state.ts';
 import { beside, clearOf, crash, crosses, edge, ends, keepOut, onFloor, place, shockAt, thing, under, WALL } from './surroundings.ts';
@@ -196,7 +196,7 @@ const BEHAVE: { [K in Exclude<Behavior['do'], keyof typeof HABITS>]: (s: Sim, e:
 			// In front of it or beside it, where they can be seen coming out.
 			if (kind) bring(s, kind, e.x + Math.cos(a) * 18, e.y + Math.abs(Math.sin(a)) * 12, { stun: 0.4 });
 		}
-		if (e.second < 0 && apart(e, s.fight.player) < b.ringRange) {
+		if (e.second < 0 && apart(e, s.fight.player) < b.ringRange && !misses(s, e)) {
 			ringOut(s, e, b, random(s.run));
 		}
 		return [0, 0];

@@ -22,6 +22,7 @@
     { "thing": "piano-stool", "x": 218, "y": 117, "size": 6, "has": "piano" },
     { "thing": "dummy-playing", "x": 218, "y": 117.5, "has": "dummy" },
     { "thing": "car-radio-crate", "x": 272, "y": 112, "has": "car-radio" },
+    { "thing": "mushrooms", "x": 312, "y": 108, "has": "mushrooms" },
     { "thing": "bus-seats", "x": 270, "y": 142, "has": "bus-seats" },
     { "thing": "long-table", "x": 410, "y": 134, "box": [353, 120, 467, 136], "up": "table" },
     { "thing": "table-some", "x": 410, "y": 134.2, "up": "table" },
