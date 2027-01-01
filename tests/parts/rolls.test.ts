@@ -219,6 +219,38 @@ describe('the trucks', () => {
 		swell(all, b);
 		for (let share = 0.3; share < 0.7; share += 0.05) { delete here.now.was; place(s, c.x + (d.x - c.x) * share, c.y + (d.y - c.y) * share); if (k) expect(near(sim(s), here)?.f, `${share}`).toBe(b); }
 	});
+	test('a shove that\'s only just too late is still for the one that was straining, and comes in open, and one that\'s later isn\'t', () => {
+		for (const [seconds, counts] of [[0.25, true], [0.5, false]] as const) {
+			const all = stopped(), { s, here } = all, [a, b] = here.now.flats as [Flat, Flat], by = beside(a, 12), quietly = () => { quiet(all); here.now.rest = 9; f(s).growth = f(s).growth.filter((e) => e.nest); f(s).spits = []; };
+			swell(all, a, 0.01);
+			place(s, by.x, by.y);
+			pass(all, seconds, STILL, quietly);
+			expect([a.swell, near(sim(s), here)?.f === a, !s.near?.quiet]).toEqual([0, true, counts]);
+			// However near she is to another.
+			const c = where(a), d = where(b);
+			if (counts) { place(s, c.x + (d.x - c.x) * 0.55, c.y + (d.y - c.y) * 0.55); expect(near(sim(s), here)?.f).toBe(a); }
+			s.press();
+			expect([a.sent, a.ready, here.now.rest === 9]).toEqual([true, counts, true]);
+			let open = false;
+			pass(all, 4, STILL, () => { quietly(); open ||= a.open > 0; });
+			expect(open).toBe(counts);
+		}
+	});
+	test('standing right up against one doesn\'t hurt, and anywhere else a nest does', () => {
+		for (const i of [0, 1, 2]) for (const way of [1, -1]) {
+			const all = stopped(), { s, here } = all, c = where(here.now.flats[i]!), had = s.run.health;
+			place(s, c.x, Math.max(ROOM.top + 4, c.y + way * 30));
+			f(s).player.safe = 0;
+			pass(all, 1.5, { ...STILL, y: -way }, () => { quiet(all); here.now.rest = 9; f(s).spits = []; f(s).growth = f(s).growth.filter((e) => e.nest); });
+			expect(s.run.health, `${i}, ${way}`).toBe(had);
+			if (way < 0) continue;
+			place(s, 330, 190);
+			const e = put(s, ROOM.nests!.enemy, 334, 190, { nest: true, stun: 0 });
+			f(s).player.safe = 0;
+			s.step(STILL);
+			expect([e.nest, s.run.health]).toEqual([true, had - 1]);
+		}
+	});
 	test('shoving one that isn\'t straining puts off the next that does, and shoving one that is doesn\'t', () => {
 		const waits = (strains: boolean) => {
 			const all = stopped(), { s, here } = all, [a] = here.now.flats as [Flat], by = beside(a, 8);

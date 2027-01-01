@@ -150,7 +150,7 @@ export class Game extends Made {
 	#upFor = 0;
 	screen = $state<Screen>('play');
 	/** The lights are on, so there's nothing to fight. And what she could use from here, as its button says it. */
-	safe = $state(true); near = $state(''); /** That's nothing that has to be done now. */ quiet = $state(false); /** Where pulling the cord would get her off, for its button. */ pulls = $state('');
+	safe = $state(true); near = $state(''); /** That's nothing that has to be done now. */ quiet = $state(false); /** It's the way out, with something still to fight. */ early = $state(false); /** Where pulling the cord would get her off, for its button. */ pulls = $state('');
 	/** The hint that's up goes along the top, because she'd be behind it. */ above = $state(false);
 	/** There's a train in along the bottom of the screen, so nothing else should be down there. */
 	low = $state(false); /** She's off the platform, so the sign hangs at the right. Every way back is at the left or in the middle, and she'd be behind it. */ off = $state(false); /** The side doors open in here, so the big words keep clear of them. */ sided = $state(false);
@@ -748,6 +748,7 @@ export class Game extends Made {
 		if (this.begun !== begun) this.begun = begun;
 		if (near !== this.near) this.near = near;
 		this.quiet = !!this.shift!.near?.quiet;
+		this.early = !!this.shift!.near?.early;
 		const pulls = near && passing && run.train!.bus ? this.name(passing.station) : '';
 		if (pulls !== this.pulls) this.pulls = pulls;
 		// A cabinet says what she'd be hanging up in it.

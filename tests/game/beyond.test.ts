@@ -698,6 +698,9 @@ describe('beyond a station', () => {
 		expect(peek(game)).toMatchObject({ opened: [door], fight: { kind: 'stop' } });
 		await goIn(game);
 		expect(peek(game).fight!).toMatchObject({ room: place.in, nests: 3 });
+		// The way out's an outline in a place of its own while there are nests, and as it always was once there aren't.
+		const way = async (game: Game) => { await by(game, 'up'); return [game.near, game.early, / early\b/.test(await page('Hud', game))]; }, up = place.goes?.in ?? 'Go up';
+		expect(await way(game)).toEqual([up, true, true]);
 		peek(game).fight!.growth = [];
 		await until(() => game.screen === 'choose', 6);
 		while (game.screen === 'choose') { game.choose(game.offers[0]!); await wait(0.5); }
@@ -718,7 +721,7 @@ describe('beyond a station', () => {
 		await wait(0.3);
 		expect(after.aloud).toBe(part.says);
 		// It's stopped by going out.
-		await by(after, 'up');
+		expect(await way(after)).toEqual([up, false, false]);
 		after.use();
 		await wait(0.5);
 		expect([peek(after).fight!.kind, after.aloud]).toEqual(['stop', '']);

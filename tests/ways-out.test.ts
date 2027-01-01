@@ -5,7 +5,7 @@ import { lockable } from '../src/rules/key.ts';
 import { offered } from '../src/rules/parts.ts';
 import { MEANS, type Shift } from '../src/rules/shift.ts';
 import type { Sim } from '../src/rules/state.ts';
-import { arrive, hush, place } from './parts/there.ts';
+import { arrive, CRAWLER, hush, place } from './parts/there.ts';
 import { f, light, put, run, settle } from './rules.ts';
 
 // The way out of a room has the same button as everything else in there. It's always the last thing that button's for.
@@ -69,4 +69,26 @@ test.each(all)('%s: pressing again after something else never takes her out, and
 		expect(s.near?.does).toBe('up');
 		f(s).growth = [far, e];
 	}
+});
+
+test.each(all)('%s: with anything left to fight the way out isn\'t filled in, and it\'s somewhere else, and once it\'s clear it is', (room, at) => {
+	const s = inside(room, at), up = fightContent.rooms[room]!.uses!.find((u) => u.does === 'up')!, far = () => put(s, 'nest', up.x < f(s).width / 2 ? f(s).width - 20 : 20, f(s).top + 20, { nest: true, asleep: true });
+	const early = (): boolean | undefined => { delete f(s).key; settle(s); place(s, up.x, up.y); expect(leaving(s)).toBe(true); return s.near!.early; };
+	// Another that isn't a nest, and whatever's still on its way.
+	for (const left of [() => { f(s).growth = [far()]; }, () => { f(s).growth = [put(s, CRAWLER, far().x, f(s).top + 20, { asleep: true })]; }, () => { Object.assign(f(s), { growth: [], coming: [{ kind: CRAWLER, x: 20, y: f(s).bottom - 6, left: 99 }] }); }]) {
+		Object.assign(f(s), { nests: 0, coming: [], boss: null });
+		left();
+		expect(early()).toBe(true);
+	}
+	Object.assign(f(s), { nests: 0, coming: [], growth: [], boss: null });
+	expect(early()).toBeUndefined();
+});
+
+test('everything else is where it always is, whatever\'s left', () => {
+	let some = 0;
+	for (const [room, at] of all) {
+		const s = inside(room, at);
+		for (const u of fightContent.rooms[room]!.uses!) { settle(s); place(s, u.x, u.y); if (s.near && !leaving(s)) { some++; expect(s.near.early, `${room}, ${u.does}`).toBeUndefined(); } }
+	}
+	expect(some).toBeGreaterThan(0);
 });

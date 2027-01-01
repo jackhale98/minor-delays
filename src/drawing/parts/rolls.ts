@@ -1,4 +1,4 @@
-import { type Doing, type Flat, near, type Rolls, spot, stand, track } from '../../rules/parts/rolls.ts';
+import { type Doing, type Flat, near, ripe, type Rolls, spot, stand, track } from '../../rules/parts/rolls.ts';
 import { clamp } from '../../rules/hits.ts';
 import { rests } from '../../rules/parts.ts';
 import { TILT } from '../../rules/surroundings.ts';
@@ -59,7 +59,7 @@ export const draw: Draw<Doing> = ({ g, sprites, calm }) => {
 			const at = rests(s.fight) || s.fight.over ? null : near(s, here);
 			if (at) for (let i = 0; i < 3; i++) {
 				const on = at.f.at + at.way * (part.long * 0.8 + i * 14 + (calm ? 0 : (s.fight.time * 24) % 14)), c = spot(part, top, on), to = spot(part, top, on + at.way * 3), turn = Math.round(Math.atan2((to.y - c.y) * TILT, to.x - c.x) / (Math.PI / 4));
-				if (c.y > top + 3) put('truck-way', `${at.f.swell > 0 ? 'lit-' : ''}${WAYS[(turn + 8) % 8]}`, c.x, c.y + 4);
+				if (c.y > top + 3) put('truck-way', `${ripe(at.f) ? 'lit-' : ''}${WAYS[(turn + 8) % 8]}`, c.x, c.y + 4);
 			}
 			for (const f of now.flats) if (!f.gone) { const c = spot(part, top, f.at); g.globalAlpha = 0.4; put('truck-shadow', 'whole', c.x, c.y + 13); g.globalAlpha = 1; }
 		},

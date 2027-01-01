@@ -238,6 +238,9 @@ export function hold(s: Sim, p: { x: number; y: number }): void {
 	for (const [way, d] of doors(s)) { const b = barrier(s, d); if (b?.fills && !enough(b, s.run.tools)) p.x = way === 'left' ? Math.max(p.x, b.fills.reach + 4) : Math.min(p.x, s.fight.width - b.fills.reach - 4); }
 }
 
+/** Whether there's anything left to fight in here, or on its way. What only lies there isn't, and a boss is, asleep or not. */
+export const contested = ({ content, fight }: Pick<Sim, 'content' | 'fight'>): boolean => !fight.over && (fight.nests > 0 || fight.coming.length > 0 || !!fight.boss || fight.growth.some((e) => e.health > 0 && !content.enemies[e.kind]!.harmless));
+
 /** What goes on in one of these rooms besides the fight. */
 export function explore(s: Sim, input: Input, dt: number): void {
 	const { content, run, fight } = s, p = fight.player, here = run.beyond!, { wakes, every } = content.shifts.beyond, asleep = () => fight.growth.filter((e) => e.asleep), room = content.rooms[fight.room]!;

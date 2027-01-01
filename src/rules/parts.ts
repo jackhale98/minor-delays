@@ -196,6 +196,8 @@ interface Any<D extends Doing> {
 	tells?: boolean;
 	/** Whether it has growth shut in, so nothing gets out of it and nothing gets in. */
 	closes?: (here: D, e: Growth) => boolean;
+	/** Whether there's no harm in touching one. */
+	tame?: (here: D, e: Growth) => boolean;
 	/** It does nothing to her, only to growth. */
 	spares?: boolean;
 	/** It lets growth in. When everything's stopped it waits too, or it would all come in together afterwards. */
@@ -334,6 +336,8 @@ export const led = ({ fight }: Sim, e: Growth): boolean => fight.does.some((h) =
 export const aimed = (s: Sim, e: Growth): number => { for (const h of s.fight.does) { const n = rules(h.part).aims?.(s, h, e); if (n) return n; } return 0; };
 /** Whether growth of this kind can turn up in the room yet. */
 export const lets = (s: Sim, kind: Enemy): boolean => s.fight.does.every((h) => rules(h.part).lets?.(s, h, kind) ?? true);
+/** Whether something in the room keeps it from hurting her when she touches it. */
+export const tame = ({ fight }: Pick<Sim, 'fight'>, e: Growth): boolean => fight.does.some((h) => rules(h.part).tame?.(h, e));
 /** Whether nothing in the room has stirred yet. */
 export const hushed = ({ fight }: Pick<Sim, 'fight'>): boolean => fight.does.some((h) => rules(h.part).hushed?.(h, fight));
 /** Whether one of them stops what she sprays there. */

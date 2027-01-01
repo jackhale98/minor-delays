@@ -5,7 +5,7 @@ import { giveBack, hers, lendTool } from './loan.ts';
 import { across, atGap, carsOf, loadsOf, nextCars, roomOf } from './cars.ts';
 import type { Build, FightContent, Standing, Use, Way, Box } from './content.ts';
 import { enough } from './layout.ts';
-import { beyondAt, goIn, holdsOut, inSight, leave, leaveRoom, open, openable, owed, setOff, shutOut, spot, stirs, through, toFind, toTake, tucked, waysFrom } from './beyond.ts';
+import { beyondAt, contested, goIn, holdsOut, inSight, leave, leaveRoom, open, openable, owed, setOff, shutOut, spot, stirs, through, toFind, toTake, tucked, waysFrom } from './beyond.ts';
 import { atPlatform, enter, fix, overrun, rideLength, safe, STEP, step, trouble, troubleAt } from './fight.ts';
 import { cargo, type Found, isFind, leftIn, look } from './finds.ts';
 import { bring, farOut, guard, mix, nest, swell, wave } from './growth.ts';
@@ -34,7 +34,7 @@ export const MEANS = 1;
 /** How long a push into some stairs takes to count, the same as walking off the end of a platform. */
 const WALKS_IN = 0.2;
 /** What she can do from where she's standing. */
-type Near = Use & { /** What's on the button, for something the room does. */ says?: string; /** It's nothing that has to be done now. */ quiet?: boolean; /** It's the way out, with something over it that has to come off first. */ out?: true };
+type Near = Use & { /** What's on the button, for something the room does. */ says?: string; /** It's nothing that has to be done now. */ quiet?: boolean; /** It's the way out, with something over it that has to come off first. */ out?: true; /** It's the way out, and there's still something to fight. */ early?: true };
 const leaves = ({ does, out }: Near): boolean => does === 'up' || !!out;
 /** A train as the rules need to know it. */
 export interface Boarding { trip: string; /** What it's known by on the feed and the timetable alike. */ service: string; direction: 0 | 1; /** The id of the last station it goes to. Not every train runs to the end of the line. */ to: string; load: string; /** The numbers of its cars, or an empty list if the feed doesn't say. */ cars: string[]; /** How full each car is, where the feed says. */ loads?: (string | null)[]; /** How much of the growth on it she got off at the switchboard, from 0 to 1. */ cleared?: number }
@@ -165,7 +165,8 @@ export class Shift {
 	get near(): Near | null {
 		const it = this.#reaches, { fight } = this.run;
 		// Coming in counts as well. She's only just pressed the button for that.
-		return it && leaves(it) && fight!.time - (this.#other.fight === fight ? this.#other.at : 0) < MEANS ? null : it;
+		if (!it || !leaves(it)) return it;
+		return fight!.time - (this.#other.fight === fight ? this.#other.at : 0) < MEANS ? null : fight!.kind === 'beyond' && contested(this.#sim) ? { ...it, early: true } : it;
 	}
 	/** What's in reach. In the dark that's only the switch, and not until the nests have gone. */
 	get #reaches(): Near | null {
