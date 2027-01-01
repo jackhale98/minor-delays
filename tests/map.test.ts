@@ -179,7 +179,9 @@ describe('a line somebody adds', () => {
 				expect(tangles({ ...layout, names: whole, shape: { ...layout.shape, runs: layout.shape.runs.map((r, i) => (i === layout.shape.lead ? r : { points: [], stops: [] })) } }, on, foot), `${id} at ${name}`).toEqual([]);
 				if (slide >= reach) break;
 			}
-			expect([...seen].sort(), name).toEqual(run.stations.map((s) => s.id).sort());
+			// Where it forks, the other way's are up too. With more ways than two they'd be on top of each other, so the next test only asks it of a line with two.
+			expect([...seen].filter((s) => !bigger.runs.some((r) => r.line.id === id && r.stations.some((o) => o.id === s))), name).toEqual([]);
+			expect([...seen], name).toEqual(expect.arrayContaining(run.stations.map((s) => s.id)));
 		}
 	});
 	test.each(others.filter((d) => d.runs.length > 1).map((d) => [d.id]))('up close, each way along the %s line has every stop\'s name along it, and the rest of the line leaves it where it forks', (id) => {
@@ -196,6 +198,21 @@ describe('a line somebody adds', () => {
 				for (const [r, other] of bigger.runs.entries()) if (r !== lead && other.line.id === id) for (const s of other.stations) { const [its, mine] = [spot(r, s.id), spot(lead, s.id)]; if (its && mine) expect(its.map(Math.round), `${s.name} at ${name}`).toEqual(mine.map(Math.round)); }
 			}
 			for (const s of run.stations) expect(seen, `${s.name} at ${name}`).toContain(s.id);
+		}
+	});
+	test.each(others.filter((d) => d.runs.length === 2).map((d) => [d.id]))('up close, every stop on both ways along the %s line has its name, clear of everything, whichever way is up', (id) => {
+		const all = opened(id), open = new Map([LINE, id].map((l) => [l, all.get(l)!])), bigger = system(drawn, open, {}, ground, all), own = (n: number) => bigger.runs[n]!.line.id === id, every = [...new Set(bigger.runs.filter((_, n) => own(n)).flatMap((r) => r.stations.map((s) => s.id)))];
+		for (const lead of bigger.runs.keys()) if (own(lead)) for (const [name, on] of SCREENS) {
+			const show = showing({ up: id }), type = letters(on), foot = on.height - on.bottom - 47 / on.dot - 4, seen = new Set<string>();
+			for (let slide = 0, reach = 0; slide < reach + 40; slide += 40) {
+				const layout = arrange(bigger, on, close(bigger, on, id, type, show.home, foot, slide, show.trouble, lead), show, type, art), names = layout.names.filter((n) => inside(n, on));
+				reach = layout.shape.reach;
+				for (const n of names) seen.add(n.id);
+				expect(tangles({ ...layout, names, shape: { ...layout.shape, runs: layout.shape.runs.map((r, n) => (own(n) ? r : { points: [], stops: [] })) } }, on, foot), `${id} at ${name}, ${slide} along`).toEqual([]);
+				// The button's at the top left.
+				for (const n of names) expect(n.y, `${n.id} at ${name}`).toBeGreaterThan(on.top + 30);
+			}
+			expect([...seen].sort(), name).toEqual(every.toSorted());
 		}
 	});
 	test('with every line that home has a room for open at once, their ends are named, and trouble anywhere on them hangs in plain sight', () => {
