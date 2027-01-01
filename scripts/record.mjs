@@ -93,12 +93,17 @@ if (isMainThread) {
 	});
 	// Every station whose nests are in a room off it, off a train there and in by the only way on, the ones that aren't in the game yet too. In half of them she can't last, and in the rest she's still there once the lights are on.
 	const whole = rough(content);
+	// A line that doesn't stop at home is ridden from where she'd change for it.
+	const changes = (line) => { const ids = every[line].stations; return ids.includes(home.station) ? home.station : ids.find((at) => Object.values(every).some(({ stations: all }) => all.includes(home.station) && all.includes(at))); };
 	for (const [n, at] of Object.keys(content.beyond).filter((id) => content.beyond[id].lights).entries()) for (const weapon of weapons) for (let seed = 0; seed < 6; seed++) job(`fight ${at} ${weapon} ${seed}`, (watch) => {
-		const line = Object.keys(every).find((id) => every[id].stations.includes(at)), shift = Shift.start(whole, { ...from(seed * 13 + n), weapon, line, home: home.station }), { run } = shift, bot = new Bot(seed + 3, seed % 3 ? 1 : 0.5);
+		const line = Object.keys(every).find((id) => every[id].stations.includes(at)), shift = Shift.start(whole, { ...from(seed * 13 + n), weapon, line, home: changes(line) }), { run } = shift, bot = new Bot(seed + 3, seed % 3 ? 1 : 0.5);
 		getOffAt(shift, at);
 		const { x, y } = content.rooms[run.fight.room].uses.find((u) => u.does === 'down');
 		Object.assign(run.fight.player, { x, y: y + 16 });
+		// There's no going on from a dark platform with anything still on it.
+		Object.assign(run.fight, { growth: [], coming: [] });
 		watch(shift).goDown();
+		if (run.fight.kind !== 'beyond') throw new Error(`She never got into the room at ${at}`);
 		if (seed % 2) hardy(run);
 		for (let i = 0; i < 150 / STEP && run.phase !== 'over'; i++) if (run.phase === 'choose') shift.choose(run.offers[0]); else shift.step(bot.input(shift));
 	});

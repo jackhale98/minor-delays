@@ -15,6 +15,8 @@ const FAST = 3 / 60;
 const WEIGHT = { x: -66, from: 98, high: 92, low: 62 };
 /** The same for the pendulum: how long it is, how far it swings each way, and how many times it does in one winding. */
 const PENDULUM = { x: 60, from: 98, long: 62, swings: 0.2, times: 9 };
+/** With the lights on it just goes, this many seconds to a swing and to a turn of the long hand. */
+const KEEPS = { swing: 2.4, turn: 60 };
 /** How many times its wheels move on half a tooth in one winding. */
 const TEETH = 70;
 /** Where the crank is on it, how far it glows, and how fast that comes and goes. */
@@ -27,7 +29,7 @@ export const draw: Draw<Doing> = ({ g, art: { palette }, sprites, calm }) => {
 	const hung = (here: Doing, e: Growth) => here.now.hung.filter((h) => h.id === e.id).reduce((most, h) => Math.min(most, h.age), Infinity);
 	return {
 		wall(s, here) {
-			const t = clockIn(s, here.part), { left, wound } = here.now, { runs } = here.part;
+			const t = clockIn(s, here.part), { left, wound } = here.now, { runs } = here.part, on = rests(s.fight) ? s.fight.time : 0;
 			if (!t) return;
 			// The weight's pulled back up in the time the clock takes to get going.
 			const down = 1 - left / runs, since = runs - left, hangs = since < GETS ? down + (1 - down) * (1 - since / GETS) : down, x = t.x + WEIGHT.x, top = t.y - WEIGHT.high + hangs * (WEIGHT.high - WEIGHT.low);
@@ -35,13 +37,13 @@ export const draw: Draw<Doing> = ({ g, art: { palette }, sprites, calm }) => {
 			block(g, palette.g!, x, t.y - WEIGHT.from, 1, top - t.y + WEIGHT.from + 1);
 			const w = sprites.still('things', 'clock-weight', 'whole').image;
 			g.drawImage(w, x - (w.width >> 1), Math.round(top));
-			const a = Math.cos(gone(here) * PENDULUM.times * Math.PI * 2) * PENDULUM.swings * (calm ? 0.5 : 1), from = { x: t.x + PENDULUM.x, y: t.y - PENDULUM.from }, bob = { x: from.x + Math.sin(a) * PENDULUM.long, y: from.y + Math.cos(a) * PENDULUM.long };
+			const a = Math.cos((on ? on / KEEPS.swing : gone(here) * PENDULUM.times) * Math.PI * 2) * PENDULUM.swings * (calm ? 0.5 : 1), from = { x: t.x + PENDULUM.x, y: t.y - PENDULUM.from }, bob = { x: from.x + Math.sin(a) * PENDULUM.long, y: from.y + Math.cos(a) * PENDULUM.long };
 			for (const [ink, at, wide] of [['k', -1, 4], ['Y', 0, 2]] as const) line(from.x, from.y, bob.x, bob.y, (x, y) => block(g, palette[ink]!, x + at, y, wide, 1));
 			const b = sprites.still('things', 'clock-bob', 'whole').image;
 			g.drawImage(b, Math.round(bob.x) - (b.width >> 1), Math.round(bob.y) - (b.height >> 1));
 			// From behind they go round the other way.
 			for (const { long, tail, wide, turns } of [...DIAL.hands].reverse()) {
-				const a = -((wound + gone(here)) * turns + FAST * turns / 2) * Math.PI * 2, across = Math.sin(a), up = Math.cos(a), y = t.y - DIAL.up;
+				const a = -((wound + gone(here) + on / KEEPS.turn / 2) * turns + FAST * turns / 2) * Math.PI * 2, across = Math.sin(a), up = Math.cos(a), y = t.y - DIAL.up;
 				line(t.x - across * tail, y + up * tail, t.x + across * long, y - up * long, (x, y) => block(g, palette.k!, x - (wide >> 1), y - (wide >> 1), wide, wide));
 			}
 			block(g, palette.k!, t.x - 2, t.y - DIAL.up - 2, 5, 5);
@@ -49,7 +51,7 @@ export const draw: Draw<Doing> = ({ g, art: { palette }, sprites, calm }) => {
 		},
 		stands(s, here) {
 			const t = clockIn(s, here.part), ready = stopped(s, here);
-			if (!t || (!ready && (calm || Math.floor(gone(here) * TEETH) % 2))) return [];
+			if (!t || (!ready && (calm || Math.floor(rests(s.fight) ? s.fight.time / KEEPS.swing * 2 : gone(here) * TEETH) % 2))) return [];
 			return [[t.y + 0.1, () => put(here.part.thing, t.x, t.y, ready ? 'ready' : 'turned')]];
 		},
 		glow(s, here) {

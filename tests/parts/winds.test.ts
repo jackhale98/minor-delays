@@ -95,6 +95,19 @@ describe('the clock', () => {
 		s.press();
 		expect([here.now.hung, e.health < 200]).toEqual([[], true]);
 	});
+	test.each(Object.keys(fightContent.weapons))('everything the %s does waits until it\'s wound: what it\'s charged up for, and its special', (weapon) => {
+		const all = alone(), { s } = all, e = put(s, CRAWLER, KEYS.x + 26, KEYS.y + 12, still);
+		s.run.weapon = weapon;
+		for (let i = 0; i < 3; i++) for (const x of [-1, 1]) for (let n = 0; n < 15; n++) s.step({ x, y: 0 });
+		wait(all, 1.2, true);
+		s.step({ ...STILL, special: true });
+		wait(all, 0.5, true);
+		expect([e.health, e.x, e.y]).toEqual([200, KEYS.x + 26, KEYS.y + 12]);
+		place(s, KEYS.x, KEYS.y);
+		s.press();
+		wait(all, 1);
+		expect(e.health).toBeLessThan(200 - 8);
+	});
 	test('what she\'s left up too long sinks first, and then it\'s gone', () => {
 		const all = alone(), { s } = all, shot = (left: number) => { wait(all, left); return f(s).shots[0]; };
 		put(s, CRAWLER, KEYS.x + 80, KEYS.y + 20, still);

@@ -32,7 +32,7 @@ export const spares = true;
 export const soon = (): number => Infinity;
 
 /** How far to each side of it she can wind it from, and how far in front. */
-export const NEAR = { wide: 22, deep: 30, up: 4 };
+export const NEAR = { wide: 22, deep: 38, up: 4 };
 /** How near something hanging in the air has to be for her to knock it down. */
 const KNOCKS = 8;
 /** What she fires still goes a little way before it hangs, each of them not quite as far as another, so they aren't all in one place: the least and how much more each time, in seconds, and how many until it starts again. `short` is how near one gets to whoever it would hit. */
