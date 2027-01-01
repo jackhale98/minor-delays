@@ -1,25 +1,36 @@
-# The umbrella stand from Wollaston's old lobby. In plain shapes.
+# The umbrella stand from Wollaston, with what people left in it.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
 
 foot 1
-hides 6
+hides 9
 
 [whole]
-....kkk....kk.
-...kNNNk..kYYk
-...kNNk...kYk.
-....kNk...kYk.
-....kNk..kYk..
-.kkkkkkkkkkkk.
-.kGgGgGgGgGGk.
-.kGgGgGgGgGGk.
-.kGgGgGgGgGGk.
-.kGgGgGgGgGGk.
-.kGgGgGgGgGGk.
-.kGgGgGgGgGGk.
-.kGgGgGgGgGGk.
-.kGgGgGgGgGGk.
-.kGgGgGgGgGGk.
-.kGgGgGgGgGGk.
-.kGgGgGgGgGGk.
-.kGgGgGgGgGGk.
-.kkkkkkkkkkkk.
+...kkk..............
+..kBCBk........kkk..
+..kCkCk...kkk.kBBBk.
+..kBkkk..kcccckBkBk.
+...k.kBk.kckkckkkBk.
+.....kCk..k.kck..Bk.
+.....kkk...kkckkkkk.
+....kkNkk.kkkkkkYyk.
+....knNNk.knnkkYYyyk
+....knNNkkqqkkkYYyyk
+....knNNkkqGkkkYYyk.
+....kknNkkqGkkkYYyk.
+...kkkkkkkkkkkkkkkk.
+..kggmmmggggGGGGqqqk
+..kkkkkkkkkkkkkkkkkk
+...kGggkGggkGgGkqqk.
+...kGggkGggkGgGkqqk.
+...kkGgkGggkGgGkqkk.
+...kGkgkGggkGgkGqqk.
+...kGgkkGggkGkgGqqk.
+...kGggkkggkkgGkqqk.
+...kGggkGkgkGgGkqqk.
+...kGggkkggkkgGkqqk.
+...kGgkkGggkGkgGqqk.
+...kGkgkGggkGgkGqqk.
+...kkGgkGggkGgGkqkk.
+..kkkkkkkkkkkkkkkkkk
+..kGGggGGGGGGqqqqjjk
+..kkkkkkkkkkkkkkkkkk

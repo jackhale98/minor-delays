@@ -20,8 +20,10 @@ export type Doing = On<Sprays, Spraying>;
 
 export const shape = { who: word, lasts: more, reach: more, wide: more, damage: whole, softens: more };
 
-/** How big she is, how much wider than nothing it is where it comes out, and how hard it pushes growth. */
-const HER = 5, MOUTH = 9, PUSHES = 230, STUN = 0.5;
+/** How far to each side it is where it comes out. */
+export const MOUTH = 9;
+/** How big she is, and how hard it pushes growth. */
+const HER = 5, PUSHES = 230, STUN = 0.5;
 /** Growth this near her goes first. */
 const CLOSE = 46;
 /** How long after one before it does anything else. */

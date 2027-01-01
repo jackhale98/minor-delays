@@ -62,8 +62,8 @@ export interface Drawing<D extends Doing = Doing> {
 	/** Over everything. */
 	glow?(s: Sim, here: D): void;
 }
-/** How it looks, and the frame it's stopped in, if it has one like that. */
-export interface Held { look: Look; as: string }
+/** How it looks, and the frame it's stopped in, if it has one like that. With `rims`, a hit only goes round the edge of it, for a drawing she has to be able to see all through being hit. */
+export interface Held { look: Look; as: string; rims?: true }
 export interface Wet { up: number; letters: string[] }
 export interface Shown { frame?: string; paint?: (left: number, top: number) => void }
 export type Draw<D extends Doing> = (pen: Pen) => Drawing<D>;

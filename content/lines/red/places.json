@@ -5,7 +5,7 @@
     "to": "place-nqncy",
     "open": true,
     "madeOf": { "seats": "seat-red", "loose": "suitcase", "page": "plaque" },
-    "but": { "place-brntn": { "page": "journal-crate" }, "place-qamnl": { "page": "loose-sheet" }, "place-qnctr": { "page": "journal-drum" }, "place-wlsta": { "page": "loose-sheet-trodden" }, "place-nqncy": { "page": "journal-crate" } },
+    "but": { "place-brntn": { "page": "journal-crate" }, "place-qamnl": { "page": "loose-sheet" }, "place-qnctr": { "page": "journal-drum" }, "place-wlsta": { "page": "notice-board-worn" }, "place-nqncy": { "page": "journal-crate" } },
     "wears": {
       "crawler": "box",
       "lamp-eater": "lampshade",
