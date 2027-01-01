@@ -49,9 +49,12 @@ describe.each(platforms)('the stairs off the platform at %s', (at, { box }) => {
 		s.goDown();
 		const up = fightContent.rooms[f(s).room]!.uses!.find((u) => u.does === 'up')!;
 		stand(s, up.x, up.y);
-		// The way out is only offered once there's been nothing else to press for a moment.
+		// The way out is only offered once there's been nothing else to press for a moment. Any nests stay, or it'd be over, and there'd be something to choose first.
+		const nests = f(s).growth.filter((e) => e.nest);
 		quiet(s);
+		f(s).growth = nests;
 		run(s, 1.5);
+		stand(s, up.x, up.y);
 		s.goUp();
 		const { x: at, y } = f(s).player, free = { x: at, y };
 		keepOut({ content: fightContent, run: s.run, fight: f(s) }, free, 4);
