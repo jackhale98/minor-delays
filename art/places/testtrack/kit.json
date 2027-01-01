@@ -1,6 +1,6 @@
 {
   "test-track": {
-    "width": 560,
+    "width": 560, "ends": { "wall-left": "end-left", "wall-right": "end-right" },
     "sky": "open",
     "floor": [
       "platform"

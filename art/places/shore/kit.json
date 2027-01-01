@@ -1,6 +1,6 @@
 {
   "beach": {
-    "width": 620,
+    "width": 620, "ends": { "wall-left": "end-left" },
     "sky": "open",
     "stands": [{ "draw": "beach-things", "x": 30, "y": 73 }],
     "floor": [
