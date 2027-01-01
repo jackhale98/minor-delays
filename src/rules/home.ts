@@ -6,7 +6,7 @@ import { nest } from './growth.ts';
 import { clamp } from './hits.ts';
 import type { Input, Opening, Player, Run, Sim } from './state.ts';
 import { WALL } from './surroundings.ts';
-import { stand } from './track.ts';
+import { minutesFrom, stand } from './track.ts';
 
 // Home can be more than one platform: a room for each line she's brought home, with passages between them. Which rooms there are is in
 // content/rooms, and so is where each passage goes, so nothing here names a line, a station or a room. A new game has one, for home's
@@ -71,10 +71,11 @@ export function openPassage(s: Sim, id: string): boolean {
 	comes(s, id);
 	return true;
 }
-/** She's taken this room back, so it's hers from now on. */
+/** She's taken this room back, so it's hers from now on. Everywhere that's nearer to it than to the rest of home is that much less far out. */
 export function win({ content, run }: At, room: string): void {
 	if (!run.won.includes(room)) run.won.push(room);
 	run.homes = homesOf(content, run.home, run.won);
+	run.out = minutesFrom(run.homes, run.lines, content.shifts.far.change);
 }
 
 /** Gives her these powers in place of the ones she has, with the health that comes with them. */
@@ -168,6 +169,8 @@ export function cross(content: FightContent, run: Run): void {
 	// Buses are for the line she was on. Whoever has the alerts says what there is on this one.
 	if (to.line !== run.at.line) run.buses = [];
 	run.at = stand(run.lines, to.line!, to.at ?? run.home);
+	// A trip starts from whichever of them she gets on at.
+	run.been = [run.at.station];
 	if (!lit) setAside(content, run);
 	const s = enter(content, run, lit ? arch!.to : to.before!, run.at.station, { ...(!onward(held, way) && { held }), ...(lit && { nextWave: 5 }) });
 	Object.assign(s.fight.player, kept, way ? { x: way === 'right' ? x - OUT : x + OUT, y, face: way === 'right' ? -1 : 1 } : { x, y: y + OUT, face: x < s.fight.width / 2 ? 1 : -1 });

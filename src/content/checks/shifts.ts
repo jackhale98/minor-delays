@@ -3,7 +3,7 @@ import { fits, knows, type Say } from './shared.ts';
 import { amount, each, fields, flag, maybe, more, oneOf, share, word } from '../shape.ts';
 
 export const shiftsShape = fields<FightContent['shifts']>({
-	far: fields<FightContent['shifts']['far']>({ health: amount, wave: amount, crowd: amount, breed: amount, tunnel: amount, change: amount }),
+	far: fields<FightContent['shifts']['far']>({ health: amount, wave: amount, crowd: amount, breed: amount, tunnel: amount, change: amount, eases: fields<FightContent['shifts']['far']['eases']>({ after: amount, counts: amount }) }),
 	platform: fields<FightContent['shifts']['platform']>({ many: more, perMinute: amount }),
 	kinds: each(fields<ShiftKind>({ name: word, text: word, growth: more, toughness: more, speed: more, charging: more, hears: more })),
 	loads: each(fields<LoadKind>({ name: word, growth: more, powers: more, finds: more, lit: oneOf('sit', 'once', 'each') })),

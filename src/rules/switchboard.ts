@@ -160,10 +160,12 @@ export const RULES = {
 	mind: 3
 };
 
+/** What's on a train when it's looked after again. One that was lost starts as it was when she first saw it. */
+const again = ({ now, was }: Aboard): number => (now >= RULES.lost ? Math.min(was, RULES.lost - 1) : now);
 /** A board to start on, or `was`, to go on with. */
 export const begin = (seed: number, stretches: number, row = 0, was?: Kept): Switchboard => {
 	const each = <T>(of: T) => Array<T>(stretches).fill(of);
-	return { seed: seed | 0, ids: 1, time: 0, dark: each(0), out: each(0), hot: each(0), rolled: each(false), waits: [], fuses: RULES.most, growth: [], next: 0, trains: {}, job: null, before: [], rest: 0.4, jobs: 0, row, heat: 0, offers: [], roads: [], picks: [], taking: null, met: [], turned: 0, by: each(0), runs: [0], run: 0, linked: 0, happened: [], ...(was && { ...was, picks: was.picks.slice(0, RULES.holds), trains: Object.fromEntries(Object.entries(was.trains).map(([id, t]) => [id, { ...t }])) }) };
+	return { seed: seed | 0, ids: 1, time: 0, dark: each(0), out: each(0), hot: each(0), rolled: each(false), waits: [], fuses: RULES.most, growth: [], next: 0, trains: {}, job: null, before: [], rest: 0.4, jobs: 0, row, heat: 0, offers: [], roads: [], picks: [], taking: null, met: [], turned: 0, by: each(0), runs: [0], run: 0, linked: 0, happened: [], ...(was && { ...was, picks: was.picks.slice(0, RULES.holds), trains: Object.fromEntries(Object.entries(was.trains).map(([id, t]) => [id, { ...t, now: again(t) }])) }) };
 };
 /** Between two rounds, with only the trains she's made any difference to. */
 export const keeps = ({ picks, offers, jobs, heat, met, turned, trains, job }: Switchboard): Kept => ({ picks: [...picks], offers: [...offers], jobs, heat, met: [...met], turned, trains: Object.fromEntries(Object.entries(trains).flatMap(([id, { now: has, was }]) => { const now = job?.trains.find((t) => t.train === id)?.had ?? has; return now === was ? [] : [[id, { now, was }]]; })) });
@@ -190,9 +192,8 @@ const round = (s: Switchboard, trains: Goal[], last = false): Job => { const lef
 function mark(s: Switchboard, line: readonly Stretch[], hand: Hand): void {
 	const { mine, lights } = hand, hers = mine && lights.find((l) => l.id === mine.id), all = chances(s, hand), start = (job: Job) => { s.job = job; s.before = job.trains.map((t) => t.train); s.roads = []; s.next = Math.max(s.next, 0.3); s.happened.push({ type: 'marked', trains: s.before }); };
 	if (hers && (!all.length || mine.left < RULES.hers + RULES.short)) {
-		// One she's lost already starts again as it was.
 		const t = s.trains[hers.id]!;
-		if (t.now >= RULES.lost) t.now = Math.min(t.was, RULES.lost - 1);
+		t.now = again(t);
 		return start(round(s, [{ train: hers.id, to: -1, left: mine.left, had: t.now }], true));
 	}
 	const two = s.jobs ? pick(s, together(line, lights, all)) : undefined;
@@ -457,8 +458,7 @@ function over(s: Switchboard, board: Board, hers?: string): void {
 	if (clean) { s.row += worth; s.heat += RULES.harder; } else if (counts) lost(s);
 	s.happened.push({ type: clean ? 'kept' : 'missed', trains: trains.map((t) => t.train) });
 	if (clean && own?.now) { own.now--; s.happened.push({ type: 'eased', train: hers! }); }
-	// One that's lost is as it was when she first saw it, if she's ever asked to look after it again.
-	if (!last) for (const { train } of trains) { const t = s.trains[train]!; if (t.now >= RULES.lost) t.now = Math.min(t.was, RULES.lost - 1); }
+	if (!last) for (const { train } of trains) { const t = s.trains[train]!; t.now = again(t); }
 	done(s, board, true);
 	s.next = clean ? 0 : RULES.ease;
 }
