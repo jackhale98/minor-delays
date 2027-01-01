@@ -1,0 +1,26 @@
+{
+  "name": "Everything Must Go",
+  "tune": "mox-movebimur",
+  "health": 520,
+  "size": 36,
+  "skin": 3,
+  "drops": 0,
+  "rooted": true,
+  "harmless": true,
+  "steady": true,
+  "plain": true,
+  "pays": { "powers": 1, "also": [] },
+  "behavior": {
+    "do": "boss",
+    "wakes": 5.714,
+    "says": "Attention, shoppers.",
+    "afoot": true,
+    "stages": [
+      { "from": 1, "rest": 1, "tires": 1, "slumps": 1, "turns": [] },
+      { "from": 0.78, "rest": 1, "tires": 1, "slumps": 1, "turns": [] },
+      { "from": 0.55, "rest": 1, "tires": 1, "slumps": 1, "turns": [] },
+      { "from": 0.32, "rest": 1, "tires": 1, "slumps": 1, "turns": [] }
+    ]
+  },
+  "found": {}
+}

@@ -88,7 +88,7 @@ const FOREVER = 1e6;
 
 /** What the balance bots would take into that room with that weapon. At home that's nothing, unless something's holding the room. */
 export function usualFor(content: FightContent, rails: Start['lines'], home: string, { room, at }: Look, weapon: string): ReturnType<typeof kitFor> {
-	const out = overrun(content, room) && content.rooms[room]!.boss ? HELD_OUT : wayOut(Object.values(rails).find((l) => l.stations.includes(at))!.stations, home, at);
+	const out = overrun(content, room) && content.rooms[room]!.boss ? HELD_OUT : wayOut(Object.values(rails).find((l) => l.stations.includes(at))!.stations, home, content.beyond[at]?.rooms[room] ? content.beyond[at]!.after ?? at : at);
 	return kitFor(out, weapon, content);
 }
 

@@ -53,3 +53,8 @@ W     G    G    M   q        where feet have polished it
 X     b    B    C   b        a joint in it
 +     b    B    C   b        floor brick there
 -     j    b    B   b        a joint in that
+!     @    &    !   &        a sale sign's red
+&     @    @    &   @        a sale sign's red, shaded
+$     &    &    $   &        a sale sign's red, where the light's on it
+<     j    q    <   q        clay floor tile
+>     K    j    >   j        clay floor tile, worn

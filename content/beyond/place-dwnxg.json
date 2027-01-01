@@ -1,0 +1,9 @@
+{
+  "hidden": true,
+  "after": "place-ogmnl",
+  "door": "stairs-down",
+  "boss": "everything-must-go",
+  "pays": { "powers": 1, "finds": 2, "skips": 0 },
+  "in": "bargain-basement",
+  "rooms": { "bargain-basement": {} }
+}
