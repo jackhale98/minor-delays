@@ -447,7 +447,7 @@ export class Scene {
 			// One that's hung there too long sinks and goes out.
 			if (s.sinks) { g.globalAlpha = 1 - s.sinks * 0.7; y += s.sinks ** 2 * SINKS; }
 			line(x, y, x - s.vx * tail, y - s.vy * tail, (x, y) => g.fillRect(x, y, 1, s.heavy ? 2 : 1));
-			g.globalAlpha = 1;
+			if (s.sinks) g.globalAlpha = 1;
 		}
 		for (const o of fight.spits) {
 			const y = rise(this.#pic.art, o);
