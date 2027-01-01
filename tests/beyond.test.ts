@@ -4,7 +4,7 @@ import { getOffAt } from '../src/play/trial.ts';
 import { explore } from '../src/bots/explorer.ts';
 import { checkBeyond } from '../src/content/beyond.ts';
 import { fightContent, lines } from '../src/content/index.ts';
-import { beaten, beyondAt, burnt, grown, passable, spot, turned, waysFrom } from '../src/rules/beyond.ts';
+import { beaten, beyondAt, burnt, grown, passable, platformDoor, spot, turned, waysFrom } from '../src/rules/beyond.ts';
 import { body, worth } from '../src/rules/boss.ts';
 import type { Beyond, Door, FightContent, Way } from '../src/rules/content.ts';
 import { kept } from '../src/rules/finds.ts';
@@ -433,7 +433,7 @@ describe('stairs going down off a platform', () => {
 	test('there are some', () => expect(own.length).toBeGreaterThan(2));
 	test.each(own)('%s: nobody walks into the stairwell, growth gets round it, and she can go down at the open end', (at, { box }) => {
 		const [left, top, right, foot] = box!, inside = ({ x, y }: { x: number; y: number }, by = 1) => x > left + by && x < right - by && y > top + by && y < foot - by;
-		const there = () => { const s = start(RIVET, { ...near(at).from, lit: [...near(at).from.lit, at] }, fightContent); getOffAt(s, at); Object.assign(f(s), { growth: [], coming: [], nextWave: 1e6 }); s.run.health = s.run.full = 1e6; return s; };
+		const there = () => { const s = start(RIVET, { ...near(at).from, lit: [...near(at).from.lit, at], ...(fightContent.beyond[at]!.by && { opened: [platformDoor(at)] }) }, fightContent); getOffAt(s, at); Object.assign(f(s), { growth: [], coming: [], nextWave: 1e6 }); s.run.health = s.run.full = 1e6; return s; };
 		const s = there();
 		for (let x = left - 20; x <= right - 10; x += 10) for (const way of [{ x: 0, y: -1 }, { x: 0.7, y: -0.7 }, { x: -0.7, y: -0.7 }]) {
 			Object.assign(f(s).player, { x, y: foot + 14, safe: 1e6 });
@@ -677,7 +677,7 @@ describe('the page and the thing for home', () => {
 		expect(below(had).hides).toBe(false);
 	});
 	test('they move down with a station\'s place as soon as there\'s a file for one, and stay on the platform till then', () => {
-		const [other, keep] = Object.entries(fightContent.keeps).map(([id, k]) => [k.at, id] as const).find(([where]) => where && !fightContent.beyond[where] && stations.includes(where))! as [string, string], kind = fightContent.keeps[keep]!.thing!;
+		const [other, keep] = Object.entries(fightContent.keeps).map(([id, k]) => [k.at, id] as const).find(([where]) => where && (!fightContent.beyond[where] || fightContent.beyond[where]!.by) && stations.includes(where))! as [string, string], kind = fightContent.keeps[keep]!.thing!;
 		const more = structuredClone(fightContent);
 		more.beyond[other] = structuredClone(PLACE);
 		// Moving it down takes its spot off the platform too.

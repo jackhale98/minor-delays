@@ -41,7 +41,7 @@ export function everywhere(part: (room: Room) => Part, more: (room: Room) => Par
 	describe('in every room there is', () => {
 		/** Whoever only comes with what the room did before isn't anywhere now, and nor is what was put in one half of a pair of rooms. What the room ran itself is only a thing that's in the way now. That's all right. */
 		const ran = (room: string, why: string) => fightContent.rooms[room]!.does?.some((p) => 'thing' in p && why.endsWith(`its ${p.thing} is too close to the edge of the platform.`));
-		test('its file can say so', () => { for (const room of rooms) expect(checkFight(having(room), REAL).filter((why) => !/never found anywhere|gone when the lights come on|have the same walls|lives up in a glass roof|there in the dark too/.test(why) && !ran(room, why)), room).toEqual([]); });
+		test('its file can say so', () => { for (const room of rooms) expect(checkFight(having(room), REAL).filter((why) => !/never found anywhere|gone when the lights come on|where the way in is once|have the same walls|lives up in a glass roof|there in the dark too/.test(why) && !ran(room, why)), room).toEqual([]); });
 		test('it comes and goes or never stops, she\'s never held, and there\'s always somewhere safe to stand that she can get to in time', () => {
 			for (const room of rooms) {
 				const s = go(room), { does: [here], player: p, width, top, bottom } = f(s), seen = new Set<string>();
@@ -106,10 +106,12 @@ export function everywhere(part: (room: Room) => Part, more: (room: Room) => Par
 				if (ride) expect(t, room).toBeLessThan(25);
 			}
 			// Below a station that's all the way round it and back up. A bot that a train throws off its feet every three seconds takes its time over four nests.
-			for (const [place, { rooms: its }] of Object.entries(fightContent.beyond)) {
+			for (const [place, { rooms: its, by }] of Object.entries(fightContent.beyond)) {
 				const content = structuredClone(having(...Object.keys(its))), line = Object.keys(every).find((id) => every[id]!.stations.includes(place))!, s = Shift.start(content, { ...from, line: home.line, home: home.station, lit: [home.station, place] });
 				// A bot isn't quick enough for a race between switches with anything else going on, so stopping one ride once is enough here.
 				for (const e of Object.values(content.enemies)) if (e.behavior.do === 'boss' && e.behavior.powered) { e.behavior.stages.length = 1; e.health = 10; }
+				// Nests that get tougher by the minute are there to be beaten by the room's own trick, and that's gone.
+				if (by) for (const id of Object.keys(its)) if (content.rooms[id]!.nests) content.rooms[id]!.nests!.perMinute = 4;
 				Object.assign(s.run, { at: stand(s.run.lines, line, place), phase: 'fork' });
 				s.getOff();
 				s.run.health = s.run.full = 1e3;

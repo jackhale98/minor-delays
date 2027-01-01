@@ -139,7 +139,7 @@ export class Game extends Made {
 	/** Where she'd be walking to, and when a train goes that way instead. */
 	walk = $state<{ way: 0 | 1; to: string; homeward: boolean; when: string } | null>(null);
 	#settling: ReturnType<typeof setTimeout> | undefined;
-	#message = 0; newsLeft = 0; #voiceLeft = 0;
+	#message = 0; newsLeft = 0; #voiceLeft = 0; #tape: { fight: Fight; left: number } | null = null;
 	#before = 0; owed = 0;
 	/** Milliseconds added to the real time, when trying another hour. */
 	moved = $state(0);
@@ -150,7 +150,7 @@ export class Game extends Made {
 	#upFor = 0;
 	screen = $state<Screen>('play');
 	/** The lights are on, so there's nothing to fight. And what she could use from here, as its button says it. */
-	safe = $state(true); near = $state(''); /** Where pulling the cord would get her off, for its button. */ pulls = $state('');
+	safe = $state(true); near = $state(''); /** That's nothing that has to be done now. */ quiet = $state(false); /** It's the way out, with something still to fight. */ early = $state(false); /** Where pulling the cord would get her off, for its button. */ pulls = $state('');
 	/** The hint that's up goes along the top, because she'd be behind it. */ above = $state(false);
 	/** There's a train in along the bottom of the screen, so nothing else should be down there. */
 	low = $state(false); /** She's off the platform, so the sign hangs at the right. Every way back is at the left or in the middle, and she'd be behind it. */ off = $state(false); /** The side doors open in here, so the big words keep clear of them. */ sided = $state(false);
@@ -176,7 +176,7 @@ export class Game extends Made {
 	readonly map = new WallMap(this.#lines, this.home);
 	dots = $state<OnMap[]>([]); ways = $state<{ to: string; when: string }[]>([]);
 	/** What's on screen during a fight. */
-	title = $state(''); /** What the train has to say. */ voice = $state(''); progress = $state(0); /** Something's holding the doors, so it's not getting any nearer, and this is what the train has to say about it. */ stuck = $state('');
+	title = $state(''); /** What the train has to say. */ voice = $state(''); /** A recording that's playing. It has the sign to itself, trains and all, until it's over or she's gone. */ aloud = $state(''); progress = $state(0); /** Something's holding the doors, so it's not getting any nearer, and this is what the train has to say about it. */ stuck = $state('');
 	message = $state(''); hint = $state(''); /** What she's just found, where there's no other screen to say it on. */ news = $state('');
 	/** The last train's gone, and when the first one comes. */
 	closed = $state(false); first = $state('');
@@ -533,6 +533,7 @@ export class Game extends Made {
 		if (this.#message > 0 && (this.#message -= STEP) <= 0) this.message = '';
 		if (this.newsLeft > 0 && (this.newsLeft -= STEP) <= 0) this.news = '';
 		if (this.#voiceLeft > 0 && (this.#voiceLeft -= STEP) <= 0) this.voice = '';
+		if (this.#tape && ((this.#tape.left -= STEP) <= 0 || this.#tape.fight !== run.fight)) { this.#tape = null; this.aloud = ''; }
 		shift.step(input);
 		this.test.trial?.step(STEP);
 		const fight = run.fight!;
@@ -548,7 +549,8 @@ export class Game extends Made {
 			// In the yard the lamps say it, and there's a line on the deck for what's going to roll.
 			if (h.type === 'warning') { this.#music.makeRoom(BRAKES); if (!fight.boss?.riding) this.say(`Brakes! ${run.direction ? '›››' : '‹‹‹'}`, 1.4); }
 			// A boss has said it by the time it has a name, so that's got somewhere to go.
-			if (h.type === 'voice') { this.voice = h.says; this.#voiceLeft = nameless(fight) || 3; }
+			if (h.type === 'voice' && h.for) { this.aloud = h.says; this.#tape = { fight, left: h.for }; }
+			else if (h.type === 'voice') { this.voice = h.says; this.#voiceLeft = nameless(fight) || 3; }
 			// It's said once each time she's there, until it's done what it says for her.
 			if (h.type === 'hint' && !this.shown && (h.again || h.also || this.#hinted?.fight !== fight)) { this.#hinted = { fight, as: `room ${h.of}`, once: h.once }; this.teach(this.#hinted.as, h.says, h.again); }
 			if (h.type === 'got' && this.shown === `room ${h.of}`) { this.#knows(this.shown); this.forget(); }
@@ -691,7 +693,7 @@ export class Game extends Made {
 		this.switchboard.clear();
 		this.climb = null;
 		this.#sinks = 0;
-		Object.assign(this, { closed: false, first: '', title: '', voice: '', doors: [], message: '', news: '', progress: 0, stuck: '', sided: false });
+		Object.assign(this, { closed: false, first: '', title: '', voice: '', aloud: '', doors: [], message: '', news: '', progress: 0, stuck: '', sided: false });
 		this.forget();
 	}
 	forget(): void { this.hint = ''; this.shown = null; }
@@ -736,7 +738,7 @@ export class Game extends Made {
 	lookRound(): void {
 		const { run } = this.shift!; if (run.weapon !== this.held) this.held = run.weapon;
 		const lights = safe(run.fight!), away = this.#gone(run), begun = away || !lights || run.health < run.full || run.risen > 0 || run.paid > 0;
-		const does = this.shift!.near?.does, { passing } = this.shift!, near = this.climb ? '' : passing ? passing.stops || this.scene?.late ? '' : run.train!.bus ? 'Pull the cord' : 'Request stop' : !does || (does === 'lights' && lights && this.closed && this.atHome) ? '' : does === 'lights' && !lights ? 'Lights on' : does === 'build' ? pieces(this.content).find((b) => b.id === this.shift!.near!.build)!.button ?? USES.build : (does === 'down' || does === 'up' ? beyondAt(this.content, this.shift!.here)?.goes?.[does === 'down' ? 'in' : 'out'] : does === 'press' ? this.shift!.near!.says : undefined) ?? (does === 'swap' ? `${USES.swap} ${this.#arm(this.shift!.hung!)}` : USES[does]);
+		const does = this.shift!.near?.does, { passing } = this.shift!, near = this.climb ? '' : passing ? passing.stops || this.scene?.late ? '' : run.train!.bus ? 'Pull the cord' : 'Request stop' : !does || (does === 'lights' && lights && this.closed && this.atHome) ? '' : does === 'lights' && !lights ? 'Lights on' : does === 'build' ? pieces(this.content).find((b) => b.id === this.shift!.near!.build)!.button ?? USES.build : (does === 'down' || does === 'up' ? beyondAt(this.content, this.shift!.here)?.goes?.[does === 'down' ? 'in' : 'out'] : does === 'press' || does === 'open' ? this.shift!.near!.says : undefined) ?? (does === 'swap' ? `${USES.swap} ${this.#arm(this.shift!.hung!)}` : USES[does]);
 		const plan = this.shift!.plan, can = !!plan && run.ready.includes(plan.id);
 		if (this.safe !== lights) this.safe = lights;
 		const low = this.waiting && !!this.trains.sideOf(1).trains.row, off = !this.waiting;
@@ -745,6 +747,8 @@ export class Game extends Made {
 		if (this.away !== away) this.away = away;
 		if (this.begun !== begun) this.begun = begun;
 		if (near !== this.near) this.near = near;
+		this.quiet = !!this.shift!.near?.quiet;
+		this.early = !!this.shift!.near?.early;
 		const pulls = near && passing && run.train!.bus ? this.name(passing.station) : '';
 		if (pulls !== this.pulls) this.pulls = pulls;
 		// A cabinet says what she'd be hanging up in it.

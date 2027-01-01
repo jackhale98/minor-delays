@@ -35,7 +35,9 @@
 <svelte:window onpointerup={lift} onpointercancel={lift} />
 
 <div class={['hud', game.low && 'low', game.off && 'off', game.boss && !game.atWindows && 'faces']} style:--sign="{wide}px">
-	{#if game.closed}
+	{#if game.aloud}
+		<div class="board"><p class="wide aloud" aria-live="polite">{game.aloud}</p></div>
+	{:else if game.closed}
 		<div class="board"><p class="wide">Last train gone.{game.first ? ` First train ${game.first}` : ''}</p></div>
 	{:else if game.trains.board.length || game.alerts.shuttle}
 		<div class="board" bind:offsetHeight={board} bind:offsetWidth={wide}><p class={['wide source', prizes.length && 'two']}><span>{#if prizes.length}<b class="won">{#each prizes as p (p.mark)}<b role="img" aria-label={p.says}>{#if p.growth}<i></i>{/if}{p.mark}</b>{/each}</b>{/if}{game.trains.source}</span><Strip {game} /></p>{#each game.trains.board as row (row.trip)}<p class={{ later: !row.here }}><b class="to"><b class={['track', row.right ? 'below' : 'above']}><i class={{ way: true, right: row.right }}></i></b>{row.to}{#if row.homeward}<Dots rows={KETTLE} label="Toward home" />{/if}</b><span>{row.when}</span><span>{row.here ? (row.number ? `Train ${row.number}` : '') : row.load}</span><span>{row.cargo}</span></p>{#if row.trip === game.trains.beside}<p class="wide cars">{#each game.trains.cars as car (car.at)}<span><b>{car.name}</b> {car.load}</span>{/each}</p>{/if}{/each}{#if game.alerts.shuttle}<p class="wide trouble">{game.alerts.shuttle}</p>{/if}{#if game.safe && game.alerts.warning}<p class="wide trouble">{game.alerts.warning}</p>{/if}</div>
@@ -52,7 +54,7 @@
 	{#if game.switchboard.switchable}<button class="skip board-out" onclick={() => game.switchboard.takeOut()}>Switchboard</button>{/if}
 	<div class={['pads', game.sweeping && 'clear']}>
 		{#each pads as { button, name, wait, ...more } (button)}
-			<button class={['pad', button, !wait && 'ready', button === 'use' && !game.safe && 'above']} onpointerdown={(e) => press(e, button)}><i style:height="{wait * 100}%"></i><span>{name}{#if 'at' in more && more.at}<em>{more.at}</em>{/if}{#if button === 'dash' && game.dashes.most > 1}<small>{#each { length: game.dashes.most }, i}<b class={{ left: i < game.dashes.now }}></b>{/each}</small>{/if}</span></button>
+			<button class={['pad', button, !wait && 'ready', button === 'use' && !game.safe && 'above', button === 'use' && (game.early ? 'early' : game.quiet && 'quiet')]} onpointerdown={(e) => press(e, button)}><i style:height="{wait * 100}%"></i><span>{name}{#if 'at' in more && more.at}<em>{more.at}</em>{/if}{#if button === 'dash' && game.dashes.most > 1}<small>{#each { length: game.dashes.most }, i}<b class={{ left: i < game.dashes.now }}></b>{/each}</small>{/if}</span></button>
 		{/each}
 	</div>
 </div>
@@ -85,6 +87,8 @@
 	.off .board{left:auto;right:calc(1.2em + 44px);transform:none}
 	.board p{display:contents}
 	.board .wide{display:block;grid-column:1/-1}
+	/* It's read out in full, on as many lines as it needs. */
+	.board .aloud{width:17.5em;white-space:normal;text-wrap:balance}
 	.board .later>*{color:#a27727}
 	.board .cars{display:flex;justify-content:space-between;gap:1.6em}
 	/* It's as wide as the trains above it, on two lines if it has to be, so "Skip the wait" is never over the end of it. */
@@ -156,6 +160,10 @@
 	.clear .use span{text-shadow:none}
 	/* In the corner between the other two, clear of the back of the bus. */
 	.use.above{width:5.5em;height:4.4em;right:5.45em;bottom:8.8em}
+	/* Nothing has to be done with it now, so it's like the rest of them until it does. */
+	.use:is(.quiet,.early),.clear .use:is(.quiet,.early){background:#0d3540c4;color:inherit;animation:none}
+	/* The way out goes somewhere else while there's still something to fight, so a thumb on its way to what the room does never takes it. */
+	.use.early{width:5.2em;height:3.2em;right:-.3em;bottom:11em;padding:0 .3em}
 	@keyframes up{from{transform:scale(.4)}}
 	@media (prefers-reduced-motion:reduce){.use,.doors,.stuck i::after{animation:none}}
 	.bait{width:4.5em;height:4.5em;right:1.6em;bottom:6em}

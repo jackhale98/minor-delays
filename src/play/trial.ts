@@ -64,11 +64,11 @@ export function getOffAt(shift: Shift, station: string, more = true): void {
 	Object.assign(run, { at: stand(run.lines, line, station, way), direction: way, stops: stops.length, been: [run.home, ...stops], phase: 'fork' });
 	shift.getOff();
 }
-/** For testing: straight into one of the rooms off the platform, by the way in from the one before unless it says. */
+/** For testing: straight into one of the rooms off the platform, by the way in from the one before unless it says. If there's only the one, that's straight off the platform. */
 export function toRoom({ content, run }: Pick<Shift, 'content' | 'run'>, room: string, by?: Way): void {
-	const place = run.at.station, [way] = Object.entries(content.beyond[place]!.rooms[room]!).find(([, d]) => d.to)! as [Way, Door];
+	const place = run.at.station, way = Object.entries(content.beyond[place]!.rooms[room]!).find(([, d]) => (d as Door).to)?.[0] as Way | undefined;
 	run.beyond = { place, seconds: 0, taken: [], rooms: {} };
-	goIn(content, run, room, by ?? way);
+	goIn(content, run, room, by ?? way ?? null);
 }
 
 /** About as many powers as someone has by the time she's back for the end of a place. */

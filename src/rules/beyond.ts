@@ -9,15 +9,15 @@ import { goOn, keepsOn } from './parts.ts';
 import { letDown, locks, rush, rushed } from './parts/locks.ts';
 import { between, pick, random } from './random.ts';
 import type { Fight, Input, Opening, Player, Run, Sim } from './state.ts';
-import { keepOut, place, RISES, stillBroken, WALL } from './surroundings.ts';
+import { beside, keepOut, place, RISES, stillBroken, WALL } from './surroundings.ts';
 
 // Going into a place off a station and walking about in it. The place is a file, in content/beyond/. What's in the way is in
 // content/barriers/, and what gets by it in content/tools/.
 
 /** How near the middle of a doorway counts as in it, and how far through it she has to go. */
 const DOOR = { half: 13, deep: 10 };
-/** How near something she has to be to pick it up, and how near a door to open it. */
-const REACH = { find: 13, door: 30 };
+/** How near something she has to be to pick it up, how near a door to open it, and how near the side of some stairs that are shut. */
+const REACH = { find: 13, door: 30, side: 9 };
 /** How near a way out growth has to be to be in it, and how long she has to push to get through, in seconds. */
 const GROWN = { near: 44, takes: 0.9 };
 /** Nothing sleeps this close to where she comes in. */
@@ -27,6 +27,22 @@ const SHAKES = 1.3;
 
 /** The place off a station, if the game has one there. */
 export function beyondAt({ beyond }: Pick<FightContent, 'beyond'>, station: string): Beyond | undefined { const place = beyond[station]; return place && !place.hidden ? place : undefined; }
+/** What the door on a platform is called in a save, if something's in the way of it. */
+export const platformDoor = (station: string): string => `${station}/in`;
+/** What's still in the way of the place off a station, out on its platform, or nothing once she's had it open. */
+export function shutOut(content: FightContent, run: Run, station = run.at.station): Barrier | undefined { const by = beyondAt(content, station)?.by; return by && !run.opened.includes(platformDoor(station)) ? content.barriers[by] : undefined; }
+/** Where that is on the platform she's on. */
+const outside = ({ content, fight }: Sim) => content.rooms[fight.room]!.uses?.find((u) => u.does === 'down');
+/** Whether she's right up against it. Stairs are so long that it's their sides that count, and not the middle of them. */
+const against = ({ fight }: Sim, at: { x: number; y: number }): boolean => { const t = fight.things.find((o) => o.box && o.x === at.x && o.y === at.y); return t ? beside(t, fight.player, REACH.side) : apart(at, fight.player) <= REACH.door; };
+/** She's pushing at it, and hasn't got what opens it. */
+export function knocks(s: Sim, input: Input, dt: number): void {
+	const { fight, run, content } = s, p = fight.player, b = shutOut(content, run), at = b && outside(s);
+	if (fight.told > 0) { fight.told -= dt; return; }
+	if (!at || fight.over || enough(b, run.tools) || !against(s, at) || (at.x - p.x) * input.x + (at.y - p.y) * input.y <= 0) return;
+	fight.told = 2.5;
+	say(s, { type: 'shut', barrier: beyondAt(content, run.at.station)!.by!, x: at.x, y: at.y });
+}
 /** Whether the lights are on in this room, if it's the one that keeps the station dark. */
 const lightsIn = (content: FightContent, run: Run, room: string): Fight['lights'] => { const place = placeOf({ content, run }); return !place?.lights || place.in !== room ? null : run.lit.includes(run.at.station) ? 'on' : 'off'; };
 /** The place she's in. */
@@ -190,6 +206,14 @@ export function openable(s: Sim): [Way, Door] | undefined {
 }
 /** Opens it for good. */
 export function open(s: Sim): boolean {
+	const { run: { at: { station }, tools } } = s, b = s.fight.kind === 'stop' ? shutOut(s.content, s.run) : undefined, out = b && outside(s);
+	// The one on the platform stays open too, and then it's the way in.
+	if (out && enough(b, tools)) {
+		s.run.opened.push(platformDoor(station));
+		Object.assign(s.fight.things.find((t) => t.kind === b.door && apart(t, out) < 1) ?? {}, { kind: beyondAt(s.content, station)!.door });
+		s.fight.since.push({ type: 'open', x: out.x, y: out.y });
+		return true;
+	}
 	const found = openable(s);
 	if (!found) return false;
 	const [way, door] = found, { fight, run } = s, { door: thing } = barrier(s, door)!, at = spot(s, way);
@@ -213,6 +237,9 @@ export function hold(s: Sim, p: { x: number; y: number }): void {
 	if (s.fight.kind !== 'beyond') return;
 	for (const [way, d] of doors(s)) { const b = barrier(s, d); if (b?.fills && !enough(b, s.run.tools)) p.x = way === 'left' ? Math.max(p.x, b.fills.reach + 4) : Math.min(p.x, s.fight.width - b.fills.reach - 4); }
 }
+
+/** Whether there's anything left to fight in here, or on its way. What only lies there isn't, and a boss is, asleep or not. */
+export const contested = ({ content, fight }: Pick<Sim, 'content' | 'fight'>): boolean => !fight.over && (fight.nests > 0 || fight.coming.length > 0 || !!fight.boss || fight.growth.some((e) => e.health > 0 && !content.enemies[e.kind]!.harmless));
 
 /** What goes on in one of these rooms besides the fight. */
 export function explore(s: Sim, input: Input, dt: number): void {
@@ -301,12 +328,12 @@ function pickUp(s: Sim): void {
 		say(s, { type: 'found', x: t.x, y: t.y });
 	}
 }
-const find = ({ content, run }: Sim): Found => look(content, { ...run, train: null, seed: Math.floor(random(run) * 2 ** 31) }, cargo(content, null));
+const find = ({ content, run }: Sim, minutes = 0): Found => { const { station } = run.at; return look(content, { ...run, train: null, seed: Math.floor(random(run) * 2 ** 31), out: { ...run.out, [station]: Math.max(minutes, run.out[station]!) } }, cargo(content, null)); };
 /** What she gets for clearing the end of it: all her health back, and what there is to find. The powers come once it's over. */
 function pay(s: Sim): void {
-	const { content, run, fight } = s, { finds, skips, also } = worth(content, run.beyond!.place, !!fight.boss);
+	const { content, run, fight } = s, { finds, skips, also, minutes } = worth(content, run.beyond!.place, !!fight.boss);
 	run.health = run.full;
-	for (let i = 0; i < finds; i++) run.found.push(find(s));
+	for (let i = 0; i < finds; i++) run.found.push(find(s, minutes));
 	run.found.push(...also.map((f) => ({ ...f })));
 	run.skips = Math.min(content.shifts.skips.most, run.skips + skips);
 }

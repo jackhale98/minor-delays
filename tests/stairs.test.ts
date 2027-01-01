@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { art } from '../src/art/index.ts';
 import { fightContent, home, lines } from '../src/content/index.ts';
+import { platformDoor } from '../src/rules/beyond.ts';
 import { getOffAt } from '../src/play/trial.ts';
 import type { Shift } from '../src/rules/shift.ts';
 import type { Input } from '../src/rules/state.ts';
@@ -13,8 +14,8 @@ import { f, put, RIVET, run, start, STILL } from './rules.ts';
 const all = [...new Set([...lines.values()].flatMap(({ line }) => line.stations.map((s) => s.id)))].filter((id) => id !== home.station);
 const stairs = (s: Shift) => f(s).things.filter((t) => fightContent.things[t.kind]!.stairs);
 const quiet = (s: Shift) => { Object.assign(f(s), { growth: [], coming: [], nextWave: 1e6 }); s.run.health = s.run.full = 1e6; return s; };
-/** Off the train at a station, in the dark or once it's lit. */
-const off = (at: string, lit: boolean) => { const { from } = near(at), s = start(RIVET, { ...from, lit: lit ? [...from.lit, at] : from.lit }, fightContent); getOffAt(s, at); return s; };
+/** Off the train at a station, in the dark or once it's lit. Anything boarded up has been opened. */
+const off = (at: string, lit: boolean) => { const { from } = near(at), s = start(RIVET, { ...from, lit: lit ? [...from.lit, at] : from.lit, ...(fightContent.beyond[at]?.by && { opened: [platformDoor(at)] }) }, fightContent); getOffAt(s, at); return s; };
 const push = (x: number, y = 0): Input => ({ ...STILL, x, y });
 /** Walks her that way until the stairs take her. */
 function walk(s: Shift, input: Input, seconds = 3): boolean {
@@ -48,9 +49,12 @@ describe.each(platforms)('the stairs off the platform at %s', (at, { box }) => {
 		s.goDown();
 		const up = fightContent.rooms[f(s).room]!.uses!.find((u) => u.does === 'up')!;
 		stand(s, up.x, up.y);
-		// The way out is only offered once there's been nothing else to press for a moment.
+		// The way out is only offered once there's been nothing else to press for a moment. Any nests stay, or it'd be over, and there'd be something to choose first.
+		const nests = f(s).growth.filter((e) => e.nest);
 		quiet(s);
+		f(s).growth = nests;
 		run(s, 1.5);
+		stand(s, up.x, up.y);
 		s.goUp();
 		const { x: at, y } = f(s).player, free = { x: at, y };
 		keepOut({ content: fightContent, run: s.run, fight: f(s) }, free, 4);
@@ -133,7 +137,7 @@ test.each(upward)('%s: nowhere she can get to is behind the stairs or their sign
 });
 
 const rooms = Object.entries(fightContent.rooms).filter(([, r]) => r.kind === 'beyond' && r.uses?.some((u) => u.does === 'up') && r.things.some((t) => t.thing && fightContent.things[t.thing]!.stairs && t.box));
-describe('the rooms', () => test('with stairs are the fifteen and the brook', () => expect(rooms.length).toBe(16)));
+describe('the rooms', () => test('with stairs are the fifteen, the brook and Maverick\'s loop', () => expect(rooms.length).toBe(17)));
 test.each(rooms)('%s: the way back up is offered all the way across the open end of the stairs', (id, room) => {
 	const at = Object.keys(fightContent.beyond).find((s) => fightContent.beyond[s]!.in === id)!, box = room.things.find((t) => t.thing && fightContent.things[t.thing]!.stairs)!.box!;
 	// Which way from the stairs the open end is.

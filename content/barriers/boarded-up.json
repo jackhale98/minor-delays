@@ -1,0 +1,8 @@
+{
+  "needs": [
+    "pry-bar"
+  ],
+  "says": "Boarded up",
+  "door": "stairs-boarded",
+  "button": "Pry it open"
+}
