@@ -30,7 +30,7 @@
     }
   ],
   "uses": [
-    { "does": "up", "x": 96, "y": 107, "reach": 12 }
+    { "does": "up", "x": 96, "y": 107, "reach": 8 }
   ],
   "things": []
 }

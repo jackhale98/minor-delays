@@ -1,7 +1,7 @@
 import { type Frame, note } from '../../art/grids.ts';
 import { body, FLAT } from '../../rules/boss.ts';
 import { clamp } from '../../rules/hits.ts';
-import { BAG, COAT, type Danger, type Doing, meets, PRICES, RISES, RUN, type Shopping } from '../../rules/parts/shops.ts';
+import { BAG, COAT, type Danger, type Doing, offers, PRICES, RISES, RUN, type Shopping, would } from '../../rules/parts/shops.ts';
 import type { Happened, Sim } from '../../rules/state.ts';
 import { block, letter, line, oval, ring, stamp } from '../paint.ts';
 import type { Draw } from '../parts.ts';
@@ -60,36 +60,36 @@ export const draw: Draw<Doing> = ({ g, art, once, calm }) => {
 	};
 	const chevrons = (color: string, from: number, to: number, y: number, way: number, time: number, apart = 40, big = 5) => { const off = calm ? 0 : Math.floor(time * 90) % apart; for (let x = Math.min(from, to) + (way > 0 ? off : apart - off); x < Math.max(from, to); x += apart) for (let i = 0; i < big; i++) for (const up of [-1, 1]) block(g, color, x - way * i * 2, y + up * i * 2, 2, 2); };
 	/** What's about to be hit. It fills as the moment comes, and goes white when it's too late to change your mind. */
-	const marks = (s: Sim, now: Shopping, d: Danger) => {
+	const marks = (s: Sim, now: Shopping, d: Danger, fills = 1) => {
 		const { width, bottom, time } = s.fight, part = clamp(1 - d.left / d.of, 0, 1), sure = d.left < 0.2, color = sure ? '#ffffff' : palette.a!;
 		if (d.do === 'slam' || d.do === 'slap' || d.do === 'up' || d.do === 'stomp') {
 			if (d.left <= 0) return;
 			const r = 'reach' in d ? d.reach : d.wide, flat = 'deep' in d ? d.deep / d.wide : FLAT;
-			g.globalAlpha = 0.3; oval(g, palette.o!, d.x, d.y, r, r * flat);
-			g.globalAlpha = 0.55; oval(g, palette.a!, d.x, d.y, r * part, r * flat * part);
+			g.globalAlpha = (0.3) * fills; oval(g, palette.o!, d.x, d.y, r, r * flat);
+			g.globalAlpha = (0.55) * fills; oval(g, palette.a!, d.x, d.y, r * part, r * flat * part);
 			g.globalAlpha = 1;
 			for (const more of [0, 1]) ring(g, color, d.x, d.y, r - more, r * flat - more);
 		} else if (d.do === 'drag') {
 			const far = Math.hypot(d.toX - d.x, d.toY - d.y) || 1, x = (d.toX - d.x) / far, y = (d.toY - d.y) / far, spot = (on: number, off: number): [number, number] => [d.x + x * on - y * off, d.y + y * on + x * off], corners = [spot(d.been - BAG.deep, -BAG.deep), spot(far + BAG.deep, -BAG.deep), spot(far + BAG.deep, BAG.deep), spot(d.been - BAG.deep, BAG.deep)];
-			g.globalAlpha = 0.28 + part * 0.2; fill(palette.o!, corners); g.globalAlpha = 1;
+			g.globalAlpha = (0.28 + part * 0.2) * fills; fill(palette.o!, corners); g.globalAlpha = 1;
 			corners.forEach((c, i) => line(...c, ...corners[(i + 1) % 4]!, (px, py) => block(g, color, px, py, 1, 1)));
 			for (let on = d.been + 12 + (calm ? 0 : (time * 60) % 22); on < far; on += 22) for (let i = 0; i < 4; i++) for (const up of [-1, 1]) block(g, color, ...spot(on - i * 2, up * i * 2), 2, 2);
 		} else if (d.do === 'whirl') {
 			const on = d.left <= 0, grow = on ? d.far : mix(d.near, d.far, part);
 			for (const [c, a, far] of [[palette.o!, 0.3, d.far], [palette.a!, on ? 0.25 : 0.5, grow]] as const) {
-				g.globalAlpha = a;
+				g.globalAlpha = (a) * fills;
 				for (let k = -Math.floor(far * FLAT); k <= far * FLAT; k++) { const w = Math.sqrt(Math.max(0, far * far - (k / FLAT) ** 2)), n = Math.sqrt(Math.max(0, d.near * d.near - (k / FLAT) ** 2)); if (n) { block(g, c, now.x - w, now.y + k, w - n, 1); block(g, c, now.x + n, now.y + k, w - n, 1); } else block(g, c, now.x - w, now.y + k, w * 2, 1); }
 			}
 			g.globalAlpha = 1;
 			for (const r of [d.near, d.near + 1, d.far, d.far - 1]) ring(g, on ? '#ffffff' : color, now.x, now.y, r, r * FLAT);
 		} else if (d.do === 'run') {
 			const low = now.y + RUN.deep >= bottom - 2 ? bottom + 60 : now.y + RUN.deep, from = now.x - d.way * 20, to = d.way > 0 ? width : 0, x = Math.min(from, to), wide = Math.abs(to - from), c = d.sure ? (d.left < 0.25 ? '#ffffff' : palette.a!) : palette.A!;
-			g.globalAlpha = (d.sure ? 0.26 : 0.14) + part * 0.14; block(g, palette.o!, x, now.y - RUN.deep, wide, low - now.y + RUN.deep); g.globalAlpha = 1;
+			g.globalAlpha = ((d.sure ? 0.26 : 0.14) + part * 0.14) * fills; block(g, palette.o!, x, now.y - RUN.deep, wide, low - now.y + RUN.deep); g.globalAlpha = 1;
 			for (const y of [now.y - RUN.deep, low - 1]) block(g, c, x, y, wide, d.sure ? 2 : 1);
 			chevrons(c, from, to, now.y, d.way, time);
 		} else {
 			const { x, y } = now.coat;
-			g.globalAlpha = 0.25 + part * 0.45; oval(g, palette.a!, x, y, COAT.x * part, COAT.y * part); g.globalAlpha = 1;
+			g.globalAlpha = (0.25 + part * 0.45) * fills; oval(g, palette.a!, x, y, COAT.x * part, COAT.y * part); g.globalAlpha = 1;
 			for (const more of [0, 1, 2]) ring(g, color, x, y, COAT.x - more, COAT.y - more);
 			// It's pulled tight from wherever it's got hold of it.
 			for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; line(now.x, now.y, x + Math.cos(a) * COAT.x * 0.94, y + Math.sin(a) * COAT.y * 0.94, (px, py) => { if ((px + py) % 3) block(g, color, px, py, 1, 1); }); }
@@ -139,21 +139,16 @@ export const draw: Draw<Doing> = ({ g, art, once, calm }) => {
 			g.globalAlpha = 0.35; oval(g, palette.k!, now.coat.x, now.coat.y + 3, COAT.x, COAT.y); g.globalAlpha = 1;
 			g.drawImage(c, Math.round(now.coat.x - c.width / 2), Math.round(now.coat.y - c.height / 2));
 		},
-		floor(s, { now }) {
-			const { time } = s.fight;
+		floor(s, here) {
+			const { now } = here, { time } = s.fight, offered = !!offers(s, here);
 			for (const d of now.dangers) marks(s, now, d);
 			now.polishers.forEach((o, i) => {
 				if (o.is === 'runs' || s.fight.over) return;
-				const on = o.is === 'starts', mine = now.by === i && now.is !== 'asleep', from = o.x + o.way * 26, end = o.ends[o.way > 0 ? 1 : 0];
+				const on = o.is === 'starts', mine = now.by === i && offered, from = o.x + o.way * 26, end = o.ends[o.way > 0 ? 1 : 0];
 				if (!on && !mine) { g.globalAlpha = 0.5; chevrons(palette.w!, from, from + o.way * 22, o.y, o.way, 0, 11, 4); g.globalAlpha = 1; return; }
 				g.globalAlpha = on ? 0.3 : 0.16; block(g, palette.w!, Math.min(from, end), o.y - 9, Math.abs(end - from), 18); g.globalAlpha = on ? 1 : 0.7;
 				chevrons(palette.w!, from, end, o.y, o.way, time, 26, 4);
 				g.globalAlpha = 1;
-				// Corners round whatever it'd take the feet of.
-				if (now.is !== 'asleep' && now.is !== 'gone' && now.is !== 'wobbles' && body(s.fight) && meets(now, o) < Infinity) {
-					const heap = now.is === 'down', last = now.price === PRICES.length - 1 && !heap, c = last ? now.coat : now, w = last ? COAT.x - 8 : heap ? 104 : PRICES[now.price]!.feet.x + 6, h = last ? COAT.y - 6 : 17;
-					for (const i of [-1, 1]) for (const j of [-1, 1]) { const x = Math.round(c.x + i * w), y = Math.round(c.y + 2 + j * h); block(g, '#ffffff', i > 0 ? x - 8 : x, y, 9, 2); block(g, '#ffffff', i > 0 ? x - 1 : x, j > 0 ? y - 6 : y, 2, 8); }
-				}
 			});
 		},
 		stands(s, here) {
@@ -250,6 +245,19 @@ export const draw: Draw<Doing> = ({ g, art, once, calm }) => {
 				g.drawImage(c, Math.round(now.x + 40 - wide / 2), Math.round(now.y - 62 - tall / 2), wide, tall);
 			}]);
 			return all;
+		},
+		/** What's about to land shows through whatever's standing on it. So does what starting that one this moment would bring down. */
+		glow(s, { now }) {
+			if (s.fight.over) return;
+			for (const d of now.dangers) marks(s, now, d, 0.4);
+			const o = now.polishers[now.by];
+			if (!o || !would(now, o)) return;
+			// Round the bottom one of them, above its feet, and round the polisher, because either can be off the edge of the picture.
+			const last = now.price === PRICES.length - 1;
+			for (const [x, y, w, high] of [[now.x, now.y, last ? 30 : 44, last ? 46 : 42], [o.x, o.y + 2, 32, 40]] as const) for (const i of [-1, 1]) for (const low of [false, true]) {
+				const cx = Math.round(x + i * w), cy = Math.round(low ? y - 4 : y - high);
+				for (const [color, more] of [[palette.k!, 1], ['#ffffff', 0]] as const) { block(g, color, (i > 0 ? cx - 10 : cx) - more, cy - more, 11 + more * 2, 2 + more * 2); block(g, color, (i > 0 ? cx - 1 : cx) - more, (low ? cy - 8 : cy) - more, 2 + more * 2, 10 + more * 2); }
+			}
 		},
 		lights(s, { now }) {
 			const all: [number, number, number][] = [[SIGN.x, SIGN.y + 10, 46], ...now.polishers.map(({ x, y, is }): [number, number, number] => [x, y - 10, is === 'dead' ? 30 : 48])];

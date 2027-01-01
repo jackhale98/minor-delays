@@ -5,7 +5,7 @@ import type { Behavior } from '../../src/rules/content.ts';
 import { STEP } from '../../src/rules/fight.ts';
 import { hit } from '../../src/rules/hits.ts';
 import { aimed, hushed, offered } from '../../src/rules/parts.ts';
-import { type Danger, meets, onCoat, type Polisher, POLISHER, PRICES, reached, type Shopping, upright, WORTH } from '../../src/rules/parts/shops.ts';
+import { type Danger, meets, onCoat, type Polisher, POLISHER, PRICES, reached, type Shopping, upright, WORTH, would } from '../../src/rules/parts/shops.ts';
 import { Shift } from '../../src/rules/shift.ts';
 import type { Input } from '../../src/rules/state.ts';
 import { WALL } from '../../src/rules/surroundings.ts';
@@ -75,7 +75,7 @@ it('does most of a price by falling, whatever she has, and never the last of it'
 		place(s, 30, 195); f(s).player.covered = true; run(s, 0.8);
 		const lost = [0, 1, 2, 3].map(() => { const was = e.health; Object.assign(now, { is: 'wobbles', left: 0, dangers: [] }); run(s, 0.2); return (was - e.health) / size; });
 		expect(lost[0]).toBeCloseTo(WORTH.falls, 2);
-		expect(lost[0]! + lost[1]!).toBeCloseTo(WORTH.falls * 2, 2);
+		expect(lost[0]! + lost[1]!).toBeCloseTo(1 - WORTH.leaves[0]!, 2);
 		expect(lost.reduce((a, b) => a + b)).toBeCloseTo(1 - WORTH.leaves[2]!, 2);
 		expect(now.price).toBe(price);
 	}
@@ -125,22 +125,68 @@ it('always leaves one at each end, however many go past', () => {
 	}
 });
 
-it('wastes nothing she starts while it is down or getting up', () => {
-	// Into the heap, which costs it something.
+it('goes into the heap if she starts one then, and has no button for one that would be wasted', () => {
 	const s = there(), now = startsOne(s), e = body(s);
 	until(s, () => now.is === 'down');
-	const had = e.health;
-	starts(s, now.polishers.find((o) => o.is === 'dead' && o.way > 0)!); place(s, 30, 195);
-	until(s, () => now.polishers.some((o) => o.been), 4);
+	const had = e.health, o = now.polishers.find((o) => o.y === 146)!;
+	until(s, () => o.is === 'dead');
+	starts(s, o); place(s, 30, 195);
+	until(s, () => o.been, 4);
 	expect(e.health).toBeLessThan(had);
-	// Too late for that, it waits, and takes its feet once it's on them.
-	until(s, () => now.polishers.every((o) => o.is === 'dead'), 4);
-	Object.assign(now, { left: 0.1 });
-	const o = now.polishers.find((o) => o.way > 0)!;
-	starts(s, o); place(s, 30, 195); f(s).player.covered = true;
-	expect(until(s, () => now.is === 'rises')).toBe(true);
-	while (now.is === 'rises') { expect(o.is).toBe('starts'); place(s, 30, 195); s.step(STILL); }
-	expect(until(s, () => now.is === 'wobbles', 4)).toBe(true);
+	until(s, () => o.is === 'dead', 4);
+	// It's been in there once, and then it's getting up.
+	place(s, o.x, o.y + 3); s.step(STILL);
+	expect([now.is, !!offered(sim(s))]).toEqual(['down', false]);
+	s.press();
+	expect(o.is).toBe('dead');
+	f(s).player.covered = true;
+	until(s, () => now.is === 'rises', 8);
+	place(s, o.x, o.y + 3); s.step(STILL);
+	expect(!!offered(sim(s))).toBe(false);
+	until(s, () => now.is === 'walks', 14);
+	place(s, o.x, o.y + 3); s.step(STILL);
+	expect(!!offered(sim(s))).toBe(true);
+});
+
+it('only says one would bring it down when it does', () => {
+	let lit = 0;
+	for (const price of [0, 1, 2, 3]) for (let i = 0; i < 12; i++) {
+		const s = there(price), now = shop(s);
+		now.turn = i;
+		run(s, 1 + i * 0.37);
+		const o = now.polishers.find((o) => would(now, o));
+		if (!o) continue;
+		now.by = now.polishers.indexOf(o);
+		place(s, o.x, o.y + 3);
+		if (!would(now, o)) continue;
+		lit++;
+		s.press();
+		expect(o.is).toBe('starts');
+		// Wherever she goes after that.
+		expect(until(s, () => { place(s, 60 + (i * 97) % 440, 112 + (i * 31) % 88); return now.is === 'wobbles'; }, 6), `price ${price}, ${i}`).toBe(true);
+	}
+	expect(lit).toBeGreaterThan(15);
+});
+
+it('is knocked out again by anything that lands on it while it starts', () => {
+	for (const hits of [true, false]) {
+		const s = there(), now = hold(s), o = fresh(now)[1]!;
+		starts(s, o); place(s, 30, 195);
+		now.dangers = [{ do: 'slam', x: o.x + (hits ? 10 : 90), y: o.y, reach: 38, left: 0.3, of: 1 }];
+		expect(would(now, { ...o, is: 'dead' })).toBe(!hits);
+		run(s, POLISHER.starts + 0.1);
+		expect(o.is).toBe(hits ? 'dead' : 'runs');
+	}
+});
+
+it('gives her a while to stand still after each go at the last price', () => {
+	const s = there(3), now = shop(s);
+	let quiet = 0, longest = 0;
+	const gaps: number[] = [];
+	for (let t = 0; t < 25; t += STEP) { now.minds = 9; s.step(STILL); if (now.dangers.some((d) => d.left > 0)) { if (longest > 0.5) gaps.push(longest); quiet = longest = 0; } else longest = quiet += STEP; }
+	expect(gaps.length).toBeGreaterThan(3);
+	// The first is from before it had got going.
+	for (const g of gaps.slice(1)) expect(g).toBeGreaterThan(1.2);
 });
 
 it('can be hurt while it is dizzy, and not brought to the end of a price that way', () => {
