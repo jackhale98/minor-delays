@@ -37,6 +37,8 @@ export const draw: Draw<Doing> = ({ g, art, sprites, calm }) => {
 	return {
 		floor(s, here) {
 			const { fight } = s;
+			// At home it isn't there until she's brought it back.
+			if (!played(s, here.part).length) return;
 			// Where they'd go, once she's near enough to play it.
 			if (offers(s, here)) {
 				g.globalAlpha = 0.8;
