@@ -5,8 +5,8 @@
       { "draw": "tap", "x": 64, "y": 58 },
       { "draw": "thermometer", "x": 196, "y": 34 },
       { "draw": "tools", "x": 218, "y": 30 },
-      { "draw": "market/creeps", "x": 160, "y": 36, "only": "nests" },
-      { "draw": "market/creeps-two", "x": 454, "y": 26, "only": "nests" }
+      { "draw": "market/creeps", "x": 160, "y": 12, "only": "nests" },
+      { "draw": "market/creeps-two", "x": 454, "y": 12, "only": "nests" }
     ]
   }
 }
