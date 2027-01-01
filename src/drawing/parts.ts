@@ -13,6 +13,8 @@ export interface Pen {
 	calm: boolean;
 	/** What the sky's like now, for whatever comes in through a window: day, dusk or night. */
 	hour: () => string;
+	/** Whether there's a train on the track along the top of a platform, stopped or on its way in. */
+	comes: () => boolean;
 	/** The top row of what the screen shows. */
 	top: () => number;
 	/** Outlines whoever's behind a drawing whose foot is there. `thin` is its note for that, if it's something pale. */
@@ -45,6 +47,8 @@ export interface Drawing<D extends Doing = Doing> {
 	bare?(s: Pick<Sim, 'fight' | 'content'>, here: D, e: Growth): boolean;
 	/** How far up somebody the water comes that the room has running over its floor, and its letters: the water, the light on it and the dark. */
 	wades?(s: Pick<Sim, 'fight' | 'content'>, here: D, who: { x: number; y: number; nest?: boolean }): Wet | null;
+	/** Whether it keeps its own colors when it's hit, because something else about it is what she has to see. */
+	keeps?(s: Pick<Sim, 'fight'>, here: D, e: Growth): boolean;
 	/** How far to one side a growth's shaken, this moment. */
 	shakes?(s: Pick<Sim, 'fight'>, here: D, e: Growth): number;
 	/** Flat on the wall behind everybody. Then what's set in the floor, with any water on top of it, and what's flat on the floor. */
@@ -85,6 +89,7 @@ export class Parts {
 	away(s: Pick<Sim, 'fight' | 'content'>, e: Growth): boolean { return this.#going(s).some((here) => !!this.#of(here).away?.(s, here, e)); }
 	bare(s: Pick<Sim, 'fight' | 'content'>, e: Growth): boolean { return this.#going(s).some((here) => !!this.#of(here).bare?.(s, here, e)); }
 	wades(s: Pick<Sim, 'fight' | 'content'>, who: { x: number; y: number; nest?: boolean }): Wet | null { for (const here of this.#going(s)) { const wet = this.#of(here).wades?.(s, here, who); if (wet) return wet; } return null; }
+	keeps(s: Pick<Sim, 'fight'>, e: Growth): boolean { return this.#going(s).some((here) => !!this.#of(here).keeps?.(s, here, e)); }
 	shakes(s: Pick<Sim, 'fight'>, e: Growth): number { return this.#going(s).reduce((sum, here) => sum + (this.#of(here).shakes?.(s, here, e) ?? 0), 0); }
 	/** Whether any of them draws on the floor, which is where they say what's about to land. */
 	marks(s: Pick<Sim, 'fight'>): boolean { return this.#going(s).some((here) => !!this.#of(here).floor); }

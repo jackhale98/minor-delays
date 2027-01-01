@@ -5,101 +5,41 @@
   "top": 66,
   "bottom": 174,
   "dark": 0.52,
-  "start": {
-    "x": 280,
-    "y": 140
-  },
-  "joins": [
-    {
-      "enemy": "small-fry",
-      "share": 0.3
-    }
-  ],
-  "nests": {
-    "enemy": "nest",
-    "from": [
-      0,
-      0,
-      0,
-      3
-    ],
-    "still": true,
-    "perMinute": 3,
-    "at": [
-      {
-        "x": 232,
-        "y": 112
-      },
-      {
-        "x": 470,
-        "y": 120
-      },
-      {
-        "x": 336,
-        "y": 120
-      },
-      {
-        "x": 90,
-        "y": 120
-      }
-    ]
-  },
+  "start": {"x": 236, "y": 146},
+  "joins": [{"enemy": "small-fry", "share": 0.3}],
+  "nests": {"enemy": "nest", "from": [0, 0, 0, 3], "still": true, "perMinute": 3, "at": [{"x": 222, "y": 116}, {"x": 420, "y": 86}, {"x": 58, "y": 124}, {"x": 290, "y": 136}]},
   "does": [
     {
       "do": "rings",
-      "from": 180,
-      "to": 380,
+      "from": 150,
+      "to": 310,
       "many": 8,
-      "levers": [
-        {
-          "x": 150,
-          "y": 118
-        },
-        {
-          "x": 410,
-          "y": 118
-        }
-      ],
+      "levers": [{"x": 130, "y": 118}, {"x": 330, "y": 118}],
       "period": 1.7,
       "fades": 0.035,
       "first": 6,
       "each": 4,
       "warns": 1.6,
       "crowd": 4,
-      "hums": 3,
-      "hurts": 5,
-      "nests": 5,
+      "hums": 5,
+      "hurts": 3,
+      "nests": 18,
       "button": "Push",
-      "shut": 0.4,
+      "shut": 0.5,
       "times": 2,
-      "grows": 2
+      "grows": 2,
+      "quiets": 2,
+      "holds": 3,
+      "draws": "kendall-band",
+      "notes": ["band-1", "band-2", "band-3", "band-4", "band-5", "band-6", "band-7", "band-8"],
+      "sounds": {"warns": "band-waits", "comes": "band-swings", "over": "band-pushed", "knocks": "band-knocks"}
     }
   ],
   "things": [
-    {
-      "thing": "column",
-      "x": 150,
-      "y": 116
-    },
-    {
-      "thing": "column",
-      "x": 280,
-      "y": 116
-    },
-    {
-      "thing": "column",
-      "x": 410,
-      "y": 116
-    },
-    {
-      "role": "page",
-      "x": 280,
-      "y": 116.5
-    },
-    {
-      "role": "keep",
-      "x": 516,
-      "y": 100
-    }
+    {"thing": "column", "x": 130, "y": 116},
+    {"thing": "column", "x": 330, "y": 116},
+    {"thing": "column", "x": 500, "y": 116},
+    {"role": "page", "x": 500, "y": 116.5},
+    {"role": "keep", "x": 532, "y": 104}
   ]
 }
