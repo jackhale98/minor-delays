@@ -4,6 +4,7 @@ import { compose } from '../art/places.ts';
 import { awake, body, FLAT } from '../rules/boss.ts';
 import { clamp } from '../rules/hits.ts';
 import type { Boss, Fight, Mark } from '../rules/state.ts';
+import type { Blaze } from './fire.ts';
 import { Ink, type Pose, reach, STILL, THIN, walk, type Window } from './arms.ts';
 import { block, type Canvas, line, oval, ring } from './paint.ts';
 import { type Dress, picture } from './rooms.ts';
@@ -94,7 +95,7 @@ export class Looming {
 	#wakes: Waking | null = null; #off = { x: 0, y: 0 };
 	/** Whether it's up, how long it's been dead, and how much longer it's peeking, which it does when a nest goes. */
 	#ready = false; #dead = 0; #peeks = 0; #nests = 0;
-	constructor(private g: Canvas, private palette: Palette, { sheet, shades, boss, layout }: Dress, private calm: boolean) {
+	constructor(private g: Canvas, private palette: Palette, { sheet, shades, boss, layout }: Dress, private calm: boolean, /** What it sets on fire. */ private fire: Blaze | null = null) {
 		this.#at = boss!;
 		const { rows, notes } = sheet[this.#at.draw]!, paint = (bright: boolean) => picture(compose(sheet, { width: rows[0]!.length, floor: [], bays: [[this.#at.draw]], light: { bright } }, palette, shades, false, rows.length, rows.length))[0];
 		this.#notes = notes;
@@ -118,6 +119,7 @@ export class Looming {
 		this.#peeks -= dt;
 		if (fight.over === 'cleared') this.#dead += dt;
 		this.#reach(fight, dt);
+		this.fire?.step(fight, dt);
 	}
 	/** Gives each new mark an arm of its own, and moves every arm toward what it's doing. */
 	#reach({ boss }: Fight, dt: number): void {
@@ -137,6 +139,7 @@ export class Looming {
 	}
 	/** Still going down, so the lights aren't up yet. */
 	get dying(): boolean { return this.#dead > 0 && this.#dead < LASTS.dies; }
+	get glow(): number { return this.fire?.glow ?? 0; }
 
 	/** How far the lights have gone out, from 0 to 1. Some go on each beat as it wakes, and then they come back all at once. */
 	get gloom(): number {
@@ -148,7 +151,9 @@ export class Looming {
 	get #part(): number { return this.#wakes ? clamp((this.#wakes.beats - WAKES.shows) / (BEATS - WAKES.shows), 0, 1) : 0; }
 
 	/** Behind everything else in the room. `lit` is how far the lights have come up. `struck` is whether something has just hit it. */
-	draw({ boss, over, time }: Fight, lit: number, struck: boolean): void {
+	draw(fight: Fight, lit: number, struck: boolean): void {
+		if (this.fire) { this.fire.screen = this.screen; this.fire.draw(fight); }
+		const { boss, over, time } = fight;
 		if (!boss || lit >= 1) return;
 		const { g, screen } = this, { x, y } = this.#at, gone = over === 'cleared' ? clamp(this.#dead / LASTS.dies, 0, 1) : 0, thrown = this.calm ? 0 : this.#wakes?.push ?? 0, shakes = !this.calm && (gone > 0 || boss.doing === 'drinks');
 		const left = x + (shakes ? Math.round(Math.random() * 2 - 1) : 0), top = y + Math.round(gone * gone * 60) + (this.calm || boss.wakes === null || boss.doing === 'slumps' ? 0 : Math.round(Math.sin(time * 1.8) * 0.8)) + (boss.doing === 'slumps' ? 2 : 0) + Math.round(Math.max(...this.#poses.map((p) => p.back * 2 - p.flung * 3))) - Math.round(thrown * WAKES.heaves);

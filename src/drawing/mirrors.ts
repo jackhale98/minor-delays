@@ -141,6 +141,8 @@ export class Mirrors {
 	readonly #back = new WeakSet<Mark>();
 	/** Whether any of something that's crossing is on the screen, or still has to get there. */
 	#seen({ x, speed }: Sweep): boolean { const { screen } = this; return speed > 0 ? x < screen.x + screen.width + PAST : x > screen.x - PAST; }
+	readonly steady = true;
+	opens(dress: Dress): void { this.dress = dress; }
 	get dying(): boolean { return this.#dead > 0 && this.#dead < LASTS.dies; }
 	/** It gets dark while it wakes, so the bulbs are something to see. Other than that the lights never go out in the yard. */
 	get gloom(): number { return this.#dusk; }
