@@ -173,7 +173,7 @@ export class Shift {
 		// Of something to lock and something the room does, it's for the nearer. The end of a car can be locked from so far off that anything else comes first.
 		if (takes && takes.key.on !== 'end' && !(button && apart(button.at, fight!.player) < apart(takes, fight!.player))) return lock;
 		if (button) return { does: 'press', ...button.at, reach: 0, says: button.button };
-		if (fight?.kind === 'beyond') { const use = this.#nearBeyond; return use && !leaves(use) ? use : lock ?? use; }
+		if (fight?.kind === 'beyond') { const use = this.#nearBeyond; return use && (!leaves(use) || takes?.key.on === 'end') ? use : lock ?? use; }
 		if (!fight || !(atPlatform(fight) || (fight.kind === 'station' && !overrun(fight))) || fight.over || fight.raising || this.run.phase !== 'fight') return lock;
 		// Whatever else is there can wait until it's open.
 		const shut = gate(this.#sim);
