@@ -1,0 +1,36 @@
+{
+  "kind": "beyond",
+  "theme": "tower-elevator",
+  "fits": "in",
+  "width": 320,
+  "top": 84,
+  "bottom": 174,
+  "dark": 0.42,
+  "without": ["straphanger", "feeder"],
+  "start": { "x": 56, "y": 140 },
+  "nests": { "enemy": "nest", "from": [0, 0, 0, 0, 0], "perMinute": 3, "still": true, "at": [{ "x": 104, "y": 90 }, { "x": 216, "y": 90 }, { "x": 104, "y": 90 }, { "x": 216, "y": 90 }, { "x": 104, "y": 90 }] },
+  "does": [
+    {
+      "do": "lifts", "draws": "tower-floors", "doors": [104, 216], "speed": 1.5, "least": 2.6, "first": 4, "opens": 3.4, "packs": 0.8, "few": 2,
+      "sounds": { "warns": "elevator-goes", "comes": "elevator-stops", "over": "elevator-shuts" },
+      "stops": [
+        { "floor": 4, "door": 1, "has": "office", "waiting": 5 },
+        { "floor": 6, "door": 0, "has": "pool", "waiting": 6, "also": 3, "joins": [{ "enemy": "eel", "share": 1 }] },
+        { "floor": 9, "door": 1, "has": "party", "waiting": 6, "also": 4, "joins": [{ "enemy": "small-fry", "share": 3 }] },
+        { "floor": 11, "door": 0, "has": "attic", "waiting": 6, "also": 4, "joins": [{ "enemy": "lamp-eater", "share": 0.3 }] },
+        { "floor": 14, "door": 1, "has": "roof", "waiting": 6, "also": 5, "joins": [{ "enemy": "door-holder", "share": 0.5 }] }
+      ]
+    }
+  ],
+  "uses": [
+    { "does": "up", "x": 14, "y": 134, "reach": 20 },
+    { "does": "read", "x": 160, "y": 98, "reach": 24 },
+    { "does": "take", "x": 50, "y": 108, "reach": 20 },
+    { "does": "tool", "x": 160, "y": 150, "reach": 24 }
+  ],
+  "things": [
+    { "thing": "model-stand", "x": 42, "y": 97, "box": [25, 84, 59, 100] },
+    { "role": "keep", "x": 42, "y": 97.1 },
+    { "role": "page", "x": 160, "y": 84 }
+  ]
+}

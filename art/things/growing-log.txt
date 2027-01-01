@@ -1,0 +1,45 @@
+# What somebody's written down about how the mushrooms at Broadway are getting on, a couple of sheets on a tray across two crates. It's there in the dark too, and nothing points at it.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+
+foot 2
+hides 16
+reads sheet
+
+[whole]
+....................................
+....................................
+.............................kkk....
+............................k...k...
+............................k...k...
+............................kkkkk...
+............................kkkkk...
+...........................kkkkkkk..
+...kkkkkkkkkk..kkkkkkkkk...knnnnnk..
+...kmmmmmmmmk.kmmmmmmmmk...knAAAnk..
+..kmGGGGGGmmkkmGGGGGmmk....knAAAnk..
+..kmmmmmmmmkkmmmmmmmmmk....knAAAnk..
+.kmGGGGGmmmkkmGGGGGGmk.....knAAAnk..
+.kmmmmmmmmkkmmmmmmmmmk.....kYYYYYk..
+.kmGGGGGGmkkmGGGmmmmk......kYYYYYk..
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kcccccccccccBcccccccccccBcccccccccck
+kCCCCCCCCCCCBCCCCCCCCCCCBCCCCCCCCCCk
+kCCCCCCCCCCCBCCCCCCCCCCCBCCCCCCCCCCk
+kCCCCCCCCCCCBCCCCCCCCCCCBCCCCCCCCCCk
+kCCCCCCCCCCCBCCCCCCCCCCCBCCCCCCCCCCk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+..kBBBBBBBBk............kBBBBBBBBk..
+..kBBBBBBBBk............kBBBBBBBBk..
+..kBBBBBBBBk............kBBBBBBBBk..
+..kkkkkkkkkk............kkkkkkkkkk..
+..kBBBBBBBBk............kBBBBBBBBk..
+..kBBBBBBBBk............kBBBBBBBBk..
+..kBBBBBBBBk............kBBBBBBBBk..
+..kBBBBBBBBk............kBBBBBBBBk..
+..kkkkkkkkkk............kkkkkkkkkk..
+..kBBBBBBBBk............kBBBBBBBBk..
+..kBBBBBBBBk............kBBBBBBBBk..
+..kBBBBBBBBk............kBBBBBBBBk..
+..kkkkkkkkkk............kkkkkkkkkk..
+....................................
+
