@@ -1,0 +1,6 @@
+{
+	"tries": 24,
+	"fights": {
+		"ride-Orange/car-pinball": {"rivet-gun, middling":[96,1.2,175],"rivet-gun, practiced":[96,1.1,174],"third-rail-coil, middling":[100,1.5,165],"third-rail-coil, practiced":[100,1.8,160],"fire-hose, middling":[100,0.1,140],"fire-hose, practiced":[100,0,137],"track-hammer, middling":[100,2.5,162],"track-hammer, practiced":[100,2.3,156]}
+	}
+}

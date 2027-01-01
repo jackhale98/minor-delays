@@ -1,7 +1,8 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { Bot, play } from '../src/bots/bot.ts';
-import { balanceOf, checkFight, checkPlaces } from '../src/content/fight.ts';
+import { checkPlaces } from '../src/content/checks/lines.ts';
+import { balanceOf, checkFight } from '../src/content/fight.ts';
 import { fightContent, REAL } from '../src/content/index.ts';
 import type { FightContent } from '../src/rules/content.ts';
 import { settled } from '../src/rules/random.ts';
