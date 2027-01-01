@@ -16,7 +16,7 @@ import { Shift } from '../src/rules/shift.ts';
 import { unseen } from '../src/rules/surroundings.ts';
 import type { Input } from '../src/rules/state.ts';
 import { near } from './parts/there.ts';
-import { board, did, f, line, places, put, RIVET, run, start, stations, STILL, thing, LINES } from './rules.ts';
+import { board, did, f, line, LINES, places, put, RIVET, run, settle, start, stations, STILL, thing } from './rules.ts';
 
 const all = Object.entries(fightContent.beyond).filter(([, b]) => !b.lights), ids = [...lines.values()].flatMap((l) => l.line.stations.map((s) => s.id)), { every, wakes } = fightContent.shifts.beyond;
 /** Every tool that can be had so far, and the one among them that keeps her feet dry. */
@@ -456,6 +456,7 @@ describe('leaving, saving and going down', () => {
 		const s = below(had), up = fightContent.rooms[f(s).room]!.uses!.find((u) => u.does === 'up')!;
 		put(s, 'crawler', 300, 150, { asleep: true });
 		Object.assign(f(s).player, { x: up.x, y: up.y + 6 });
+		settle(s);
 		expect(s.near?.does).toBe('up');
 		const { seconds } = s.run.beyond!;
 		s.goUp();
@@ -515,7 +516,7 @@ describe('what she\'s bought', () => {
 	const sale = (gives: string) => Object.entries(fightContent.upgrades).find(([, u]) => gives in u.gives && !u.weapon)![0], sim = (s: Shift) => ({ content: fightContent, run: s.run, fight: f(s) });
 	const today = (owns: string[]) => ({ kind: 'day' as const, lines: LINES, lit: [ID], tools: [BOOTS], tool: BOOTS, owns });
 	/** Up the stairs, from the room they come down to. */
-	const up = (s: Shift) => { to(s, PLACE.in); const use = fightContent.rooms[f(s).room]!.uses!.find((u) => u.does === 'up')!; Object.assign(f(s).player, { x: use.x, y: use.y + 8 }); s.goUp(); };
+	const up = (s: Shift) => { to(s, PLACE.in); const use = fightContent.rooms[f(s).room]!.uses!.find((u) => u.does === 'up')!; Object.assign(f(s).player, { x: use.x, y: use.y + 8 }); settle(s).goUp(); };
 	/** Hit once, with one cell left. */
 	const fall = (s: Shift) => { s.run.health = 1; Object.assign(f(s).player, { safe: 0, dashing: 0 }); f(s).calm = false; hurt(sim(s), { x: f(s).player.x - 9, y: f(s).player.y }, 'crawler'); };
 
@@ -771,7 +772,7 @@ describe('a place that turns once the tool in it is found', () => {
 			const up = content.rooms[place.in]!.uses!.find((u) => u.does === 'up')!;
 			Object.assign(f(s).player, { x: up.x, y: up.y + 8 });
 			// The nests on the way are still there, so it stays behind.
-			expect(s.goUp()).toBe(tool);
+			expect(settle(s).goUp()).toBe(tool);
 			expect([f(s).kind, s.run.tools]).toEqual(['stop', []]);
 		});
 		test('she\'s never standing in what comes in, and it doesn\'t hurt her when it does', () => {
