@@ -4,7 +4,7 @@
   "fits": "in",
   "width": 320,
   "top": 84,
-  "bottom": 170,
+  "bottom": 174,
   "dark": 0.42,
   "without": ["straphanger", "feeder"],
   "start": { "x": 56, "y": 140 },
