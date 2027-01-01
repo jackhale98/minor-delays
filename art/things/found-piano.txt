@@ -1,20 +1,12 @@
-# An upright piano nobody bought, and a card on top of it. It stands in the showroom until somebody takes it home.
+# An upright piano nobody has put a price on.
 # foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
 
 foot 1
 hides 28
-sign FREE
 
 [whole]
-.................................kkkkkkkkkkkkkkkkkkk....
-.................................kccccccccccccccccck....
-.................................kckkkckkcckkkckkkck....
-.................................kckccckckckccckccck....
-.................................kckkcckkcckkcckkcck....
-.................................kckccckckckccckccck....
-.................................kckccckckckkkckkkck....
-.kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkccccccccccccccccckkkk.
-kCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCkkkkkkkkkkkkkkkkkkkCCCk
+.kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.
+kCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCk
 kBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBk
 kBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBk
 kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk

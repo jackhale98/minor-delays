@@ -38,11 +38,12 @@
   "uses": [
     { "does": "up", "x": 90, "y": 190, "reach": 20 },
     { "does": "read", "x": 171, "y": 92, "reach": 22 },
-    { "does": "take", "x": 484, "y": 184, "reach": 40 },
+    { "does": "take", "x": 335, "y": 98, "reach": 18 },
     { "does": "tool", "x": 430, "y": 188, "reach": 24 }
   ],
   "things": [
     { "thing": "stairs-down", "x": 42, "y": 198, "box": [0, 160, 80, 212]},
+    { "role": "keep", "x": 335, "y": 90 },
     { "role": "page", "x": 171, "y": 88 },
     { "thing": "crossing-post", "x": 112, "y": 140 },
     { "thing": "crossing-post", "x": 508, "y": 140 }
