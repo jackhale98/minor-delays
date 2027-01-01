@@ -1,42 +1,30 @@
-# Two framed drawings leaning on each other, and a cardboard sign. They're of a station that wasn't built.
+# Two framed drawings of a station that was never built, stood on the floor one in front of the other and tipped back against whatever is behind them.
 # foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
 
 foot 1
-hides 24
-sign FREE
+hides 20
 
 [whole]
-..kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk............
-.kCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC............
-.kBwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwB............
-.kBwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwB............
-.kBwwUUUUUUUUUUUUUUUUUUUUUUUkkkkkkkkkkkkkkkkkkkkkkk.
-.kBwwUUUUUUUUUUUUUUUUUUUUUUkCCCCCCCCCCCCCCCCCCCCCCCk
-.kBwwUUUUUUUUUUUUwwwwwwwwUUkBwwwwwwwwwwwwwwwwwwwwwBk
-.kBwwUUUUUUUUUUUUwUUUUUUwUUkBwwwwwwwwwwwwwwwwwwwwwBk
-.kBwwUUUUUUUUUUUUwUUUUUUwUUkBwwUUUUUUUUUUUUUUUUUwwBk
-.kBwwUUUwwwwwwwwwwwwwwwwwwwkBwwUUUUUUUUUUUUUUUUUwwBk
-.kBwwUUUwUUUUUUUUUUUUUUUUUUkBwwUUUUUUUwwwUUUUUUUwwBk
-.kBwwUUUwUUwUUUUwUUUUwUUUUwkBwwUUUUUUUwUwUUUUUUUwwBk
-.kBwwUUUwUUUUUUUUUUUUUUUUUUkBwwUUUUUUUwwwUUUUUUUwwBk
-.kBwwUUUNNNNNNNNNNNNNNNNNNNkBwwUUUUUUwwwwwwUUUUUwwBk
-.kBwwUUUwUUUUUUUUUUUUUUUUUUkBwwUUUUwwUUUUUUwwUUUwwBk
-.kBwwUUUwUUUUUUUUUUUUUUUUUUkBwwUUUwwUUUUUUUUwwUUwwBk
-.kBwwUUUNNNNNNNNNNNNNNNNNNNkBwwUUUwUUUUUUUUUUwUUwwBk
-.kBwwUUUwUUUUUUUUUUUUUUUUUUkBwwUUwUUUUUUUUUUUUwUwwBk
-.kBwwUUUwUUwUUUUwUUUUwUUUUwkBwwUUwUUUUUUUUUUUUwUwwBk
-.kBwwUUUwUUUUUUUUUUUUUUUUUUkBwwUUwUUUUUUUUUUUUwUwwBk
-.kBwwUUUwwwwwwwwwwwwwwwwwwwkBwwUUwUUUUUUUUUUUUwUwwBk
-.kBwwUUUUUUUUUUUUUUUUUUUUUUkBwwUwUUUUUUUUUUUUUUwUwBk
-.kBwwUUUUUUUUUUUUUUUUUUUUUUkBwwUwUUUUUUUUUUUUUUwUwBk
-.kBwwUUUUUUUUUUUUUUUUUUUUUUkBwwUwUUNNNUUUNNNUUUwUwBk
-.kBwwkkkkkkkkkkkkkkkkkkkUUUkBwwUwUUNNNUUUNNNUUUwUwBk
-.kBwwkccccccccccccccccckUUUkBwwUwUUNNNUUUNNNUUUwUwBk
-.kBwwkckkkckkcckkkckkkckwwwkBwwUwwwwwwwwwwwwwwwwUwBk
-.kBwwkckccckckckccckccckwwwkBwwUUUUUUUUUUUUUUUUUUwBk
-.kBBBkckkcckkcckkcckkcckBBBkBwwUUUUUUUUUUUUUUUUUUwBk
-..kkkkckccckckckccckccckkkkkBwwUUUUUUwwwwwwUUUUUwwBk
-.....kckccckckckkkckkkck...kBwwwwwwwwwwwwwwwwwwwwwBk
-.....kccccccccccccccccck...kBwwwwwwwwwwwwwwwwwwwwwBk
-.....kkkkkkkkkkkkkkkkkkk...kBBBBBBBBBBBBBBBBBBBBBBBk
-............................kkkkkkkkkkkkkkkkkkkkkkk.
+.kkkkkkkkkkkkkkkkkkkkkkkkkkkk..............
+kCCCCCCCCCCCCCCCCCCCCCCCCCCCCk.............
+kBwwwwwwwwwwwwwwwwwwwwwwwwwwBk.............
+.kBwUUUUUUUUUUUUUUUUUUUUUUUUwBk............
+.kBwUUUUUUUUUUwwwwwwwwUUUUUUwBk............
+.kBwUUUUUUUUUUwUUUUUUwUUUUUUwBk............
+.kBwUUUUwwwwwwwwwwwwwkkkkkkkkkkkkkkkkkkk...
+.kBwUUUUwUUwUUwUUwUUkCCCCCCCCCCCCCCCCCCCk..
+.kBwUUUUwNNNNNNNNNNNkBwwwwwwwwwwwwwwwwwBk..
+..kBwUUUUwUUUUUUUUUUkBwUUUUUUUUUUUUUUUwBk..
+..kBwUUUUwNNNNNNNNNNkBwUUUUUUUwwwUUUUUwBk..
+..kBwUUUUwUUwUUwUUwUUkBwUUUUUwwwwwwwUUUwBk.
+..kBwUUUUwwwwwwwwwwwwkBwUUUUwwUUUUUwwUUwBk.
+..kBwUUUUUUUUUUUUUUUUkBwUUUwwUUUUUUUwwUwBk.
+..kBwUUUUUUUUUUUUUUUNkBwUUUwUUUUUUUUUwUwBk.
+...kBwUUUUUUUUUUUUUUUkBwUUUwUNNNUNNNUwUwBk.
+...kBwUUUUUUUUUUUUUUUkBwUUUwUNNNUNNNUwUwBk.
+...kBwUUUUUUUUUUUUUUUUkBwUUUwwwwwwwwwwwUwBk
+...kBwwwwwwwwwwwwwwwwwkBwUUUUUUUUUUUUUUUwBk
+...kBBBBBBBBBBBBBBBBBBkBwUUUUUUUUUUUUUUUwBk
+....kkkkkkkkkkkkkkkkkkkBwwwwwwwwwwwwwwwwwBk
+......................kBBBBBBBBBBBBBBBBBBBk
+.......................kkkkkkkkkkkkkkkkkkk.

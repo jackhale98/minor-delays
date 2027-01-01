@@ -1,31 +1,43 @@
-import type { Art, Folder } from './check.ts';
-import { type Frame, readPalette, readSheet } from './grids.ts';
-import { type Camp, readShades, type Rooms, together } from './places.ts';
-import type { Ride } from './ride.ts';
-import type { Outside } from './trains.ts';
-import type { Windows } from './views.ts';
+import { first, later } from 'virtual:drawings';
+import type { Art } from './check.ts';
+import { readPalette, readSheet, type Sheet } from './grids.ts';
+import { type Camp, readShades, together } from './places.ts';
 
-// Every file in art/ is a drawing. A weapon, an enemy, a twist or a thing uses the one with its own id. The front page has its own, and the logo, which the game never shows.
-const files = import.meta.glob(['/art/**/*.txt', '!/art/front/**', '!/art/logo.txt'], { eager: true, import: 'default', query: '?raw' }) as Record<string, string>;
-const folder = (name: string): Folder => Object.fromEntries(Object.entries(files).filter(([path]) => path.startsWith(`/art/${name}/`)).map(([path, text]) => {
-	try { return [path.slice(`/art/${name}/`.length, -4), readSheet(text)]; } catch (e) { throw new Error(`${path}: ${(e as Error).message}`); }
-}));
+// Every file in art/ is a drawing. A weapon, an enemy, a twist or a thing uses the one with its own id. The front page has its own, and
+// the logo, which the game never shows. The game starts without the ones that are only for a line she isn't on (scripts/by-line.ts).
 
-const places: Record<string, Record<string, Frame>> = {};
-for (const place of new Set(Object.keys(files).flatMap((path) => /^\/art\/places\/([^/]+)\//.exec(path)?.[1] ?? []))) places[place] = together(Object.values(folder(`places/${place}`)));
+const SHEETS = ['people', 'weapons', 'tools', 'enemies', 'shells', 'twists', 'things', 'pages', 'map', 'notes'] as const, KITS = { 'kit.json': 'rooms', 'outside.json': 'trains', 'windows.json': 'views', 'ride.json': 'rides' } as const;
 
-const kits = import.meta.glob('/art/places/*/kit.json', { eager: true, import: 'default' }) as Record<string, Rooms>;
-const rooms = Object.fromEntries(Object.entries(kits).map(([path, kit]) => [path.split('/')[3]!, kit]));
+/** Adds files from art/ to the drawings there are. Reading them is most of the work, so it stops for breath after each one, and they're all added at the end or none is. */
+export function* add(art: Art, files: Record<string, string>): Generator<void> {
+	const sheets: [folder: string, name: string, sheet: Sheet][] = [], kits: [place: string, kind: string, kit: never][] = [], places: Record<string, Sheet[]> = {};
+	for (const [path, text] of Object.entries(files)) {
+		const [, folder, name = '', file] = path.replace(/^\//, '').split('/') as [string, string, string?, string?];
+		if (!name) continue;
+		try {
+			if (path.endsWith('.txt')) { const sheet = readSheet(text); if (folder === 'places') (places[name] ??= []).push(sheet); else sheets.push([folder, name.slice(0, -4), sheet]); } else if (folder === 'places') kits.push([name, file!, JSON.parse(text) as never]);
+		} catch (e) { throw new Error(`${path}: ${(e as Error).message}`); }
+		yield;
+	}
+	const home: Sheet[] = [];
+	for (const [folder, name, sheet] of sheets) if (folder === 'home') home.push(sheet); else art[folder as (typeof SHEETS)[number]][name] = sheet;
+	Object.assign(art.home.sheet, together(home));
+	// Another line may have brought some of a place already.
+	for (const [place, all] of Object.entries(places)) art.places[place] = { ...art.places[place], ...together(all) };
+	// Anything else there isn't a drawing. It's a note of how one was made.
+	for (const [place, kind, kit] of kits) if (Object.hasOwn(KITS, kind)) art[KITS[kind as keyof typeof KITS]][place] = kit;
+}
 
-const trains = Object.fromEntries(Object.entries(import.meta.glob('/art/places/*/outside.json', { eager: true, import: 'default' }) as Record<string, Outside>).map(([path, out]) => [path.split('/')[3]!, out]));
+/** Drawings with only what's in these files. There have to be the ones every game starts with. */
+export function artOf(files: Record<string, string>): Art {
+	const art: Art = {
+		palette: readPalette(files['/art/palette.txt'] ?? ''), shades: readShades(files['/art/shades.txt'] ?? ''), places: {}, rooms: {}, trains: {}, views: {}, rides: {}, home: { sheet: {}, camp: JSON.parse(files['/art/home/kit.json']!) as Camp },
+		people: {}, weapons: {}, tools: {}, enemies: {}, shells: {}, twists: {}, things: {}, pages: {}, map: {}, notes: {}
+	};
+	for (const _ of add(art, files)) { /* there's nobody to keep waiting yet */ }
+	return art;
+}
+export const art = artOf(first);
 
-const views = Object.fromEntries(Object.entries(import.meta.glob('/art/places/*/windows.json', { eager: true, import: 'default' }) as Record<string, Windows>).map(([path, view]) => [path.split('/')[3]!, view]));
-const rides = Object.fromEntries(Object.entries(import.meta.glob('/art/places/*/ride.json', { eager: true, import: 'default' }) as Record<string, Ride>).map(([path, ride]) => [path.split('/')[3]!, ride]));
-
-const camp = Object.values(import.meta.glob('/art/home/kit.json', { eager: true, import: 'default' }))[0] as Camp;
-
-export const art: Art = {
-	palette: readPalette(files['/art/palette.txt'] ?? ''), shades: readShades(files['/art/shades.txt'] ?? ''), places, rooms, trains, views, rides, home: { sheet: together(Object.values(folder('home'))), camp },
-	people: folder('people'), weapons: folder('weapons'), tools: folder('tools'), enemies: folder('enemies'), shells: folder('shells'), twists: folder('twists'), things: folder('things'), pages: folder('pages'),
-	map: folder('map'), notes: folder('notes')
-};
+/** Where each line's own drawings are, by its id. There are none where everything's here already. */
+export { later };

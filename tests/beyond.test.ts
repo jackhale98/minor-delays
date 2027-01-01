@@ -680,6 +680,8 @@ describe('the page and the thing for home', () => {
 		const [other, keep] = Object.entries(fightContent.keeps).map(([id, k]) => [k.at, id] as const).find(([where]) => where && (!fightContent.beyond[where] || fightContent.beyond[where]!.by) && stations.includes(where))! as [string, string], kind = fightContent.keeps[keep]!.thing!;
 		const more = structuredClone(fightContent);
 		more.beyond[other] = structuredClone(PLACE);
+		// Moving it down takes its spot off the platform too.
+		for (const r of Object.values(more.rooms)) if (r.at === other) r.things = r.things.filter((t) => t.role !== 'keep');
 		more.weapons.another = { ...FOUND, from: other };
 		const before = lit({}, {}, other), after = lit({}, {}, other, more);
 		expect(before.hides).toBe(false);

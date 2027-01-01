@@ -73,24 +73,11 @@ describe('the art', () => {
 			[({ notes }) => { delete notes.wide; }, 'it needs "wide"']
 		] as [Parameters<typeof wrong>[0], string][]) expect(wrong(change)).toContain(said);
 	});
-	test('something for home without a sign is refused, and so are a fifth sign and a tool that doesn\'t fit the case', () => {
-		const keeps = Object.values(fightContent.keeps).flatMap((k) => (k.thing && art.things[k.thing]!.notes.sign ? [k.thing] : [])), [tool] = Object.values(fightContent.tools).flatMap((t) => t.thing ?? []), wrong = (change: (own: typeof art) => void) => { const own = structuredClone(art); change(own); return checkArt(own, fightContent).join('\n'); };
-		expect(wrong((own) => { delete own.things[keeps[0]!]!.notes.sign; })).toContain(`art/things/${keeps[0]}: it's something for home, so it needs a cardboard sign`);
-		// The one a place draws its own way too.
-		expect(wrong((own) => { const id = keeps[0]!, plain = structuredClone(own.things[id]!); delete plain.notes.sign; own.things['drawn-again'] = plain; const room = own.rooms.flooded!['flooded-tank']!; if (!('kinds' in room)) room.looks = { [id]: 'drawn-again' }; })).toContain('art/things/drawn-again: it\'s something for home');
-		expect(wrong((own) => { keeps.slice(0, 5).forEach((id, i) => { own.things[id]!.notes.sign = [`SIGN${i}`]; }); })).toMatch(/there are \d different signs on things for home, and 4 is the most/);
-		expect(wrong((own) => { own.things[tool!]!.notes.sign = ['FREE']; })).toContain(`art/things/${tool}: only something for home has a sign on it`);
+	test('a tool that doesn\'t fit the case is refused', () => {
+		const [tool] = Object.values(fightContent.tools).flatMap((t) => t.thing ?? []), wrong = (change: (own: typeof art) => void) => { const own = structuredClone(art); change(own); return checkArt(own, fightContent).join('\n'); };
 		for (const grow of [(rows: string[]) => rows.map((r) => r.padEnd(21, 'k')), (rows: string[]) => [...rows, ...Array<string>(9).fill(rows[0]!)]]) expect(wrong((own) => { const { whole } = own.things[tool!]!.frames; whole!.rows = grow(whole!.rows); })).toContain('and the case tools lie in only has room for 20 by 17');
 		expect(wrong((own) => { delete own.tools.case; })).toContain('There\'s no art/tools/case.txt');
 		expect(wrong((own) => { delete own.people['track-walker']!.frames.found!.notes.holds; })).toContain('it needs a "holds" note');
-	});
-	test('a sign says what its note says it does', () => {
-		const LETTERS: Record<string, string> = { F: 'kkk kcc kkc kcc kcc', R: 'kkc kck kkc kck kck', E: 'kkk kcc kkc kcc kkk', W: 'kccck kccck kckck kckck ckckc', O: 'kkk kck kck kck kkk', K: 'kck kck kkc kck kck', S: 'kkk kcc kkk cck kkk', N: 'kcck kkck kckk kcck kcck', B: 'kkc kck kkc kck kkc', U: 'kck kck kck kck kkk', G: 'kkk kcc kck kck kkk', ' ': 'c c c c c' };
-		const signed = Object.entries(art.things).filter(([, { notes }]) => notes.sign);
-		for (const [id, { notes, frames }] of signed) {
-			const letters = [...notes.sign!.join(' ')].map((c) => LETTERS[c]!.split(' ')), word = Array.from({ length: 5 }, (_, y) => letters.map((l) => l[y]).join('c')), { rows } = frames.whole!;
-			expect(rows.some((_, y) => [...rows[0]!].some((_, x) => word.every((r, j) => rows[y + j]?.startsWith(r, x)))), id).toBe(true);
-		}
 	});
 	test('a file is notes, then frames with notes of their own', () => {
 		expect(readSheet('# hello\nfeet 24\n\n[a]\nweapon down 3 -4\n.k\nkk\n[b]\nk')).toEqual({ notes: { feet: [24] }, frames: { a: { notes: { weapon: ['down', 3, -4] }, rows: ['.k', 'kk'] }, b: { notes: {}, rows: ['k'] } } });

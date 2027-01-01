@@ -24,7 +24,7 @@ async function draw() {
 	page.on('pageerror', (e) => (broken ||= e.message.trim()));
 	for (let room; (room = rooms.shift()); broken = '') {
 		await page.goto(`${at}/play/?${new URLSearchParams({ test: '', room, ...look })}`);
-		for (let i = 0; i < 80 && !broken && !(await page.evaluate(() => (document.querySelector('canvas')?.width ?? 0) > 300)); i++) await page.waitForTimeout(100);
+		for (let i = 0; i < 80 && !broken && !(await page.evaluate(() => (document.querySelector('main[aria-busy=false] canvas')?.width ?? 0) > 300)); i++) await page.waitForTimeout(100);
 		await page.waitForTimeout(broken ? 0 : Number(wait) * 1000);
 		if (broken) { console.error(`${room}: ${broken}`); process.exitCode = 1; continue; }
 		const file = `pictures/${[room, ...Object.values(look), size].join('-')}.png`;

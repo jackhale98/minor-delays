@@ -13,7 +13,7 @@
 	const { map, art } = $derived(game), { system } = $derived(map);
 	const FONT = '"Barlow Semi Condensed"', SIGNS = '"Pixelify Sans"', pen = document.createElement('canvas').getContext('2d')!;
 	let wall: HTMLElement, canvas: HTMLCanvasElement;
-	let screen = $state<Page>(page(568, 260, 1)), fonts = $state(0), board = $state(0), button = $state({ width: 0, height: 0 }), pin = $state({ width: 0, height: 0 }), slide = $state(0), finger = $state(false), flicker = $state(false);
+	let screen = $state<Page>(page(568, 260, 1)), fonts = $state(0), board = $state(0), button = $state({ width: 0, height: 0 }), pin = $state({ width: 0, height: 0 }), finger = $state(false), flicker = $state(false);
 
 	const em = $derived(lettering(screen)), big = $derived(signing(screen));
 	const written = (size: number, family: string): Letters => { fonts; const { dot } = screen, font = `700 ${size}px ${family}`; return { size: size / dot, wide: (text) => { pen.font = font; return pen.measureText(text).width / dot; } }; };
@@ -25,7 +25,7 @@
 	const raised = $derived(!map.up && game.feed !== 'live' ? board : 0);
 	/** What the names and the signs keep clear of. */
 	const busy = $derived.by((): Box[] => { const { dot } = screen; return [{ x: 0, y: 0, w: screen.left + 4 + button.width / dot, h: screen.top + 4 + button.height / dot }, ...(posted.length ? [{ x: screen.width - screen.right - 11 - pin.width / dot, y: screen.height - screen.bottom - 13 - (raised + pin.height) / dot, w: 11 + pin.width / dot, h: 13 + (raised + pin.height) / dot }] : [])]; });
-	const shape = $derived(map.up ? close(system, screen, map.up, letters, game.home, screen.height - screen.bottom - (board ? board / screen.dot + 4 : 0), slide, trouble) : whole(system, screen));
+	const shape = $derived(map.up ? close(system, screen, map.up, letters, game.home, screen.height - screen.bottom - (board ? board / screen.dot + 4 : 0), map.slide, trouble) : whole(system, screen));
 	const layout = $derived(arrange(system, screen, shape, showing, letters, art, busy));
 
 	/** Stepping from one view to the other. */
@@ -63,7 +63,7 @@
 	});
 
 	/** Keeps the picked stop on the screen, on a line too long for it. */
-	function follow() { const s = layout.stops.get(map.picked); if (s && shape.reach) slide = Math.min(shape.reach, Math.max(0, s.x + Math.min(slide, shape.reach) - (screen.left + screen.width - screen.right) / 2)); }
+	function follow() { const s = layout.stops.get(map.picked); if (s && shape.reach) map.slide = Math.min(shape.reach, Math.max(0, s.x + Math.min(map.slide, shape.reach) - (screen.left + screen.width - screen.right) / 2)); }
 	/** Straight to a station with something wrong, and what it is. */
 	const find = (id: string) => { sheet = false; game.look(() => map.show(game.troubles.find(({ line, alerts }) => troubled(line, alerts).has(id))!.line.id, id)); follow(); };
 	const choose = (id: string | null) => { if (id && !map.up && trouble.has(id)) return find(id); if (id && map.up && game.goTo(map.up, id)) return; game.look(() => map.choose(id)); follow(); };
@@ -90,11 +90,11 @@
 	/** Where a finger went down, and how far the line had slid by then. */
 	let down: { x: number; slide: number; dragged: boolean } | null = null;
 	const under = (e: PointerEvent) => { const r = wall.getBoundingClientRect(); return touched(layout, (e.clientX - r.left) / screen.dot, (e.clientY - r.top) / screen.dot); };
-	function press(e: PointerEvent) { if (!game.settled || moving) return; wall.setPointerCapture(e.pointerId); down = { x: e.clientX, slide: Math.min(slide, shape.reach), dragged: false }; finger = e.pointerType !== 'mouse'; map.over = under(e); }
+	function press(e: PointerEvent) { if (!game.settled || moving) return; wall.setPointerCapture(e.pointerId); down = { x: e.clientX, slide: Math.min(map.slide, shape.reach), dragged: false }; finger = e.pointerType !== 'mouse'; map.over = under(e); }
 	function move(e: PointerEvent) {
 		if (moving || (!down && e.pointerType !== 'mouse')) return;
 		const by = down ? (down.x - e.clientX) / screen.dot : 0;
-		if (down && shape.reach && (down.dragged || Math.abs(by) > 5)) { down.dragged = true; map.over = null; slide = Math.min(shape.reach, Math.max(0, down.slide + by)); } else map.over = under(e);
+		if (down && shape.reach && (down.dragged || Math.abs(by) > 5)) { down.dragged = true; map.over = null; map.slide = Math.min(shape.reach, Math.max(0, down.slide + by)); } else map.over = under(e);
 	}
 	function lift(e: PointerEvent) { if (down && !down.dragged) choose(under(e)); down = null; finger = false; }
 

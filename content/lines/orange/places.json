@@ -5,7 +5,7 @@
     "to": "place-masta",
     "open": true,
     "madeOf": { "seats": "seat-orange", "screen": "screen", "loose": "suitcase", "page": "plaque" },
-    "but": { "place-forhl": { "page": "potting-bench" }, "place-grnst": { "page": "guest-book" } },
+    "but": { "place-forhl": { "page": "potting-bench" }, "place-grnst": { "page": "guest-book" }, "place-sbmnl": { "page": "brook-log" }, "place-jaksn": { "page": "loose-sheet-held" }, "place-rcmnl": { "page": "journal-drum" }, "place-rugg": { "page": "notice-board-worn" }, "place-masta": { "page": "journal-desk" } },
     "wears": {
       "crawler": "camera",
       "lamp-eater": "screen",
