@@ -97,13 +97,13 @@ export class Scene {
 		this.#water = new Water(pic);
 		this.#growth = new Growths(pic, this.#water);
 		this.#her = new Her(pic, this.#water);
-		this.#things = new Things(pic, this.#water, this.#her, (run, fight, t, s, hides) => this.#behind(run, fight, t, s, hides));
+		this.#things = new Things(pic, this.#water, this.#her, (run, fight, t, s, hides, thin) => this.#behind(run, fight, t, s, hides, thin));
 		this.#dark = new Dark(pic, this.#things, this.#growth);
 		pic.parts = this.#does();
 	}
 	get view(): View { return this.#pic.view; }
 	set view(v: View) { this.#pic.view = v; }
-	#does(): Parts { return new Parts({ g: this.#pic.g, art: this.art, sprites: this.sprites, calm: this.calm, once: this.#once, hour: () => this.#pic.sky, behind: ({ run, fight }, at, image) => this.#behind(run, fight, at, { image, x: -image.width / 2, y: -image.height }, image.width / 2) }); }
+	#does(): Parts { return new Parts({ g: this.#pic.g, art: this.art, sprites: this.sprites, calm: this.calm, once: this.#once, hour: () => this.#pic.sky, behind: ({ run, fight }, at, image, thin) => this.#behind(run, fight, at, { image, x: -image.width / 2, y: -image.height }, image.width / 2, thin) }); }
 
 	/** The size of the screen in its own pixels, and what's over the edges of it. */
 	resize(width: number, height: number, clear: Clear = { left: 0, right: 0, top: 0, buttons: 0 }): View {
@@ -390,7 +390,7 @@ export class Scene {
 		for (const t of this.#things.stands(run)) if (!off(t)) all.push([t.y, () => (this.content.things[t.kind]?.hides ? this.#things.cover(fight, t) : this.#things.draw(run, fight, t))]);
 		const shuts = pic.dressed?.layout.shuts;
 		if (shuts) for (const { x, y, way, thing } of pic.shut?.left ?? []) all.push([y, () => pic.put(this.sprites.still('things', thing ?? shuts, way), x, y)]);
-		for (const e of fight.growth) if (!isBoss(this.content, e.kind) && !this.content.enemies[e.kind]!.overhead && !unseen({ content: this.content, fight }, e) && !pic.parts.away({ content: this.content, fight }, e)) { const at = pic.growing.place(e); all.push([pic.parts.flat({ content: this.content, fight }, e) < 1 ? at.depth - FLAT : at.depth, () => this.#growth.draw(fight, e, at.x, at.y)]); if (e.nest && pic.parts.shut({ content: this.content, fight }, e)) all.push([at.depth + 0.5, () => { const s = this.sprites.growth(pic.worn(e), 'move1'); this.#behind(run, fight, at, s, s.image.width / 2, true); }]); }
+		for (const e of fight.growth) if (!isBoss(this.content, e.kind) && !this.content.enemies[e.kind]!.overhead && !unseen({ content: this.content, fight }, e) && !pic.parts.away({ content: this.content, fight }, e)) { const at = pic.growing.place(e); all.push([pic.parts.flat({ content: this.content, fight }, e) < 1 ? at.depth - FLAT : at.depth, () => this.#growth.draw(fight, e, at.x, at.y)]); if (e.nest && pic.parts.shut({ content: this.content, fight }, e)) all.push([at.depth + 0.5, () => { const s = this.sprites.growth(pic.worn(e), 'move1'); this.#behind(run, fight, at, s, s.image.width / 2, 0, true); }]); }
 		if (pic.boss) all.push(...pic.boss.arms(fight));
 		if (!this.#her.warned(fight)) all.push(...this.#her.rolling(run, fight));
 		all.push(...pic.parts.stands({ content: this.content, run, fight }));
@@ -405,8 +405,8 @@ export class Scene {
 		if (bait && !bait.copy) all.push([bait.y, () => { pic.shadow(bait.x, bait.y, 8); pic.put(this.sprites.still('tools', 'cell', Math.floor(bait.left * (6 + (3.4 - bait.left) * 4)) % 2 ? 'lit' : 'whole'), bait.x, bait.y - (bait.by === undefined ? 0 : 15)); }]);
 		for (const [, draw] of all.sort((a, b) => a[0] - b[0])) draw();
 	}
-	/** Whoever is behind something shows through it as an outline. With `only`, that's just her. */
-	#behind(run: Run, fight: Fight, t: { x: number; y: number }, s: Pick<Sprite, 'image' | 'x' | 'y'>, hides: number, only = false): void {
+	/** Whoever is behind something shows through it as an outline. Nobody can see a pale one on something pale, so that has a `thin` note: how much of them shows through it, with a dark outline. With `only`, that's just her. */
+	#behind(run: Run, fight: Fight, t: { x: number; y: number }, s: Pick<Sprite, 'image' | 'x' | 'y'>, hides: number, thin = 0, only = false): void {
 		const pic = this.#pic;
 		const { g } = pic, behind = (e: { x: number; y: number }) => e.y < t.y && t.y - e.y < s.image.height && Math.abs(e.x - t.x) < hides + 9;
 		const growth = only ? [] : fight.growth.filter((e) => !isBoss(this.content, e.kind) && e.rides === undefined && !unseen({ content: this.content, fight }, e));
@@ -415,8 +415,11 @@ export class Scene {
 		g.beginPath();
 		g.rect(Math.round(t.x) - hides, Math.round(t.y) + s.y, hides * 2, s.image.height);
 		g.clip();
-		for (const e of growth) if (behind(e)) { const at = pic.growing.place(e); if (at.depth < t.y) this.#growth.draw(fight, e, at.x, at.y, true); }
-		if (behind(fight.player) && !this.#her.upon(fight)) this.#her.you(run, fight, true);
+		for (const [look, much] of thin ? [['plain', thin], ['ink', 1]] as const : [['edge', 1]] as const) {
+			g.globalAlpha = much;
+			for (const e of growth) if (behind(e)) { const at = pic.growing.place(e); if (at.depth < t.y) this.#growth.draw(fight, e, at.x, at.y, look); }
+			if (behind(fight.player) && !this.#her.upon(fight)) this.#her.you(run, fight, look);
+		}
 		g.restore();
 	}
 

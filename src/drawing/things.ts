@@ -29,7 +29,7 @@ export function tall(pic: Picture, t: ThingHere): number {
 
 /** What stands, lies or hangs in a room. */
 export class Things {
-	constructor(private readonly pic: Picture, private readonly water: Water, private readonly her: Her, /** Outlines whoever's behind one. */ private readonly behind: (run: Run, fight: Fight, t: { x: number; y: number }, s: Pick<Sprite, 'image' | 'x' | 'y'>, hides: number) => void) {}
+	constructor(private readonly pic: Picture, private readonly water: Water, private readonly her: Her, /** Outlines whoever's behind one. */ private readonly behind: (run: Run, fight: Fight, t: { x: number; y: number }, s: Pick<Sprite, 'image' | 'x' | 'y'>, hides: number, thin?: number) => void) {}
 
 	/** What's there for show, as if it were in the rules. A chalk mark goes once what it's for is there. */
 	stands(run: Run): ThingHere[] {
@@ -84,7 +84,7 @@ export class Things {
 		if (lamps) this.#board(run, lamps.map(Number), Math.round(t.x) + s.x, Math.round(t.y) + s.y);
 		// What she's hung up in a cabinet in place of what was in it.
 		if (arms && holds && !hers) { const [x, up] = arms.map(Number); stamp(g, this.pic.art.palette, this.pic.art.weapons[holds]!.frames.dropped!, t.x + x!, t.y - up!); }
-		this.behind(run, fight, t, s, note(this.pic.art.things[drawing]!.notes, 'hides', 0));
+		this.behind(run, fight, t, s, note(this.pic.art.things[drawing]!.notes, 'hides', 0), note(this.pic.art.things[drawing]!.notes, 'thin', 0));
 	}
 	/** Something high enough to hide in. It moves when somebody goes through it, and now and then when something's asleep in it. */
 	cover(fight: Fight, t: ThingHere): void {

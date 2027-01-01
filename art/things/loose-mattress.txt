@@ -1,7 +1,8 @@
 # A mattress on its long side: one plain slab, buttoned. Whatever sticks in it is drawn on by the part that slides it.
 
 foot 3
-hides 32
+hides 41
+thin 0.5
 
 [whole]
 ..................................................................................

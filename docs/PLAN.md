@@ -749,7 +749,7 @@ Fights that aren't on the platform, because of the rule that a fight has to make
 | Why | It got into the boxes | It got into the trolley shop |
 | Crawler | A cardboard box, upside down | A trolley's gong |
 | Lamp-eater | A lampshade, lamp still on | A lit destination sign |
-| Door-holder | A fridge door, magnets and all | A freight car door |
+| Door-holder | A fridge door, held inside out, with its shelves still full | A freight car door |
 | Feeder | A power strip | A trolley motor |
 | Twist | **Fragile.** It says so on the box. When it dies, what was in the box goes rolling the way you were shooting | **Shy.** It shuts its eyes, so in the dark it's gone until it moves |
 
