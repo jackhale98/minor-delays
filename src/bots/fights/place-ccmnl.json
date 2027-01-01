@@ -1,0 +1,6 @@
+{
+	"tries": 24,
+	"fights": {
+		"place-ccmnl": {"rivet-gun, middling":[58,4.8,45],"rivet-gun, practiced":[100,2.1,53],"third-rail-coil, middling":[75,5.4,49],"third-rail-coil, practiced":[100,2,51],"fire-hose, middling":[67,4.3,47],"fire-hose, practiced":[100,1.1,49],"track-hammer, middling":[92,3.9,35],"track-hammer, practiced":[88,3.1,35]}
+	}
+}

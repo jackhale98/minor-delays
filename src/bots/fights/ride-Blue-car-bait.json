@@ -1,0 +1,6 @@
+{
+	"tries": 24,
+	"fights": {
+		"ride-Blue/car-bait": {"rivet-gun, middling":[100,0.3,125],"rivet-gun, practiced":[100,0.3,125],"third-rail-coil, middling":[92,3,131],"third-rail-coil, practiced":[96,2.8,132],"fire-hose, middling":[100,0.1,125],"fire-hose, practiced":[100,0.1,126],"track-hammer, middling":[100,2,128],"track-hammer, practiced":[100,1.4,128]}
+	}
+}

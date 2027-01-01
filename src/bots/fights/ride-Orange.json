@@ -1,0 +1,6 @@
+{
+	"tries": 24,
+	"fights": {
+		"ride-Orange": {"rivet-gun, middling":[100,0.4,139],"rivet-gun, practiced":[100,0.2,140],"third-rail-coil, middling":[100,2.3,160],"third-rail-coil, practiced":[96,2.6,158],"fire-hose, middling":[100,0.1,132],"fire-hose, practiced":[100,0,133],"track-hammer, middling":[88,2.7,136],"track-hammer, practiced":[100,2.3,136]}
+	}
+}

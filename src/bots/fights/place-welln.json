@@ -1,0 +1,7 @@
+{
+	"tries": 24,
+	"fights": {
+		"place-welln": {"fire-hose, middling":[92,5.3,45],"fire-hose, practiced":[100,2,85],"rivet-gun, middling":[79,4.3,53],"rivet-gun, practiced":[100,2,74],"third-rail-coil, middling":[100,5.2,49],"third-rail-coil, practiced":[100,2.7,98],"track-hammer, middling":[100,3.3,31],"track-hammer, practiced":[100,3.4,58]},
+		"place-welln/repair-shop": {"fire-hose, middling":[100,0.5,44],"fire-hose, practiced":[100,0.4,44],"track-hammer, middling":[100,1.8,34],"track-hammer, practiced":[100,0.8,37],"rivet-gun, middling":[100,0.8,65],"rivet-gun, practiced":[96,0.9,62],"third-rail-coil, middling":[100,1.5,75],"third-rail-coil, practiced":[100,1.8,76]}
+	}
+}

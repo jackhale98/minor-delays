@@ -1,0 +1,7 @@
+{
+	"tries": 24,
+	"fights": {
+		"place-wondl": {"rivet-gun, middling":[100,2.2,51],"rivet-gun, practiced":[100,1.5,39],"third-rail-coil, middling":[100,3.2,47],"third-rail-coil, practiced":[100,2,41],"fire-hose, middling":[100,1.7,43],"fire-hose, practiced":[100,0.8,40],"track-hammer, middling":[100,1.3,35],"track-hammer, practiced":[100,1,37]},
+		"place-wondl-end": {"rivet-gun, middling":[0,8.5,0],"rivet-gun, practiced":[58,6.5,103],"third-rail-coil, middling":[33,8.6,96],"third-rail-coil, practiced":[75,6,98],"fire-hose, middling":[4,8.8,116],"fire-hose, practiced":[67,6.8,113],"track-hammer, middling":[8,8.7,75],"track-hammer, practiced":[71,6.6,86]}
+	}
+}

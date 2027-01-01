@@ -1,0 +1,6 @@
+{
+	"tries": 24,
+	"fights": {
+		"ride-Blue/car-garden": {"rivet-gun, middling":[96,0.8,125],"rivet-gun, practiced":[96,0.5,125],"third-rail-coil, middling":[75,4.2,135],"third-rail-coil, practiced":[92,4.1,134],"fire-hose, middling":[100,0.5,125],"fire-hose, practiced":[100,0.4,126],"track-hammer, middling":[96,1.4,128],"track-hammer, practiced":[100,1.3,128]}
+	}
+}

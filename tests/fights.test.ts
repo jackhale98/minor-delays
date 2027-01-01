@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { allIn, bouts, fight, judge, kitFor, score } from '../src/bots/fights.ts';
+import { allIn, bouts, fight, judge, kitFor, savedIn, score } from '../src/bots/fights.ts';
 import { fightContent, home } from '../src/content/index.ts';
 import { bossOf } from '../src/rules/boss.ts';
 import { roomOf } from '../src/rules/cars.ts';
@@ -20,6 +20,14 @@ test('so is every room with nests that\'s past the first one, and every kind of 
 	expect(inner.length).toBeGreaterThan(0);
 	expect(of('room').map((b) => b.room)).toEqual(expect.arrayContaining(inner));
 	expect(of('ride').flatMap((b) => b.room ?? [])).toEqual(Object.values(fleets).flatMap((f) => Object.keys(f?.special ?? {}).filter((id) => !rooms[id]!.hidden)));
+});
+test('how they last went is kept in a file for each station and each kind of ride, so two people at two stations never change the same one', () => {
+	const files = import.meta.glob<{ fights: Record<string, unknown> }>('../src/bots/fights/*.json', { eager: true, import: 'default' }), kept = Object.entries(files).flatMap(([path, { fights }]) => Object.keys(fights).map((id) => [id, path.slice(path.lastIndexOf('/') + 1, -5)]));
+	expect(kept.length).toBeGreaterThan(0);
+	for (const [id, file] of kept) expect([id, savedIn(id!)]).toEqual([id, file]);
+	for (const { id, kind, at } of all) if (kind === 'station' || kind === 'room' || kind === 'end') expect([id, savedIn(id)]).toEqual([id, at]);
+	const rides = of('ride').map((b) => savedIn(b.id));
+	expect(new Set(rides).size).toBe(rides.length);
 });
 test('a ride in one kind of car is all in that kind', () => {
 	for (const { line, room } of of('ride').filter((b) => b.room)) for (const car of ['1424', '0708', 'a trip/3']) expect(roomOf(allIn(fightContent, line, room!), line, car)).toBe(room);
