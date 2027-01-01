@@ -11,6 +11,8 @@ import { everywhere, fitted } from './everywhere.ts';
 import { apart, arrive, at, CRAWLER, hereOf, outAndBack, partOf, place, rang } from './there.ts';
 
 const [ID, ROOM] = Object.entries(fightContent.rooms).find(([, r]) => r.does?.some((p) => p.do === 'forks'))!, PART = partOf(ROOM, 'forks'), BOARD = PART.board;
+// No room says this now, since the button shows it, but a part still can.
+PART.hint = 'Here\'s what it does.';
 const AT = Object.keys(fightContent.beyond).find((s) => fightContent.beyond[s]!.in === ID)!;
 const sim = (s: Shift) => ({ content: s.content, run: s.run, fight: f(s) });
 everywhere((room) => fitted(room, (left, top, right, bottom): Forks => { const y = (top + bottom) / 2, x = (left + right) / 2; return { ...PART, wide: Math.min(20, bottom - top), from: { x, y }, board: { x, y }, beds: [[{ x, y }, { x: right, y }], [{ x, y }, { x: left, y }]] }; }));

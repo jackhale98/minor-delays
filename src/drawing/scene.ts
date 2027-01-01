@@ -59,6 +59,8 @@ export interface Station { name: string; color: string; /** The line's three on 
 /** What the rules don't know, and the picture needs. */
 export interface Extras { /** Whether there's something here she hasn't read, or below here she hasn't found. It catches the light, or the way down to it does. */ unread?: boolean; /** Whether she can pay for something at whatever's here that sells things. */ enough?: boolean; /** The tool she's just picked up, by the thing it looks like. She holds it up. */ holds?: string | null; /** How far she's got, from 0 to 1, if she's on her way up to the street. */ climbs?: number | null; train: TrainHere | null; /** The next one due, to get it painted before it's seen. */ soon?: TrainId | null; /** The same at the bottom edge, where there's a track there too. */ below?: Pick<Extras, 'train' | 'soon'>; /** Whether the sign's up over a platform, with nothing in on the track below. */ sign?: boolean; /** Which ends of the platform are ways out, because nothing's due that way. */ exits: { down: boolean; up: boolean }; /** Where she goes up to the street, if there's a bus from here. */ stairs?: Use | null; /** Behind a menu nothing moves, so the picture mustn't be caught mid-shake. */ still?: boolean; /** What a station is called, by its id. */ name: (station: string) => string; /** The real trains she meets on a quiet ride. Only ones that are really out there. */ meets?: readonly Meeting[]; stick: { x: number; y: number; pushX: number; pushY: number } | null }
 
+/** The row for the arrow out of an end that has stairs in it. */
+const BY_STAIRS = 152;
 const PERSON = 'track-walker';
 /** How far out the ring round her feet is that says how far something heavy's wound up. It's wider than a mark of where something's about to land on her, so both can be seen. */
 const AROUND = { across: 19, deep: 10, dots: 16 };
@@ -427,10 +429,15 @@ export class Scene {
 	#quiet(fight: Fight): boolean { return fight.kind === 'station' && !this.content.rooms[fight.room]!.nests && this.#where!.kind !== 'stop'; }
 	/** The only way on from there. */
 	#onward(fight: Fight): Use | undefined { return this.#quiet(fight) ? this.content.rooms[fight.room]!.uses?.find((u) => u.does === 'down') : undefined; }
-	/** An arrow on the floor by it, once nothing's in the way. */
+	/** An arrow on the floor by it, once nothing's in the way. A way in with walls round it has its arrow by the left-hand end, which is the open one. */
 	#wayIn(fight: Fight): void {
 		const at = this.#onward(fight), up = this.calm ? 0 : Math.round(Math.sin(fight.time * 4) * 1.5);
-		if (at && !fight.growth.length) for (const [i, w] of [10, 6, 2].entries()) block(this.#g, this.art.palette[this.#blink(1.5) ? 'y' : 'Y']!, at.x - w / 2, at.y + 14 + up - i * 2 + 4, w, 2);
+		if (!at || fight.growth.length) return;
+		const box = fight.things.find((t) => t.box && t.x === at.x && t.y === at.y)?.box, color = this.art.palette[this.#blink(1.5) ? 'y' : 'Y']!;
+		for (const [i, w] of [10, 6, 2].entries()) {
+			if (box) block(this.#g, color, box[0] - 14 + up + i * 2, at.y - 9 - w / 2, 2, w);
+			else block(this.#g, color, at.x - w / 2, at.y + 14 + up - i * 2 + 4, w, 2);
+		}
 	}
 	/** What covers one end of the room. Whatever's in the air is in front of anybody in it. */
 	#fills(fight: Fight, where: 'floor' | 'air'): void {
@@ -482,8 +489,8 @@ export class Scene {
 		for (const [open, x, way] of [[exits.down, 12, -1], [exits.up, fight.width - 12, 1]] as const) if (open) for (const [i, h] of [10, 6, 2].entries()) block(g, arrow, x + way * i * 2, this.#outAt(fight, way) - h / 2, 2, h);
 	}
 
-	/** How far down the end of a platform the way out of it is. */
-	#outAt({ room, top, bottom }: Fight, way: number): number { return this.content.rooms[room]!.sides?.[way < 0 ? 'left' : 'right'] ?? (top + bottom) / 2; }
+	/** How far down the end of a platform the way out of it is. Where something takes up the right-hand end, it's lower, in front of that. */
+	#outAt({ room, things, width, top, bottom }: Fight, way: number): number { return this.content.rooms[room]!.sides?.[way < 0 ? 'left' : 'right'] ?? (way > 0 && things.some((t) => t.box && t.box[2] >= width) ? BY_STAIRS : (top + bottom) / 2); }
 	/** An arrow to the stairs up to the street. While they're out of sight it's at that edge of the screen, over whatever's there and between the buttons, and once she's at them she doesn't need it. */
 	#wayUp({ player, top, bottom }: Fight, { x, y, reach, way }: Use, cx: number): void {
 		if (Math.hypot(player.x - x, player.y - y) < reach) return;
@@ -750,7 +757,7 @@ export class Scene {
 			if (dim && this.#lit > 0 && (!this.#room!.then || this.#under(this.#room!.then, t))) { this.#g.globalAlpha = this.#lit; this.#put(this.sprites.cased(t.kind, false), t.x, t.y); this.#g.globalAlpha = 1; }
 			return this.#behind(run, fight, t, s, note(this.art.tools.case!.notes, 'hides', 0));
 		}
-		const g = this.#g, { health } = this.content.things[t.kind] ?? {}, drawing = this.#dressed?.layout.looks?.[t.kind] ?? (this.#where!.open ? this.art.things[t.kind]!.notes.open?.[0]?.toString() : undefined) ?? t.kind, how = frameOf(t.health, health, (this.art.things[drawing]!.notes.fits ? unlockable({ content: this.content, run, fight }).length > 0 : this.#unread) && !this.calm && !!this.art.things[drawing]!.frames.glint, fight.time), { arms } = this.art.things[drawing]!.notes, holds = arms && hung(this.content, run), hers = !!holds && this.content.weapons[holds]!.from === run.at.station, worn = arms ? (hers ? 'whole' : 'bare') : selling(this.art.things[drawing]!.frames, this.#sold, this.#enough) ?? (how !== 'whole' ? how : this.#quiet(fight) && this.art.things[drawing]!.frames.grown ? 'grown' : this.#way(drawing, t)), still = (id: string, look?: 'dim') => this.sprites.still('things', id, worn, false, look, this.#sky), s = still(drawing);
+		const g = this.#g, { health, stairs } = this.content.things[t.kind] ?? {}, drawing = this.#dressed?.layout.looks?.[t.kind] ?? (this.#where!.open ? this.art.things[t.kind]!.notes.open?.[0]?.toString() : undefined) ?? t.kind, how = frameOf(t.health, health, (this.art.things[drawing]!.notes.fits ? unlockable({ content: this.content, run, fight }).length > 0 : this.#unread) && !this.calm && !!this.art.things[drawing]!.frames.glint, fight.time), { arms } = this.art.things[drawing]!.notes, holds = arms && hung(this.content, run), hers = !!holds && this.content.weapons[holds]!.from === run.at.station, worn = arms ? (hers ? 'whole' : 'bare') : selling(this.art.things[drawing]!.frames, this.#sold, this.#enough) ?? (how !== 'whole' ? how : (this.#quiet(fight) || (fight.kind === 'station' && stairs)) && this.art.things[drawing]!.frames.grown ? 'grown' : this.#way(drawing, t)), still = (id: string, look?: 'dim') => this.sprites.still('things', id, worn, false, look, this.#sky), s = still(drawing);
 		// Growth is never in the dark, and what stands in the water has it round its foot.
 		if (this.content.things[t.kind]?.grows) { const deep = this.#deep(fight, t), it = () => this.#put(s, t.x, t.y); return deep ? wading(g, t.x, t.y, deep.up ?? 5, s.image.width - 6, deep.letters, this.art.palette, fight.time, this.calm, it) : it(); }
 		if (!this.art.things[drawing]!.notes.rise && !this.art.things[drawing]!.notes.climbs) this.#shadow(t.x, t.y + note(this.art.things[drawing]!.notes, 'shadow', 1), t.size * 2 + 4);

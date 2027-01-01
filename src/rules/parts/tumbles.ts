@@ -7,7 +7,7 @@ import { random } from '../random.ts';
 import type { Sim } from '../state.ts';
 
 type At = { x: number; y: number };
-/** Barrels, or anything else that rolls, come down the room from the top of it. Up to `most` of them are side by side, and there's a new lot `every` so many seconds. Each is at the top for `warns` seconds before it comes, and this `share` of them are over where she is. Any wall that stops shots stops one, and it goes back up the way it came. `wide` is across it. `damage` is what growth takes, except for the kinds they roll straight past, in `misses`. */
+/** Barrels, or anything else that rolls, come down the room from the top of it. Up to `most` of them are side by side, and there's a new lot `every` so many seconds. Each is at the top for `warns` seconds before it comes, and this `share` of them are over where she is. A wall stops one, and it goes back up the way it came, unless it's low enough to go over and lets shots by. `wide` is across it. `damage` is what growth takes, except for the kinds they roll straight past, in `misses`. */
 export interface Tumbles { do: 'tumbles'; thing: string; every: number; warns: number; speed: number; wide: number; most: number; share: number; damage: number; misses?: string[]; sounds?: Noises }
 /** One of them. It waits at the top for `left` seconds, and then its foot is at `y`. It's `back` once something has stopped it. */
 export interface Barrel extends At { left: number; back: boolean; hit: number[] }
@@ -26,7 +26,7 @@ const KNOCKS = { along: 120, aside: 90, stun: 0.6 };
 
 /** How far down the room one at `x` gets before a wall stops it, from `y`. */
 export function stopsAt({ fight, content }: Pick<Sim, 'fight' | 'content'>, { wide }: Tumbles, { x, y }: At): number {
-	return Math.min(Infinity, ...fight.things.flatMap((t) => { const { solid, stops } = content.things[t.kind]!; return t.box && solid && stops?.includes('shots') && x > t.box[0] - wide / 2 && x < t.box[2] + wide / 2 && t.box[1] >= y - DEEP ? [t.box[1]] : []; }));
+	return Math.min(Infinity, ...fight.things.flatMap((t) => { const { solid, stops, over } = content.things[t.kind]!; return t.box && solid && (stops?.includes('shots') || !over) && x > t.box[0] - wide / 2 && x < t.box[2] + wide / 2 && t.box[1] >= y - DEEP ? [t.box[1]] : []; }));
 }
 export const begins = ({ every }: Tumbles): Barrels => ({ next: Math.min(every, FIRST), all: [] });
 

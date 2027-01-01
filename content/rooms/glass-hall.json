@@ -7,7 +7,7 @@
   "bottom": 170,
   "dark": 0.3,
   "start": {
-    "x": 66,
+    "x": 114,
     "y": 140
   },
   "lair": {
@@ -48,8 +48,8 @@
       "planks": 3,
       "wears": 3,
       "out": [
-        44,
-        150
+        90,
+        154
       ],
       "pries": "Pry it open",
       "button": "Pull it off",
@@ -70,9 +70,9 @@
   "uses": [
     {
       "does": "up",
-      "x": 44,
-      "y": 150,
-      "reach": 24
+      "x": 90,
+      "y": 154,
+      "reach": 20
     },
     {
       "does": "read",
@@ -96,9 +96,8 @@
   "things": [
     {
       "thing": "stairs-down",
-      "x": 44,
-      "y": 168
-    },
+      "x": 42,
+      "y": 162, "box": [0, 124, 80, 170]},
     {
       "role": "page",
       "x": 446,
