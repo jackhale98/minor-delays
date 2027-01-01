@@ -182,6 +182,10 @@ export interface ThingHere {
 	rolling?: { speed: number; hit: number[] };
 	/** In place of a size: it covers the whole floor from here to here. */
 	fills?: [number, number];
+	/** With that: only these rows of it, the top one and the bottom one. */
+	rows?: [number, number];
+	/** It's afloat: how fast it's going along, and how many seconds until it goes as fast the other way. */
+	floats?: { speed: number; left: number };
 	/** Its edge isn't straight across the floor: how much farther right it is for every row above its middle. Whatever put it there draws it. */
 	lean?: number;
 	/** It's still on its way in: how far it'll reach, and seconds until it's there. */

@@ -1,0 +1,14 @@
+{
+  "old-lobby": {
+    "width": 540,
+    "looks": {},
+    "floor": [
+      "floor"
+    ],
+    "bays": [
+      [
+        "wall"
+      ]
+    ]
+  }
+}

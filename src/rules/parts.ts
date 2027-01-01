@@ -15,6 +15,7 @@ import * as doors from './parts/doors.ts';
 import * as drops from './parts/drops.ts';
 import * as ends from './parts/ends.ts';
 import * as escalates from './parts/escalates.ts';
+import * as floats from './parts/floats.ts';
 import * as floods from './parts/floods.ts';
 import * as forks from './parts/forks.ts';
 import * as glazes from './parts/glazes.ts';
@@ -43,6 +44,7 @@ import * as shoves from './parts/shoves.ts';
 import * as sinks from './parts/sinks.ts';
 import * as sits from './parts/sits.ts';
 import * as splits from './parts/splits.ts';
+import * as sprays from './parts/sprays.ts';
 import * as starves from './parts/starves.ts';
 import * as steams from './parts/steams.ts';
 import * as swings from './parts/swings.ts';
@@ -94,6 +96,7 @@ export type Doing =
 	| drops.Doing
 	| ends.Doing
 	| escalates.Doing
+	| floats.Doing
 	| floods.Doing
 	| forks.Doing
 	| glazes.Doing
@@ -122,6 +125,7 @@ export type Doing =
 	| sinks.Doing
 	| sits.Doing
 	| splits.Doing
+	| sprays.Doing
 	| starves.Doing
 	| steams.Doing
 	| swings.Doing
@@ -144,6 +148,7 @@ const list = (): List => ({
 	drops,
 	ends,
 	escalates,
+	floats,
 	floods,
 	forks,
 	glazes,
@@ -172,6 +177,7 @@ const list = (): List => ({
 	sinks,
 	sits,
 	splits,
+	sprays,
 	starves,
 	steams,
 	swings,

@@ -31,7 +31,7 @@ export const thing = (s: Sim, t: ThingHere) => s.content.things[t.kind]!;
 /** The side of it that's at the end of the room is always straight. */
 const leaning = ([left, right]: [number, number], by: number, x: number) => Math.max(left ? left + by - x : -x, x - right - (left ? 0 : by));
 /** How far outside one of them somewhere is. It's less than nothing inside. */
-export const past = (t: Pick<ThingHere, 'x' | 'y' | 'size' | 'fills' | 'lean'>, at: { x: number; y: number }) => (t.fills ? leaning(t.fills, (t.y - at.y) * (t.lean ?? 0), at.x) : Math.hypot(at.x - t.x, (at.y - t.y) * TILT) - t.size);
+export const past = (t: Pick<ThingHere, 'x' | 'y' | 'size' | 'fills' | 'rows' | 'lean'>, at: { x: number; y: number }) => (t.fills ? Math.max(leaning(t.fills, (t.y - at.y) * (t.lean ?? 0), at.x), ...(t.rows ? [t.rows[0] - at.y, at.y - t.rows[1]] : [])) : Math.hypot(at.x - t.x, (at.y - t.y) * TILT) - t.size);
 export const inside = (t: ThingHere, at: { x: number; y: number }) => past(t, at) < 0;
 /** Whether two lots of water run together. */
 const meet = (a: ThingHere, b: ThingHere): boolean => (a.fills ? past(a, b) < b.size : b.fills ? meet(b, a) : Math.hypot(b.x - a.x, (b.y - a.y) * TILT) < b.size + a.size);

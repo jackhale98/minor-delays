@@ -1,0 +1,28 @@
+{
+  "kind": "beyond",
+  "theme": "old-lobby",
+  "fits": "in",
+  "width": 540,
+  "top": 84,
+  "bottom": 212,
+  "dark": 0.42,
+  "without": ["lamp-eater", "eel"],
+  "start": { "x": 112, "y": 184 },
+  "nests": { "enemy": "nest", "from": [0, 0, 0], "every": 3.4, "perMinute": 8, "at": [{ "x": 168, "y": 100 }, { "x": 296, "y": 100 }, { "x": 424, "y": 100 }] },
+  "does": [
+    { "do": "floats", "water": "deep-water", "rows": [119, 143], "from": 64, "thing": "floating-bench", "at": [[120, 131], [250, 131], [380, 131]], "long": 44, "deep": 14, "speed": 12, "turns": 10, "way": 1 },
+    { "do": "sprays", "who": "nest", "first": 4, "every": 2.8, "warns": 2.2, "lasts": 2.6, "reach": 130, "wide": 1, "damage": 4, "softens": 4, "sounds": { "warns": "pipe-shakes", "comes": "pipe-gushes", "over": "pumps-settle" } }
+  ],
+  "uses": [
+    { "does": "up", "x": 72, "y": 195, "reach": 22 },
+    { "does": "read", "x": 232, "y": 100, "reach": 26 },
+    { "does": "take", "x": 360, "y": 100, "reach": 18 },
+    { "does": "tool", "x": 330, "y": 188, "reach": 24 }
+  ],
+  "things": [
+    { "thing": "stairs-up-loop-top", "x": 42, "y": 162, "box": [0, 84, 64, 162] },
+    { "thing": "stairs-up-loop", "x": 42, "y": 205, "box": [0, 162, 64, 212] },
+    { "role": "page", "x": 232, "y": 88 },
+    { "role": "keep", "x": 360, "y": 88 }
+  ]
+}

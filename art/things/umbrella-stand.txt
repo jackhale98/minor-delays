@@ -1,0 +1,25 @@
+# The umbrella stand from Wollaston's old lobby. In plain shapes.
+
+foot 1
+hides 6
+
+[whole]
+....kkk....kk.
+...kNNNk..kYYk
+...kNNk...kYk.
+....kNk...kYk.
+....kNk..kYk..
+.kkkkkkkkkkkk.
+.kGgGgGgGgGGk.
+.kGgGgGgGgGGk.
+.kGgGgGgGgGGk.
+.kGgGgGgGgGGk.
+.kGgGgGgGgGGk.
+.kGgGgGgGgGGk.
+.kGgGgGgGgGGk.
+.kGgGgGgGgGGk.
+.kGgGgGgGgGGk.
+.kGgGgGgGgGGk.
+.kGgGgGgGgGGk.
+.kGgGgGgGgGGk.
+.kkkkkkkkkkkk.
