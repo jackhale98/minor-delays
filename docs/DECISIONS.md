@@ -4,6 +4,7 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Jan 1, 2027 | The Reading Express stays, and its middle stage gets an idea of its own | The owner played it. The last stage is fun once you get the rhythm, and the middle one is very like the first |
 | Jan 1, 2027 | The customer's fight is good, so it gets its finished drawings | The owner played it. Two people new to it had before that. The first never got past 25 percent off, because a fall did so little, so now a fall does most of the work and the shooting does the rest |
 | Jan 1, 2027 | The boss that opens the Red Line is a customer in the bargain basement: four growths on each other's shoulders in one long coat and a hat. There's one fewer in it at every markdown | The owner picked it from three, over a stack of televisions and a cash register. Somebody new got the joke at once but found it too small and harmless to fight, so it's drawn much bigger |
 | Dec 31, 2026 | The announcer's tape in Maverick's old loop: "Attention passengers. Streetcar service from Maverick ended on January 4, 1952. The next streetcar will arrive in 5 minutes." | The owner chose it from several |
