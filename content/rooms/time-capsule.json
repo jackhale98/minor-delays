@@ -5,11 +5,11 @@
   "top": 66,
   "bottom": 174,
   "dark": 0.45,
-  "start": { "x": 156, "y": 150 },
+  "start": { "x": 218, "y": 112 },
   "without": ["eel", "feeder", "lamp-eater", "small-fry"],
-  "nests": { "enemy": "nest", "from": [0, 0, 0], "every": 1.1, "perMinute": 12, "at": [{ "x": 62, "y": 112 }, { "x": 232, "y": 150 }, { "x": 300, "y": 116 }] },
+  "nests": { "enemy": "nest", "from": [0, 0, 0], "every": 0.8, "most": 20, "perMinute": 8, "at": [{ "x": 62, "y": 108 }, { "x": 150, "y": 154 }, { "x": 286, "y": 150 }] },
   "does": [
-    { "do": "clacks", "x": 116, "many": 7, "wide": 32, "climbs": 1.6, "opens": 9, "settles": 2, "dazes": 2.6, "times": 2, "minds": 34, "hears": 110, "first": { "enemy": "crawler", "up": 3, "floor": 6 }, "button": "Push" }
+    { "do": "clacks", "x": 116, "many": 7, "wide": 32, "climbs": 1.6, "opens": 7, "settles": 2, "dazes": 2, "times": 2, "calls": { "reach": 50, "many": 3, "rests": 4 }, "turns": 0.7, "slams": { "at": 0.34, "stays": 12 }, "gets": { "health": 2, "speed": 1.6 }, "brings": { "enemy": "crawler", "many": 4 }, "first": { "enemy": "crawler", "up": 3, "floor": 6 }, "button": "Push" }
   ],
   "things": [
     { "thing": "column", "x": 103, "y": 76 },
