@@ -251,6 +251,8 @@ export class Trains extends Part {
 		const next = this.due(this.platformNow).find((r) => r.trip === trip || r.service === asked?.service), trains = next && this.sideOf(next.direction).trains, early = trains && !trains.row && !trains.came(next) ? next.at - this.platformNow - trains.takes(next) * 1e3 : 0;
 		if (early > 0 && shift.skip()) {
 			this.skipped += early;
+			// It's the one she's going for, so that's which way.
+			if (this.game.switchboard.switches) this.game.switchboard.awaits(next!.service);
 			this.skips = shift.run.skips;
 			this.skippable = [];
 			this.rowsAt = -Infinity;

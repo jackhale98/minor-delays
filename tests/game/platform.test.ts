@@ -114,7 +114,7 @@ describe('the platform\'s time', () => {
 			if (isLive) pretend.feed = live();
 			const game = await open(isLive ? EVENING : NOON);
 			await next(game, /^[2-4] min$/);
-			game.switchboard.takeOut();
+			game.switchboard.takeOut(); game.switchboard.awaits(game.switchboard.awaited[0]!.service);
 			expect(game.screen).toBe('switchboard');
 			return game;
 		};
