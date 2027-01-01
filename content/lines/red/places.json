@@ -73,7 +73,7 @@
     "to": "place-pktrm",
     "open": false,
     "madeOf": { "seats": "seat-red", "loose": "suitcase", "page": "plaque" },
-    "but": { "place-brdwy": { "page": "growing-log" } },
+    "but": { "place-sstat": { "page": "winding-log" }, "place-brdwy": { "page": "growing-log" } },
     "does": [
       { "do": "trundles", "first": 3, "rests": 3, "warns": 1.7, "many": 2, "has": [
         { "thing": "moving-fridge", "long": 30, "wide": 38, "speed": 50, "gathers": 190, "damage": 9, "sounds": { "warns": "fridge-rocks", "comes": "fridge-rolls", "over": "fridge-stops" } },

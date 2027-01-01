@@ -50,16 +50,17 @@ import * as swings from './parts/swings.ts';
 import * as switches from './parts/switches.ts';
 import * as trundles from './parts/trundles.ts';
 import * as tumbles from './parts/tumbles.ts';
+import * as winds from './parts/winds.ts';
 import { helps as fed } from './powered.ts';
-import type { Away, Fight, Growth, Sim } from './state.ts';
+import type { Away, Fight, Growth, Hit, Sim } from './state.ts';
 
 // What a room does of its own accord, whoever's in it. Its file lists the parts in `does`, and so can a stretch of line in places.json for
 // the cars that go along it. Any part works in any kind of room. There's always a warning, and nothing traps her or stops a trip from ending.
 // Whatever a part does to her it does to the growth, unless it spares one of them.
 
 type At = { x: number; y: number };
-/** A good place for her, and the seconds until it's too late to get there. With `about`, anywhere round there does just as well, and this is the nearest of it. With `dash` it's as far as a dash goes, and the dash is what does it. With `must` there's no winning without it. With `hits`, it's a dash from there that does it. Within `wide` of it is near enough for somebody who has to keep moving to fight. */
-export interface Help extends At { left: number; /** How near it counts as being there, if that isn't right on it. */ close?: number; wide?: number; about?: true; dash?: true; must?: true; hits?: true }
+/** A good place for her, and the seconds until it's too late to get there. With `about`, anywhere round there does just as well, and this is the nearest of it. With `dash` it's as far as a dash goes, and the dash is what does it. With `must` there's no winning without it. With `hits`, it's a dash from there that does it. With `early`, somebody who knows the room has something better to do first. Within `wide` of it is near enough for somebody who has to keep moving to fight. */
+export interface Help extends At { left: number; /** How near it counts as being there, if that isn't right on it. */ close?: number; wide?: number; about?: true; dash?: true; must?: true; hits?: true; early?: true }
 /** When something that comes and goes does: how many seconds in it starts, and how long from one to the next. `warns` is how long she has once she's been told, and `says` what the train says then. */
 export interface Beat { first: number; every: number; warns: number; says?: string; /** On a ride, only this much of the usual lot comes up in the car, because more gets in some other way. */ inside?: number; sounds?: Noises }
 /** The sounds it makes, from content/sounds/: when she's told of it, when it happens, and when it's over. */
@@ -128,7 +129,8 @@ export type Doing =
 	| swings.Doing
 	| switches.Doing
 	| trundles.Doing
-	| tumbles.Doing;
+	| tumbles.Doing
+	| winds.Doing;
 const list = (): List => ({
 	blinks,
 	blows,
@@ -178,7 +180,8 @@ const list = (): List => ({
 	swings,
 	switches,
 	trundles,
-	tumbles
+	tumbles,
+	winds
 });
 
 export type Part = Doing['part'];
@@ -251,6 +254,12 @@ interface Any<D extends Doing> {
 	covers?: (s: Sim, here: D, at?: At) => number;
 	/** Whether now's the time to be holding that up. Only the bots go by this. */
 	raises?: (s: Sim, here: D) => boolean;
+	/** How many moments go by in the room in one of hers. Hers don't change, and nor do the part's own. */
+	paces?: (s: Sim, here: D) => number;
+	/** Whether everything's stopped but her. */
+	stills?: (s: Sim, here: D) => boolean;
+	/** Whether a hit of hers doesn't land yet. The part sees to it that it does. */
+	keeps?: (s: Sim, here: D, e: Growth, damage: number, how: Hit) => boolean;
 	/** Once everything else has had its moment, for whatever keeps count of what went on in it. */
 	counts?: (s: Sim, here: D) => void;
 }
@@ -363,8 +372,14 @@ export const slows = (s: Sim, e: Growth): number => s.fight.does.reduce((share, 
 /** How many times over a hit hurts growth because of where it is. */
 export const softens = (s: Sim, e: Growth): number => s.fight.does.reduce((times, h) => times * (rules(h.part).softens?.(s, h, e) ?? 1), 1);
 
-/** One moment of whatever's always going, even once it's over. */
-export function always(s: Sim, dt: number): void { for (const here of s.fight.does) if (!beats(here)) rules(here.part).step(s, here as never, rules(here.part).waits ? clock(s.fight, dt) : dt); }
+/** How many moments go by for everything but her in this one. */
+export const paces = (s: Sim): number => s.fight.does.reduce((all, h) => all * (rules(h.part).paces?.(s, h) ?? 1), 1);
+/** Whether everything in the room has stopped but her. */
+export const stills = (s: Sim): boolean => s.fight.does.some((h) => !!rules(h.part).stills?.(s, h));
+/** Whether something in the room puts off what she's just hit. */
+export const kept = (s: Sim, e: Growth, damage: number, how: Hit): boolean => s.fight.does.some((h) => !!rules(h.part).keeps?.(s, h, e, damage, how));
+/** One moment of whatever's always going, even once it's over. With `pacing`, that's only what says how fast the rest goes. */
+export function always(s: Sim, dt: number, pacing = false): void { for (const here of s.fight.does) if (!beats(here) && !!rules(here.part).paces === pacing) rules(here.part).step(s, here as never, rules(here.part).waits ? clock(s.fight, dt) : dt); }
 /** One moment of whatever comes and goes. */
 export function parts(s: Sim, dt: number): void {
 	const { fight } = s, does = fight.does.filter(beats);

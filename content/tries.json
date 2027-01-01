@@ -11,6 +11,7 @@
   { "name": "Red Line, Broadway, in the dark", "line": "Red", "at": "place-brdwy", "as": "dark" },
   { "name": "Red Line, JFK/UMass, where it forks", "line": "Red", "at": "place-jfk", "as": "lit" },
   { "name": "Red Line, Park Street in the dark", "line": "Red", "at": "place-pktrm", "as": "dark" },
+  { "name": "Red Line, South Station, in the dark", "line": "Red", "at": "place-sstat", "as": "dark" },
   { "name": "Red Line to Ashmont", "line": "Red", "from": "place-dwnxg", "way": 0, "to": "place-asmnl" },
   { "name": "Red Line to Braintree", "line": "Red", "from": "place-dwnxg", "way": 0, "to": "place-brntn" },
   { "name": "Red Line to Alewife", "line": "Red", "from": "place-dwnxg", "way": 1, "to": "place-alfcl" }

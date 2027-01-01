@@ -18,6 +18,7 @@ import { spraying } from '../rules/hose.ts';
 import { doorways, stuck } from '../rules/parts/doors.ts';
 import { crowded, ends, middle } from '../rules/parts/ends.ts';
 import { seenTo } from '../rules/parts/locks.ts';
+import { stills } from '../rules/parts.ts';
 import { hers, stillThere, yours } from '../rules/loan.ts';
 import { Shift } from '../rules/shift.ts';
 import { byZone, type Found, kept, pocket, type Purse } from '../rules/finds.ts';
@@ -187,7 +188,7 @@ export class Game extends Made {
 	atWindows = $state(false);
 	/** A pair of doors that's about to open, or has, where she can't see it: which side it's off, and whether something's holding it. */
 	doors = $state<{ side: 'left' | 'right'; open: boolean; held: boolean }[]>([]);
-	waits = $state({ dash: 0, special: 0, bait: 0 });
+	waits = $state({ dash: 0, special: 0, bait: 0 }); /** They aren't filling up, because nothing is. */ halted = $state(false);
 	/** How many dashes she has now, and how many she could have. */
 	dashes = $state({ now: 1, most: 1 });
 	/** For the screens between fights. */
@@ -834,6 +835,7 @@ export class Game extends Made {
 		const p = f.player, special = this.content.weapons[run.weapon]!.special.wait, part = (v: number, of: number) => Math.ceil(Math.min(1, Math.max(0, v / of)) * 40) / 40;
 		const spare = gift({ run, content: this.content }, 'dashes'), now = dashes({ run, fight: f, content: this.content }), waits = { dash: part(p.dashWait - spare, 1), special: part(p.specialWait, special), bait: part(p.baitWait, 13) };
 		if (waits.dash !== this.waits.dash || waits.special !== this.waits.special || waits.bait !== this.waits.bait) this.waits = waits;
+		this.halted = stills({ run, fight: f, content: this.content });
 		if (now !== this.dashes.now || spare + 1 !== this.dashes.most) this.dashes = { now, most: spare + 1 };
 		const big = f.over !== 'cleared' && f.boss?.gone === undefined && seen(f) ? this.content.enemies[f.boss!.kind]! : null, gone = big ? vigor(f) : f.kind === 'car' || f.kind === 'bus' ? 1 - f.left / f.length : f.kind === 'tunnel' ? (run.direction ? p.x : f.width - p.x) / f.width : f.nests ? f.growth.filter((e) => e.nest).length / f.nests : seenTo(f);
 		this.progress = Math.round(Math.min(1, Math.max(0, gone)) * 200) / 200;
