@@ -1,14 +1,16 @@
 import { rests } from '../../rules/parts.ts';
-import { type Doing, floorOf, fronts, HALF, WENT } from '../../rules/parts/lifts.ts';
+import { BOARDS, type Doing, floorOf, fronts, HALF, lands, WENT } from '../../rules/parts/lifts.ts';
 import type { Sim } from '../../rules/state.ts';
-import { block, letter } from '../paint.ts';
+import { block, letter, oval } from '../paint.ts';
 import type { Draw } from '../parts.ts';
 import { glow } from '../sprites.ts';
 
 // An elevator from the inside. Its doorways are holes in the wall, with the shaft or a floor of the building behind them, and the doors slide across those.
 
 /** Where a doorway starts, how tall it is, and how far up what's out there starts. The lamp over it, and everything else she has to see, is lower than the bar that says how the nests are doing. The window in each of its doors: how far from where they meet, how far down, and its size. Over the middle there's a board that says which floor it's at. */
-const DOOR = { top: 36, tall: 48, up: 4 }, PANE = { x: 8, y: 8, wide: 10, tall: 20 }, BOARD = { x: 160, y: 36 }, LAMP = 29;
+const DOOR = { top: 36, tall: 48, up: 4 }, PANE = { x: 8, y: 8, wide: 10, tall: 20 }, BOARD = { x: 160, y: 34 }, LAMP = 29;
+/** A light under the number for each floor whose nest is left, from the bottom floor up: how far down they are, how wide and tall, and how far apart. */
+const LEFT = { y: 41, wide: 4, tall: 3, apart: 6 };
 /** How long the doors take to slide, in seconds, and how far apart the floors go by. */
 const SLIDES = 0.28, STOREY = 120;
 /** How long before the doors open a nest looks in at the windows, and how long it takes to. */
@@ -26,10 +28,11 @@ export const draw: Draw<Doing> = ({ g, art: { palette }, sprites, calm, hour }) 
 	/** How far open that door is, from 0 to 1. */
 	const wide = (here: Doing, i: number, over: boolean): number => {
 		const { now } = here;
-		return !now.open || !opens(here, i) ? 0 : Math.max(0, Math.min(1, (now.of - now.left) / SLIDES, over ? 1 : now.left / SLIDES));
+		return !now.open || !opens(here, i) ? 0 : Math.max(0, Math.min(1, (now.of - now.left) / SLIDES, over && now.to === here.part.stops.length - 1 ? 1 : now.left / SLIDES));
 	};
 	/** Whether there's a nest waiting behind that door, where it's going. */
 	const behind = ({ fight }: Pick<Sim, 'fight'>, { part, now }: Doing, i: number): boolean => { const id = now.nests?.[now.to]; return !now.open && part.stops[now.to]!.door === i && !now.on.includes(id ?? 0) && fight.growth.some((e) => e.id === id && e.health > 0); };
+	const leaves = (here: Doing, x: number, far: number) => inside(x, () => { g.drawImage(sheet(here, 'leaf'), x - HALF - far, DOOR.top); g.drawImage(sheet(here, 'leaf-right'), x + far, DOOR.top); });
 	const inside = (x: number, paint: () => void) => { g.save(); g.beginPath(); g.rect(x - HALF, DOOR.top, HALF * 2, DOOR.tall); g.clip(); paint(); g.restore(); };
 	return {
 		looks: (_, { now }, e) => (e.nest && e.under && now.nests?.includes(e.id) ? { look: 'plain', as: 'gone' } : !calm && now.went && now.went.ago < LIT && now.packed.some(([id, , door]) => id === e.id && door === now.went!.door) ? 'white' : null),
@@ -50,7 +53,7 @@ export const draw: Draw<Doing> = ({ g, art: { palette }, sprites, calm, hour }) 
 			const { part, now } = here, over = rests(s.fight);
 			part.doors.forEach((x, i) => {
 				const far = Math.round(wide(here, i, over) * HALF), lit = !over && opens(here, i) && (now.open || calm || now.left > 1.2 || Math.floor(now.left * 6) % 2 === 0);
-				inside(x, () => { g.drawImage(sheet(here, 'leaf'), x - HALF - far, DOOR.top); g.drawImage(sheet(here, 'leaf-right'), x + far, DOOR.top); });
+				leaves(here, x, far);
 				block(g, palette.k!, x - 7, LAMP - 5, 14, 10);
 				arrow(x, LAMP - 2, 5, now.up, palette[lit ? 'a' : 'A']!);
 			});
@@ -60,9 +63,18 @@ export const draw: Draw<Doing> = ({ g, art: { palette }, sprites, calm, hour }) 
 			letter(g, String(Math.round(floorOf(here))), 0, 0, palette.a!);
 			g.restore();
 			if (!now.open) arrow(BOARD.x - 11, BOARD.y - 2, 4, now.up, palette.a!);
+			const left = BOARD.x - ((part.stops.length * LEFT.apart - LEFT.apart + LEFT.wide) >> 1);
+			part.stops.forEach((_, i) => { const id = now.nests?.[i], there = now.nests ? s.fight.growth.some((e) => e.id === id && e.health > 0) : true; block(g, palette[there ? 'P' : 'q']!, left + i * LEFT.apart, LEFT.y, LEFT.wide, LEFT.tall); });
 		},
+		/** The doors slide across in front of a nest that's in the doorway, and behind everybody that's got on. */
+		stands(s, here) { return here.part.doors.flatMap((x, i): [number, () => void][] => { const far = wide(here, i, rests(s.fight)); return far > 0 && far < 1 ? [[s.fight.top + 4, () => leaves(here, x, Math.round(far * HALF))]] : []; }); },
+		/** One that's about to get on shakes, more and more. */
+		shakes: (_, { now }, e) => (now.boards?.id === e.id && now.boards.ago < BOARDS.shakes ? Math.sin(now.boards.ago * 60) * (0.8 + now.boards.ago * 1.4) : 0),
 		laid(s, here) {
 			if (rests(s.fight)) return;
+			// Where a nest's about to be is marked until it's there.
+			const to = lands(s, here);
+			if (to) { const on = Math.min(1, to.ago / BOARDS.shakes), blinks = calm || Math.floor(to.ago * 8) % 2 === 0; g.globalAlpha = 0.25 + 0.3 * on; oval(g, palette.k!, to.x, to.y, 17 * (0.5 + on / 2), 6 * (0.5 + on / 2)); g.globalAlpha = 1; if (blinks) for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) { block(g, palette.P!, to.x + dx * 20 - (dx > 0 ? 5 : 0), to.y + dy * 9, 5, 2); block(g, palette.P!, to.x + dx * 20 - (dx > 0 ? 2 : 0), to.y + dy * 9 - (dy > 0 ? 3 : 0), 2, 5); } }
 			here.part.doors.forEach((x, i) => {
 				const open = wide(here, i, false);
 				if (!open) return;

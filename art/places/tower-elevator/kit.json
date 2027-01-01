@@ -1,5 +1,5 @@
 {
   "tower-elevator": {
-    "width": 320, "floor": ["floor"], "bays": [["wall"]]
+    "width": 320, "before": 30, "floor": ["floor"], "bays": [["wall"]]
   }
 }

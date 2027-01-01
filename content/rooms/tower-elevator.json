@@ -4,14 +4,14 @@
   "fits": "in",
   "width": 320,
   "top": 84,
-  "bottom": 176,
+  "bottom": 170,
   "dark": 0.42,
   "without": ["straphanger", "feeder"],
   "start": { "x": 56, "y": 140 },
   "nests": { "enemy": "nest", "from": [0, 0, 0, 0, 0], "perMinute": 3, "still": true, "at": [{ "x": 104, "y": 90 }, { "x": 216, "y": 90 }, { "x": 104, "y": 90 }, { "x": 216, "y": 90 }, { "x": 104, "y": 90 }] },
   "does": [
     {
-      "do": "lifts", "draws": "tower-floors", "doors": [104, 216], "speed": 1.5, "least": 2.6, "first": 4, "opens": 3.4, "packs": 0.8,
+      "do": "lifts", "draws": "tower-floors", "doors": [104, 216], "speed": 1.5, "least": 2.6, "first": 4, "opens": 3.4, "packs": 0.8, "few": 2,
       "sounds": { "warns": "elevator-goes", "comes": "elevator-stops", "over": "elevator-shuts" },
       "stops": [
         { "floor": 4, "door": 1, "has": "office", "waiting": 5 },
@@ -25,12 +25,12 @@
   "uses": [
     { "does": "up", "x": 14, "y": 134, "reach": 20 },
     { "does": "read", "x": 160, "y": 98, "reach": 24 },
-    { "does": "take", "x": 268, "y": 112, "reach": 18 },
+    { "does": "take", "x": 298, "y": 104, "reach": 34 },
     { "does": "tool", "x": 160, "y": 150, "reach": 24 }
   ],
   "things": [
-    { "thing": "model-stand", "x": 268, "y": 97, "box": [251, 84, 285, 100] },
-    { "role": "keep", "x": 268, "y": 97.1 },
+    { "thing": "model-stand", "x": 301, "y": 97, "box": [284, 84, 318, 100] },
+    { "role": "keep", "x": 301, "y": 97.1 },
     { "role": "page", "x": 160, "y": 84 }
   ]
 }

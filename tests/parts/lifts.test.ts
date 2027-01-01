@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { fightContent } from '../../src/content/index.ts';
 import { hit } from '../../src/rules/hits.ts';
 import { aimed, helps, soon } from '../../src/rules/parts.ts';
-import { type Lifts, WENT, wrong } from '../../src/rules/parts/lifts.ts';
+import { BOARDS, type Lifts, WENT, wrong } from '../../src/rules/parts/lifts.ts';
 import type { Growth } from '../../src/rules/state.ts';
 import type { Shift } from '../../src/rules/shift.ts';
 import { f, run } from '../rules.ts';
@@ -106,8 +106,13 @@ describe('an elevator', () => {
 		for (let i = 0; i <= top; i++) { opens(all, i); sweep(all); }
 		expect(here.now.on).toEqual([]);
 		opens(all, top - 1);
-		run(s, PART.packs + 1);
 		const e = nest(all, top - 1);
+		// It shakes first, where it was.
+		run(s, PART.packs + 0.5);
+		expect(here.now.boards?.id).toBe(e.id);
+		expect(here.now.on).toEqual([]);
+		expect(e.y).toBeLessThan(ROOM.top + 5);
+		run(s, BOARDS.shakes + 0.3);
 		expect(here.now.on).toEqual([e.id]);
 		expect(e.y).toBeGreaterThan(ROOM.top + 25);
 		until(all, () => !here.now.open);
@@ -115,6 +120,35 @@ describe('an elevator', () => {
 		run(s, 1);
 		expect(hurt(s, e)).toBe(true);
 		expect(hurt(s, nest(all, 0))).toBe(false);
+	});
+	test('there\'s no harm in one that\'s getting on, until there\'s been time to get out of its way', () => {
+		const all = there(), { s, here } = all, top = PART.stops.length - 1;
+		for (let i = 0; i <= top; i++) { opens(all, i); sweep(all); }
+		opens(all, top - 1);
+		until(all, () => !!here.now.boards);
+		const e = nest(all, top - 1), stays = () => { sweep(all); f(s).growth = f(s).growth.filter((g) => !g.nest || g === e || g.under); place(s, door(top - 1), ROOM.top + 32); };
+		// She's standing right where it goes.
+		for (let t = 0; t < BOARDS.shakes + BOARDS.safe - 0.1; t += STEP) { stays(); const had = s.run.health; run(s, STEP); expect(s.run.health).toBe(had); }
+		expect(e.y).toBeGreaterThan(ROOM.top + 30);
+		const had = s.run.health;
+		for (let t = 0; t < 0.5; t += STEP) { stays(); run(s, STEP); }
+		expect(s.run.health).toBeLessThan(had);
+	});
+	test('the last one left gets on the first time, and then it only goes from one end to the other, with a few more getting on', () => {
+		const all = there(), { s, here } = all, top = PART.stops.length - 1;
+		opens(all, 0);
+		f(s).growth = f(s).growth.filter((e) => !e.nest || e.id === here.now.nests![2]);
+		opens(all, 2);
+		until(all, () => here.now.on.length === 1, 3);
+		const seen: number[] = [];
+		for (let n = 0; n < 4; n++) {
+			until(all, () => !here.now.open);
+			sweep(all);
+			until(all, () => here.now.open);
+			seen.push(here.now.to);
+			expect(f(s).growth.filter((e) => !e.nest).length).toBeLessThanOrEqual(PART.few);
+		}
+		expect(seen).toEqual([top, 0, top, 0]);
 	});
 	test('going out and coming back in, it\'s where it was, with what she\'d done to it', () => {
 		const all = there(), { s, here } = all;
@@ -128,14 +162,14 @@ describe('an elevator', () => {
 		expect(new Set(now.nests).size).toBe(PART.stops.length);
 		expect(f(s).growth.find((e) => e.id === now.nests![1])!.health).toBe(9);
 	});
-	test('once the last one\'s gone it gets where it was going, and the doors stay open', () => {
+	test('once the last one\'s gone it goes up to the top, and the doors stay open', () => {
 		const all = there(), { s, here } = all;
 		opens(all, 0);
 		until(all, () => !here.now.open);
 		f(s).growth = [];
 		const was = f(s).growth.length;
-		run(s, 12);
-		expect(here.now).toMatchObject({ open: true, to: 1 });
+		run(s, 20);
+		expect(here.now).toMatchObject({ open: true, to: PART.stops.length - 1 });
 		expect(here.now.left).toBeGreaterThan(0);
 		expect(f(s).growth).toHaveLength(was);
 	});
@@ -146,6 +180,7 @@ describe('an elevator', () => {
 		expect(no({})).toBe(0);
 		expect(no({ doors: [5, 216] })).toBe(1);
 		expect(no({ stops: PART.stops.toReversed() })).toBe(1);
+		expect(no({ opens: 2 })).toBe(1);
 		expect(no({ stops: [{ ...PART.stops[0]!, door: 7 }, PART.stops[1]!] })).toBe(1);
 		expect(wrong(fightContent, PART, null)).toHaveLength(1);
 		expect(ROOM.nests!.at).toHaveLength(PART.stops.length);
