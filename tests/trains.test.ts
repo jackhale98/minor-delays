@@ -308,6 +308,12 @@ describe('kinds of shift', () => {
 		for (const time of ['01:00', '04:35', '05:00', '05:13']) expect(kind(`2026-12-30T${time}:00-05:00`), time).toBe('owl');
 		expect(kind('2026-12-30T05:15:00-05:00')).toBe('day');
 	});
+	test.each([...lines.values()].map(({ line, timetable }) => [line.name, line, timetable] as const))('on the %s aren\'t after-hours again once the first train\'s gone, at any station', (_, line, timetable) => {
+		for (const [i, { name }] of line.stations.entries()) for (const day of ['2026-12-30', '2027-01-02', '2027-01-03']) {
+			const rows = board(line, timetable, i, at(`${day}T04:00:00-05:00`), null), first = rows[0]!.at;
+			for (let now = first - 2 * 6e4; now < first + 40 * 6e4; now += 6e4) expect(shiftKind(board(line, timetable, i, now, null), now, NY) === 'owl', `${name} ${new Date(now).toISOString()}`).toBe(now <= first);
+		}
+	});
 	test('change only a few times in a day', () => {
 		const day = Array.from({ length: 1440 }, (_, i) => kind(at('2026-12-29T04:00:00-05:00') + i * 6e4));
 		expect(day.filter((k, i) => i && k !== day[i - 1])).toEqual(['day', 'rush', 'day', 'rush', 'day', 'late', 'owl']);

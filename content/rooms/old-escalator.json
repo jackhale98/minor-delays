@@ -6,9 +6,9 @@
   "top": 66,
   "bottom": 174,
   "dark": 0.52,
-  "start": { "x": 362, "y": 152 },
+  "start": { "x": 300, "y": 146 },
   "joins": [{ "enemy": "small-fry", "share": 0.6 }],
-  "nests": { "enemy": "nest", "from": [0, 0, 0, 8], "every": 8, "perMinute": 5, "near": 115, "at": [{ "x": 476, "y": 112 }, { "x": 246, "y": 158 }, { "x": 110, "y": 120 }, { "x": 520, "y": 150 }] },
+  "nests": { "enemy": "nest", "from": [0, 0, 0, 8], "every": 8, "perMinute": 5, "near": 115, "at": [{ "x": 380, "y": 112 }, { "x": 246, "y": 158 }, { "x": 110, "y": 146 }, { "x": 470, "y": 150 }] },
   "does": [
     {
       "do": "escalates",
@@ -17,21 +17,21 @@
       "button": "Jam it",
       "speed": 36,
       "first": 2,
-      "every": 2.2,
-      "many": 6,
+      "every": 4,
+      "many": 5,
       "stays": 9,
       "cools": 2,
       "sounds": { "comes": "escalator-jams", "over": "escalator-goes" }
     }
   ],
   "things": [
-    { "thing": "wooden-escalator", "x": 286, "y": 104, "box": [204, 66, 356, 104] },
-    { "thing": "column", "x": 150, "y": 116 },
+    { "thing": "wooden-escalator", "x": 68, "y": 104, "box": [14, 66, 166, 104] },
+    { "thing": "column", "x": 240, "y": 116 },
     { "thing": "column", "x": 410, "y": 116 },
     { "role": "page", "x": 410, "y": 116.5 },
-    { "role": "keep", "x": 176, "y": 106 },
+    { "role": "keep", "x": 56, "y": 122 },
     { "role": "low-spot", "x": 160, "y": 150, "size": 26 },
-    { "role": "panel", "x": 118, "y": 96 },
+    { "role": "panel", "x": 300, "y": 96 },
     { "role": "panel", "x": 440, "y": 92 }
   ]
 }
