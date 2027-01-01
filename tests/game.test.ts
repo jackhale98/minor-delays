@@ -16,7 +16,7 @@ import type { Save } from '../src/play/save.ts';
 import type { FightContent, Upgrade, Weapon } from '../src/rules/content.ts';
 import { beats } from '../src/rules/parts.ts';
 import { ends } from '../src/rules/parts/ends.ts';
-import { Shift } from '../src/rules/shift.ts';
+import { MEANS, Shift } from '../src/rules/shift.ts';
 import type { Fight } from '../src/rules/state.ts';
 import type { Clack } from '../src/rules/switchboard.ts';
 import alerts from './recorded/alerts-blue.json' with { type: 'json' };
@@ -142,11 +142,14 @@ async function takeBack(game: Game): Promise<void> {
 	game.resume();
 }
 const peek = (game: Game) => game.run!;
+/** She's been there a moment with nothing else to press. The way out isn't offered until then. */
+const settle = (game: Game) => { peek(game).fight!.time += MEANS; };
 /** Through the way off a platform or back out to it, if she's by one that has it. */
 async function pass(game: Game, does: 'up' | 'down'): Promise<void> {
 	const { fight } = peek(game), way = game.content.rooms[fight!.room]!.uses?.find((u) => u.does === does);
 	if (!way) return;
 	Object.assign(fight!.player, { x: way.x, y: way.y + (does === 'down' ? 16 : -10) });
+	if (does === 'up') settle(game);
 	await wait(0.2);
 	game.use();
 	await wait(0.2);
@@ -174,7 +177,7 @@ const without = (trip: string) => (a: Answer): Answer => ({ ...a, data: a.data.f
 describe('beyond a station', () => {
 	const BELOW = Object.keys(fightContent.beyond).find((id) => !fightContent.beyond[id]!.lights)!, rooms = fightContent.rooms, REAL = 'minor-delays.save', TRY = `${REAL}.try`, trying = () => vi.stubGlobal('location', { ...location, search: '?test' });
 	/** Stands her by something she can use. */
-	const by = async (game: Game, does: string) => { const f = peek(game).fight!, use = rooms[f.room]!.uses!.find((u) => u.does === does)!; Object.assign(f.player, { x: use.x, y: use.y + 8 }); await wait(0.2); };
+	const by = async (game: Game, does: string) => { const f = peek(game).fight!, use = rooms[f.room]!.uses!.find((u) => u.does === does)!; Object.assign(f.player, { x: use.x, y: use.y + 8 }); if (does === 'up') settle(game); await wait(0.2); };
 	/** Nothing's after her. Nests stay, or the end would be cleared. */
 	const still = (game: Game) => { heal(game); const f = peek(game).fight!; Object.assign(f, { growth: f.growth.filter((e) => e.nest), coming: [], nextWave: 1e6 }); };
 	const place = fightContent.beyond[BELOW]!.rooms, KEYS: Record<string, string> = { left: 'KeyA', right: 'KeyD', back: 'KeyW', front: 'KeyS' };
@@ -4243,7 +4246,7 @@ test('what a room says goes along the top when she\'s at the bottom of the scree
 });
 describe('a station whose nests are in a room of their own', () => {
 	/** Puts her by the way in or out. */
-	const stand = async (game: Game, does: 'up' | 'down') => { const { room, player } = peek(game).fight!, { x, y } = game.content.rooms[room]!.uses!.find((u) => u.does === does)!; Object.assign(player, { x, y: does === 'down' ? y + 16 : y - 10, safe: 9 }); await wait(0.1); };
+	const stand = async (game: Game, does: 'up' | 'down') => { const { room, player } = peek(game).fight!, { x, y } = game.content.rooms[room]!.uses!.find((u) => u.does === does)!; Object.assign(player, { x, y: does === 'down' ? y + 16 : y - 10, safe: 9 }); if (does === 'up') settle(game); await wait(0.1); };
 	const REAL = 'minor-delays.save', trying = (search = '?test') => vi.stubGlobal('location', { ...location, search }), OWN = stations.filter((s) => fightContent.beyond[s.id]?.lights && !fightContent.beyond[s.id]!.hidden);
 	test('a station with a fight of its own on the platform is on the test page too', async () => {
 		trying();
@@ -4615,6 +4618,7 @@ describe('the switchboard', () => {
 		const up = game.content.rooms[peek(game).fight!.room]!.uses!.find((u) => u.does === 'up')!;
 		peek(game).fight!.growth = [];
 		Object.assign(peek(game).fight!.player, { x: up.x, y: up.y + 8 });
+		settle(game);
 		await wait(0.2);
 		game.use();
 		await wait(0.2);

@@ -12,7 +12,7 @@ import type { Round } from '../src/rules/parts/circles.ts';
 import { Shift } from '../src/rules/shift.ts';
 import { trackOf } from '../src/rules/track.ts';
 import { apart, arrive, clear, CRAWLER, goOn, near, place } from './parts/there.ts';
-import { f, light, plain, put, RIVET, run, start, STILL } from './rules.ts';
+import { f, light, plain, put, RIVET, run, settle, start, STILL } from './rules.ts';
 
 // The stations whose nests are in a room of their own. What those rooms do is in parts/.
 
@@ -53,7 +53,7 @@ describe('a station whose nests are in a room of their own', () => {
 	/** Burns them out, and stays in there. */
 	const done = (s: Shift) => { light(s); return s; };
 	/** By the way back out, and through it. */
-	const goBack = (s: Shift) => { const { x, y } = s.content.rooms[f(s).room]!.uses!.find((u) => u.does === 'up')!; place(s, x, y); s.goUp(); return s; };
+	const goBack = (s: Shift) => { const { x, y } = s.content.rooms[f(s).room]!.uses!.find((u) => u.does === 'up')!; place(s, x, y); settle(s).goUp(); return s; };
 	test.each(own)('%s: she gets off in the dark with growth on the platform, and once that\'s gone there\'s one way to go', (station) => {
 		const { from, along } = near(station), s = start(RIVET, from, fightContent);
 		getOffAt(s, station);
