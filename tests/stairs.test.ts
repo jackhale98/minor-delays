@@ -137,7 +137,7 @@ test.each(upward)('%s: nowhere she can get to is behind the stairs or their sign
 });
 
 const rooms = Object.entries(fightContent.rooms).filter(([, r]) => r.kind === 'beyond' && r.uses?.some((u) => u.does === 'up') && r.things.some((t) => t.thing && fightContent.things[t.thing]!.stairs && t.box));
-describe('the rooms', () => test('with stairs are the sixteen, the brook and Maverick\'s loop', () => expect(rooms.length).toBe(18)));
+describe('the rooms', () => test('with stairs are the eighteen, the brook and Maverick\'s loop', () => expect(rooms.length).toBe(20)));
 test.each(rooms)('%s: the way back up is offered all the way across the open end of the stairs', (id, room) => {
 	const at = Object.keys(fightContent.beyond).find((s) => fightContent.beyond[s]!.in === id)!, box = room.things.find((t) => t.thing && fightContent.things[t.thing]!.stairs)!.box!;
 	// Which way from the stairs the open end is.

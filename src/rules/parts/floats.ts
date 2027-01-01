@@ -23,8 +23,8 @@ export const shape = { water: word, rows: list(amount, 2), from: amount, thing: 
 
 /** How big she is, and how much of its size growth takes up. */
 const HER = 4, GIRTH = 0.6;
-/** How fast one finds its row again, and how fast it slips round somebody who's in its way. */
-const BACK = 0.5, SLIPS = 26;
+/** How fast one finds its row again, how fast it slips round somebody who's in its way, and how fast it goes along when she's pushed it up against the side. */
+const BACK = 0.5, SLIPS = 26, SHOVED = 90;
 /** How much of the way growth that walks into one moves it, and is moved. */
 const GIVES = 0.7;
 
@@ -93,8 +93,8 @@ export function step(s: Sim, { part, now }: Doing, dt: number): void {
 		for (const e of fight.growth as Growth[]) if (e.health > 0 && !content.enemies[e.kind]!.rooted && !aloft(s, e)) parts(t, part, e, content.enemies[e.kind]!.size * GIRTH, GIVES, dt);
 		parts(t, part, p, HER, 1, dt);
 		inside(t);
-		// There's nowhere left for it to go.
-		parts(t, part, p, HER, 0, dt);
+		// Up against the side with nowhere left to go, it's off along the water, and she's past it.
+		if (Math.abs(p.x - t.x) < long / 2 + HER && Math.abs(p.y - t.y) < deep / 2 + HER) { puts(t, part, t.x + (p.x < t.x ? 1 : -1) * SHOVED * dt, t.y); inside(t); }
 	}
 	for (const [i, { t }] of all.entries()) for (const { t: o } of all.slice(i + 1)) {
 		const inX = long - Math.abs(o.x - t.x), inY = deep - Math.abs(o.y - t.y);

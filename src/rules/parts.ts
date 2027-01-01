@@ -24,6 +24,7 @@ import * as guesses from './parts/guesses.ts';
 import * as hauls from './parts/hauls.ts';
 import * as laps from './parts/laps.ts';
 import * as lays from './parts/lays.ts';
+import * as lifts from './parts/lifts.ts';
 import * as lobs from './parts/lobs.ts';
 import * as locks from './parts/locks.ts';
 import * as loops from './parts/loops.ts';
@@ -45,6 +46,7 @@ import * as sinks from './parts/sinks.ts';
 import * as sits from './parts/sits.ts';
 import * as splits from './parts/splits.ts';
 import * as sprays from './parts/sprays.ts';
+import * as sprouts from './parts/sprouts.ts';
 import * as starves from './parts/starves.ts';
 import * as steams from './parts/steams.ts';
 import * as swings from './parts/swings.ts';
@@ -61,7 +63,7 @@ import type { Away, Fight, Growth, Hit, Sim } from './state.ts';
 
 type At = { x: number; y: number };
 /** A good place for her, and the seconds until it's too late to get there. With `about`, anywhere round there does just as well, and this is the nearest of it. With `dash` it's as far as a dash goes, and the dash is what does it. With `must` there's no winning without it. With `hits`, it's a dash from there that does it. With `early`, somebody who knows the room has something better to do first. Within `wide` of it is near enough for somebody who has to keep moving to fight. */
-export interface Help extends At { left: number; /** How near it counts as being there, if that isn't right on it. */ close?: number; wide?: number; about?: true; dash?: true; must?: true; hits?: true; early?: true }
+export interface Help extends At { left: number; /** How near it counts as being there, if that isn't right on it. */ close?: number; wide?: number; about?: true; dash?: true; must?: true; hits?: true; early?: true; /** The seconds until she'd do well to stop there. Until then she's better off on the move near it, so she's charged up. */ charged?: number }
 /** When something that comes and goes does: how many seconds in it starts, and how long from one to the next. `warns` is how long she has once she's been told, and `says` what the train says then. */
 export interface Beat { first: number; every: number; warns: number; says?: string; /** On a ride, only this much of the usual lot comes up in the car, because more gets in some other way. */ inside?: number; sounds?: Noises }
 /** The sounds it makes, from content/sounds/: when she's told of it, when it happens, and when it's over. */
@@ -105,6 +107,7 @@ export type Doing =
 	| hauls.Doing
 	| laps.Doing
 	| lays.Doing
+	| lifts.Doing
 	| lobs.Doing
 	| locks.Doing
 	| loops.Doing
@@ -126,6 +129,7 @@ export type Doing =
 	| sits.Doing
 	| splits.Doing
 	| sprays.Doing
+	| sprouts.Doing
 	| starves.Doing
 	| steams.Doing
 	| swings.Doing
@@ -157,6 +161,7 @@ const list = (): List => ({
 	hauls,
 	laps,
 	lays,
+	lifts,
 	lobs,
 	locks,
 	loops,
@@ -178,6 +183,7 @@ const list = (): List => ({
 	sits,
 	splits,
 	sprays,
+	sprouts,
 	starves,
 	steams,
 	swings,
@@ -235,6 +241,8 @@ interface Any<D extends Doing> {
 	aims?: (s: Sim, here: D, e: Growth) => number;
 	/** Whether it's down behind something there. She doesn't aim at it then, and what she fires goes over its head. */
 	ducks?: (s: Sim, here: D, e: Growth) => boolean;
+	/** Whether it's lost sight of her because of it. A nest doesn't spit at somebody it can't see. */
+	misses?: (here: D, e: Growth) => boolean;
 	/** Whether whatever jumps from one growth to another passes it by. */
 	lone?: (e: Growth, here: D) => boolean;
 	/** Whether what she sprays gets no further than this spot because of it. */
@@ -365,6 +373,8 @@ export const hushed = ({ fight }: Pick<Sim, 'fight'>): boolean => fight.does.som
 export const stopped = ({ fight }: Pick<Sim, 'fight'>, at: At): boolean => fight.does.some((h) => !!h.now && !!rules(h.part).stops?.(h, at));
 /** Whether it's down behind a part of the room, so what she fires goes over it. */
 export const ducked = (s: Sim, e: Growth): boolean => s.fight.does.some((h) => !!rules(h.part).ducks?.(s, h, e));
+/** Whether it's lost sight of her because of what the room does. */
+export const misses = ({ fight }: Pick<Sim, 'fight'>, e: Growth): boolean => fight.does.some((h) => !!rules(h.part).misses?.(h, e));
 /** Whichever growth a jump from one to another passes by. */
 export const loners = (s: Sim): number[] => s.fight.growth.filter((e) => s.fight.does.some((h) => !!rules(h.part).lone?.(e, h))).map((e) => e.id);
 export const slows = (s: Sim, e: Growth): number => s.fight.does.reduce((share, h) => share * (rules(h.part).slows?.(s, h, e) ?? 1), 1);
