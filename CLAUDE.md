@@ -26,7 +26,7 @@ A pixel-art roguelite on real MBTA trains. Read [docs/PLAN.md](docs/PLAN.md) bef
 - `art/logo.txt`: the logo. `scripts/logo.ts` makes the name on the front page and every icon from it when the site's built.
 - `server/`: the only part of the site that isn't a file. It takes trip reports from the game and keeps them in a Cloudflare database. A new field in `src/rules/report.ts` also goes in its `FIELDS`, or the server turns the report away.
 - `public/`: font licenses, copied to the site as they are.
-- `tests/`: run on recorded feed data in `tests/recorded/`.
+- `tests/`: run on recorded feed data in `tests/recorded/`. `tests/game/` plays the whole game with a pretend clock, feed and device, a file for each of its jobs.
 - `docs/`: the plan, the decision log, the work under way and the rules for writing. `PARTS.md` is the work going on now to build places from shared parts. Read it before making a station, a hazard or a room.
 
 The first three stages of the plan are being built side by side. [Where it is now](docs/PLAN.md#where-it-is-now) lists what can be played, what's made and waiting, and what's next. Change it in the pull request that makes it out of date.
