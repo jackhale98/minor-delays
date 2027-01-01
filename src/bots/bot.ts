@@ -338,7 +338,7 @@ export function play(shift: Shift, target: number, bot: Bot, seconds = 120, load
 	const train = (direction: 0 | 1): Boarding => ({ trip: `bot-${run.seed}-${direction}`, service: (direction === out && service) || `bot-${run.seed}-${direction}`, direction, to: way.at(direction ? -1 : 0)!, load, cars: [] });
 	let steps = 0;
 	for (; steps < 60 * 60 * 20 && run.phase !== 'over'; steps++) {
-		const done = lit ? run.been.includes(to) : run.cleared.length > 0, direction = done ? (1 - out) as 0 | 1 : out;
+		const done = lit ? run.been.includes(to) : run.cleared.includes(to), direction = done ? (1 - out) as 0 | 1 : out;
 		if (done && !back) break;
 		if (run.phase === 'choose') shift.choose(pick(run.offers));
 		else if (run.phase === 'boarding') shift.board(train(direction), seconds);
@@ -346,6 +346,6 @@ export function play(shift: Shift, target: number, bot: Bot, seconds = 120, load
 		else if (aside(shift)) { const { use, ...input } = explorer.input(shift); if (use) press(shift); else shift.step(input); }
 		else { buttons(shift, bot); shift.step(!atPlatform(run.fight!) ? bot.input(shift) : onFoot ? { x: direction ? 1 : -1, y: run.fight!.player.y < run.fight!.bottom - 8 ? 1 : 0, tunnels: { down: true, up: true } } : bot.board(shift, !!direction)); }
 	}
-	const won = run.cleared.length > 0;
+	const won = run.cleared.includes(to);
 	return { won, home: run.end === 'home', stuck: run.phase !== 'over' && !(won && !back), stops: run.stops, health: run.health, seconds: steps / 60, hurtBy: run.log.hurtBy };
 }

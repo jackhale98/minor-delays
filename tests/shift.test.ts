@@ -216,7 +216,7 @@ describe('how hard it gets', () => {
 		const places = (all: { kind: string; more?: number }[]) => Math.floor(all.reduce((sum, { kind, more = 0 }) => sum + (fightContent.enemies[kind]!.counts ?? 1) * (1 + more), 1e-6));
 		/** The most there ever is, in a room far from home or by it, with only one of the four turned on. */
 		const most = (what: 'wave' | 'crowd' | 'breed' | 'tunnel', minutes: number, by: number) => {
-			const { shifts } = fightContent, s = start(RIVET, {}, { ...fightContent, shifts: { ...shifts, far: { health: 0, wave: 0, crowd: 0, breed: 0, tunnel: 0, change: 0, [what]: by } } });
+			const { shifts } = fightContent, s = start(RIVET, {}, { ...fightContent, shifts: { ...shifts, far: { ...shifts.far, health: 0, wave: 0, crowd: 0, breed: 0, tunnel: 0, change: 0, [what]: by } } });
 			away(s, minutes);
 			if (what === 'tunnel') { Object.assign(f(s).player, { x: f(s).width - 1, y: 80 }); run(s, 0.3, { x: 1, y: 0, tunnels: OPEN }); return f(s).growth.filter((e) => e.asleep).length; }
 			board(s, { load: 'busy' });
