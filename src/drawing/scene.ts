@@ -149,7 +149,8 @@ export class Scene {
 		if (this.#ride) return;
 		this.#daylight(run, here);
 		this.#street = fight.kind === 'bus' ? new Street(this.art, here.sky, this.calm, here.name) : null;
-		if (atPlatform(fight) ? pic.trains?.line !== run.at.line || pic.trains.width !== fight.width : pic.trains && pic.trains.line !== run.at.line) [pic.trains, pic.lower] = [0, 1].map(() => new Trains(this.art, this.content, run.at.line, here.color, fight.width, where.doors)) as [Trains, Trains];
+		// They're made for where the doorways are. Somewhere in the dark has none, and trains made there are no good once its lights are on.
+		if (atPlatform(fight) ? pic.trains?.line !== run.at.line || pic.trains.width !== fight.width || pic.trains.platform.length !== where.doors.length : pic.trains && pic.trains.line !== run.at.line) [pic.trains, pic.lower] = [0, 1].map(() => new Trains(this.art, this.content, run.at.line, here.color, fight.width, where.doors)) as [Trains, Trains];
 		pic.trains?.clear();
 		pic.lower?.clear();
 		pic.clean();
