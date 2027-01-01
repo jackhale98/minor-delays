@@ -141,8 +141,8 @@ export function step(s: Sim, { part, now }: Doing, dt: number): void {
 		// It's swinging before it's all the way up, so there's always something to get out of the way of before it can be brought down again.
 		const all = at(s, now).rises, run = running(now), to = fight.bait ?? fight.player;
 		acts(s, now, all, to, dt);
-		if (run) charges(s, now, run, to, dt);
-		else if (whirling(now)) { now.x += clamp(to.x - now.x, -56 * dt, 56 * dt); now.y += clamp(to.y - now.y, -40 * dt, 40 * dt); now.x = clamp(now.x, WALL + 64, fight.width - WALL - 64); now.y = clamp(now.y, fight.top + 10, fight.bottom - 8); }
+		if (run) charges(s, now, run, to, dt); else if (whirling(now)) walks(s, now, to, dt);
+		trails(s, now);
 		if (now.done >= all.length && now.left <= 0 && !now.dangers.some((d) => d.left > 0 || d.do === 'whirl' || d.do === 'drag' || d.do === 'run')) Object.assign(now, { is: 'walks', left: now.price === LAST ? at(s, now).rest : 0.4 });
 	}
 	// It never steps out of the way of one that was going to get it, up or down the room.
@@ -212,9 +212,27 @@ function charges(s: Sim, now: Shopping, run: Extract<Danger, { do: 'run' }>, to:
 	now.dangers = now.dangers.filter((o) => o !== run);
 	say(s, { type: 'land', x: now.x + run.way * 30, y: now.y, size: 20 });
 }
+/** After her, as near as it likes to be. It keeps still to bring the bag down, but for when it's going round and round. */
+function walks(s: Sim, now: Shopping, to: At, dt: number): void {
+	const { pace, keeps } = at(s, now), last = now.price === LAST, round = whirling(now), x = to.x - now.x, y = to.y - now.y, far = Math.hypot(x, y), near = round ? 20 : keeps;
+	const still = now.dangers.some((d) => d.do === 'drag' || ((d.do === 'slam' || d.do === 'stomp') && d.left > 0 && d.left < 0.55)) || (last && now.is === 'walks' && now.left > PUFFS);
+	const fast = (still ? 0 : round ? 56 : pace * (far > BAG.far && !last ? 1.7 : 1)) * (last && now.dangers.some((d) => d.left > 0) ? 0.35 : 1);
+	if (Math.abs(x) > near) now.x += Math.sign(x) * Math.min(Math.abs(x) - near, fast * dt);
+	if (Math.abs(y) > 2) now.y += Math.sign(y) * Math.min(Math.abs(y), fast * 0.7 * dt);
+	if (Math.abs(x) > 6) now.way = Math.sign(x);
+}
+/** It stays on the floor, and its coat comes along behind it. */
+function trails(s: Sim, now: Shopping): void {
+	const { fight } = s, last = now.price === LAST, edge = last ? 24 : at(s, now).body[0] - 24;
+	now.x = clamp(now.x, WALL + edge, fight.width - WALL - edge);
+	now.y = clamp(now.y, fight.top + 10, fight.bottom - 8);
+	const c = now.coat, cx = now.x - c.x, cy = now.y - c.y, off = Math.hypot(cx, cy), pull = Math.max(0, off - (last ? COAT.trails : 0));
+	if (off) { c.x += cx / off * pull; c.y += cy / off * pull; }
+	if (last) c.y = Math.max(c.y, fight.top + COAT.y - 4);
+}
 /** What it's up to between one danger and the next, and where it goes. */
 function moves(s: Sim, now: Shopping, dt: number): void {
-	const { fight } = s, p = fight.player, to = fight.bait ?? p, { pace, rest, keeps, turns, body } = at(s, now), { pulls } = how(s), run = running(now);
+	const { fight } = s, p = fight.player, to = fight.bait ?? p, { rest, turns } = at(s, now), { pulls } = how(s), run = running(now);
 	now.minds -= dt;
 	if (now.price === LAST) {
 		now.on = onCoat(now, p) ? now.on + dt : 0;
@@ -232,22 +250,8 @@ function moves(s: Sim, now: Shopping, dt: number): void {
 		if (now.done >= turn.length && now.dangers.every((d) => d.left <= 0 && d.do !== 'drag' && d.do !== 'whirl' && d.do !== 'run')) { Object.assign(now, { is: 'walks', left: now.stomped ? 0.1 : rest, turn: now.turn + (now.stomped ? 0 : 1) }); }
 	}
 	if (now.dangers.some((d) => d.do === 'yank')) return;
-	if (run) charges(s, now, run, to, dt);
-	else {
-		// It keeps still to bring the bag down, but for when it's going round and round.
-		const still = now.dangers.some((d) => (d.do === 'slam' || d.do === 'stomp') && d.left > 0 && d.left < 0.55) || now.dangers.some((d) => d.do === 'drag'), x = to.x - now.x, y = to.y - now.y, far = Math.hypot(x, y), near = whirling(now) ? 20 : keeps;
-		const fast = (still || (now.price === LAST && now.is === 'walks' && now.left > PUFFS) ? 0 : whirling(now) ? 56 : pace * (far > BAG.far && now.price < LAST ? 1.7 : 1)) * (now.price === LAST && now.dangers.some((d) => d.left > 0) ? 0.35 : 1);
-		if (Math.abs(x) > near) now.x += Math.sign(x) * Math.min(Math.abs(x) - near, fast * dt);
-		if (Math.abs(y) > 2) now.y += Math.sign(y) * Math.min(Math.abs(y), fast * 0.7 * dt);
-		if (Math.abs(x) > 6) now.way = Math.sign(x);
-	}
-	const edge = now.price === LAST ? 24 : body[0] - 24;
-	now.x = clamp(now.x, WALL + edge, fight.width - WALL - edge);
-	now.y = clamp(now.y, fight.top + 10, fight.bottom - 8);
-	// The coat comes along behind it.
-	const c = now.coat, cx = now.x - c.x, cy = now.y - c.y, off = Math.hypot(cx, cy), pull = Math.max(0, off - (now.price === LAST ? COAT.trails : 0));
-	if (off) { c.x += cx / off * pull; c.y += cy / off * pull; }
-	if (now.price === LAST) c.y = Math.max(c.y, fight.top + COAT.y - 4);
+	if (run) charges(s, now, run, to, dt); else walks(s, now, to, dt);
+	trails(s, now);
 }
 /** With her right up against it, it puts its feet down. Never twice running, or she could keep it at that. */
 function close(s: Sim, now: Shopping): boolean {
