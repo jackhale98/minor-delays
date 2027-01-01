@@ -122,7 +122,7 @@ const SHAPES = {
 	tools: fields<Tool>({ name: word, text: word, gives: each(number, Object.keys(GIFTS)), thing: maybe(word), from: maybe(word), leaves: maybe(word), hidden: maybe(flag) }),
 	barriers: fields<Barrier>({ needs: list(word), says: word, then: maybe(word), fills: maybe(fields<NonNullable<Barrier['fills']>>({ thing: word, reach: more })), door: maybe(word), climbs: maybe(fields<NonNullable<Barrier['climbs']>>({ high: more, takes: more, sound: word })) }),
 	beyond: fields<Beyond>({
-		recipe: maybe(fields<Recipe>({ seed: word, theme: word, dry: amount, path: more, spurs: amount, water: word, shortcut: word, locked: word })), door: word, box: maybe(list(amount, 4)), lights: maybe(flag), platform: maybe(list(fields<NonNullable<Beyond['platform']>[number]>({ kind: word, x: amount, y: amount }), 1)), boss: maybe(word), hidden: maybe(flag),
+		recipe: maybe(fields<Recipe>({ seed: word, theme: word, dry: amount, path: more, spurs: amount, water: word, shortcut: word, locked: word })), door: word, box: maybe(list(amount, 4)), sign: maybe(fields<NonNullable<Beyond['sign']>>({ thing: word, x: amount, y: amount, box: list(amount, 4) })), lights: maybe(flag), platform: maybe(list(fields<NonNullable<Beyond['platform']>[number]>({ kind: word, x: amount, y: amount }), 1)), boss: maybe(word), hidden: maybe(flag),
 		pays: maybe(fields<NonNullable<Beyond['pays']>>({ powers: amount, finds: amount, skips: amount })), name: maybe(word), goes: maybe(fields<NonNullable<Beyond['goes']>>({ in: word, out: word })), in: word, rooms: each(ways),
 		turns: maybe(fields<NonNullable<Beyond['turns']>>({ rooms: each(ways) }))
 	}),
@@ -358,8 +358,8 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 			// The fastest anything goes is about 9 in one step. Whatever's thrown that hard can go over something low, but not through a wall.
 			const least = c.things[thing!]?.stops ? 16 : 6;
 			if (box.length !== 4 || box[2] - box[0] < least || box[3] - box[1] < least) { say(`rooms/${id}: its ${thing} is too thin to keep anyone out. A box is its left, top, right and bottom.`); continue; }
-			// In a room off a station or off home it can be right up against the back wall, with no way in behind it. So can something the room runs itself, like stairs that growth comes down.
-			if (r.kind !== 'car' && r.kind !== 'tunnel' && r.kind !== 'bus' && !r.toTheTracks && box[1] < r.top + 8 && !((r.kind === 'beyond' || r.kind === 'passage' || r.does?.some((p) => 'thing' in p && p.thing === thing)) && box[1] <= r.top)) say(`rooms/${id}: its ${thing} is too close to the edge of the platform.`);
+			// In a room off a station or off home it can be right up against the back wall, with no way in behind it. So can something the room runs itself, like stairs that growth comes down. Stairs go up from the wall, and nobody gets behind them.
+			if (r.kind !== 'car' && r.kind !== 'tunnel' && r.kind !== 'bus' && !r.toTheTracks && box[1] < r.top + 8 && !c.things[thing!]?.stairs && !((r.kind === 'beyond' || r.kind === 'passage' || r.does?.some((p) => 'thing' in p && p.thing === thing)) && box[1] <= r.top)) say(`rooms/${id}: its ${thing} is too close to the edge of the platform.`);
 			for (const x of r.doors ?? []) if (box[0] < x + 16 && box[2] > x - 16 && (box[1] < r.top + 40 || (r.kind !== 'bus' && box[3] > r.bottom - 14))) say(`rooms/${id}: its ${thing} shuts the door at ${x}.`);
 			for (const u of r.uses ?? []) if (together(u, wall) && inside(u, box, 4)) say(`rooms/${id}: she can't get to its ${u.does}, because its ${thing} is there.`);
 			for (const b of r.builds ?? []) if (inside(b, box, 4)) say(`rooms/${id}: she'd be standing in its ${thing} to build the ${b.id}.`);

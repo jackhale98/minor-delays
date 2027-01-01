@@ -1,7 +1,7 @@
 {
   "name": "the shed",
   "door": "park-stairs", "box": [488, 60, 568, 127],
-  "goes": { "in": "To the park", "out": "To the platform" },
+  "goes": { "in": "Go down", "out": "To the platform" },
   "pays": { "powers": 1, "finds": 2, "skips": 0 },
   "in": "park-path",
   "rooms": {

@@ -25,8 +25,8 @@ const stand = (s: Shift, x: number, y: number) => { Object.assign(f(s).player, {
 const platforms = Object.entries(fightContent.beyond).filter(([, b]) => fightContent.things[b.door]!.stairs);
 describe.each(platforms)('the stairs off the platform at %s', (at, { box }) => {
 	const there = () => quiet(off(at, true));
-	// Up to the wall beside them, or to the foot of the ones that go up.
-	const [x, ys] = box ? [box[0] - 7, [box[1] + 14, box[1] + 40, box[3] - 8, box[3]]] : [492, [100, 108, 114, 122]];
+	// Up to the side of them. The ones that go up have a sign on a pole over the top of the way in.
+	const up = !!fightContent.beyond[at]!.sign, x = box![0] - 7, ys = up ? [101, 108, 112, box![3]] : [box![1] + 14, box![1] + 40, box![3] - 8, box![3]];
 	test('the button at the way in is theirs, and the tent keeps its own', () => {
 		const s = there();
 		for (const y of ys) { stand(s, x, y); expect(s.near?.does, `${y}`).toBe('down'); }
@@ -77,8 +77,9 @@ test('nothing else claims the floor in front of the stairs at home', () => {
 });
 
 // The stairs up from a platform stand on it, so there's no getting behind them.
-const upward = platforms.filter(([, b]) => ['stairs-up', 'stairs-up-streetcar', 'entrance-stairs'].includes(b.door));
-test.each(upward)('%s: nowhere she can get to is behind the stairs', (at) => {
+const upward = platforms.filter(([, b]) => b.sign);
+test('the stairs up are the ones with a sign', () => expect(upward.map(([, b]) => b.door).sort()).toEqual(platforms.flatMap(([, b]) => (/stairs-up|entrance/.test(b.door) ? [b.door] : [])).sort()));
+test.each(upward)('%s: nowhere she can get to is behind the stairs or their sign', (at, { sign }) => {
 	for (const lit of [false, true]) {
 		const s = quiet(off(at, lit)), { x, y } = stairs(s).find((t) => t.kind === fightContent.beyond[at]!.door)!;
 		// Every way there is into that end of the platform: straight and on the slant, from all down one side of it.
@@ -90,7 +91,8 @@ test.each(upward)('%s: nowhere she can get to is behind the stairs', (at) => {
 				s.step(then);
 				const p = f(s).player;
 				// The picture is from 27 to the left of where it stands, and it's in front of whoever's higher up the screen than that.
-				if (p.x > x - 27 && p.y < y) expect.fail(`${lit ? 'lit' : 'dark'}: from ${from} she got to ${p.x}, ${p.y}`);
+				const [left, , right, foot] = sign!.box;
+				if (p.x > x - 27 && p.y < y || p.x > left && p.x < right && p.y < foot) expect.fail(`${lit ? 'lit' : 'dark'}: from ${from} she got to ${p.x}, ${p.y}`);
 			}
 		}
 	}
@@ -119,7 +121,7 @@ test.each(rooms)('%s: the way back up is offered all the way across the open end
 });
 
 describe('in the dark', () => {
-	const shape = (s: Shift) => stairs(s).map(({ kind, x, y, box }) => ({ kind, x, y, box }));
+	const shape = (s: Shift) => f(s).things.filter((t) => fightContent.things[t.kind]!.stairs || t.kind.startsWith('stairs-sign')).map(({ kind, x, y, box }) => ({ kind, x, y, box }));
 	test.each(all)('%s has the stairs it has with the lights on', (at) => {
 		const lit = shape(off(at, true)), dark = off(at, false);
 		expect(shape(dark)).toEqual(lit);

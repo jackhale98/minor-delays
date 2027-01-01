@@ -698,7 +698,10 @@ export class Shift {
 		if (beyondAt(this.content, this.here)?.lights) { this.#quiet(); guard(this.#sim); } else this.#fight(this.#room('station', this.here));
 	}
 	/** The way in to the place off this station, where it is on the platform. */
-	#door(s: Sim, at: { x: number; y: number }): void { const { door, box } = beyondAt(this.content, this.here)!; place(s, door, at.x, at.y, undefined, null, box && [...box]); }
+	#door(s: Sim, at: { x: number; y: number }): void { const { door, box, sign } = beyondAt(this.content, this.here)!;
+		place(s, door, at.x, at.y, undefined, null, box && [...box]);
+		if (sign) place(s, sign.thing, sign.x, sign.y, undefined, null, [...sign.box]);
+	}
 	/** The same way in on the platform in the dark, where the fight's on it, grown over like everything else. */
 	#shutIn(s: Sim): void {
 		const { content } = this, before = content.rooms[this.#room('stop', this.here)]!;

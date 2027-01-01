@@ -607,6 +607,8 @@ export interface Beyond {
 	door: string;
 	/** The floor that takes up, if it's a building and not only a doorway. She goes in from in front of it. */
 	box?: Box;
+	/** The sign on its pole beside the way in, which stands on its own so that she passes in front of it. */
+	sign?: { thing: string; x: number; y: number; box: Box };
 	/** The nests in its first room keep the whole station dark. She clears whatever's on the platform and goes in, and until they're gone that's the only room that's open. Without this, the fight for the station is on its platform. */
 	lights?: boolean;
 	/** Who's on the platform until then, and where, if it isn't the usual. */
