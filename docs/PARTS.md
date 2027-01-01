@@ -123,7 +123,7 @@ The page is the test page with a room in its address, such as `/play/?test&room=
 Wait until few branches are open, as this moves a lot of code. It changes nothing else.
 
 - **`game.svelte.ts`** (2,011 lines) splits by job. Done: what the test page can do, real alerts, home and its shop, the trains at the platform, the switchboard, and getting what's still to come from the site each have a file. What's left (about 1,060) joins them up: the trip itself, hints, menus and the save.
-- **`scene.ts`** (613) asks each part to draw itself, and stops knowing what they are.
+- **`scene.ts`** (1,043 lines) asks each part to draw itself, and stops knowing what they are. Done. It's under 500 now: where the picture is, and what goes on top of what. Her, things, growth, water, the dark and the ways out of a room each have a file in `src/drawing/`, and share what's in `picture.ts`. The parts of a room drew themselves already. Now bosses do too: `bosses.ts` has everything the scene can ask of one, and a new one is a file of its own and a line in `bossFor`.
 - **`src/content/fight.ts`**: each part checks its own room files. Done. What each kind of file has to look like, and what can be wrong with one, is in `src/content/checks/`: weapons and powers, growth and bosses, things, rooms, home, what she brings home, shifts and lines. `beyond.ts` has the tools, the barriers and what's off a station.
 - **`tests/game.test.ts`** splits the same way. Done: `tests/game/` has a file for each job, and `pretend.ts` there is the clock, feed, screen and device they all run on. They go side by side now, so the checks are quicker.
 - **A line can have its own plain platform:** a folder called `art/places/<line>-plain/`, with a layout for `platform` and one for `station`. Its stations in a tunnel use it until they've a folder of their own, and it comes with that line's drawings. Stations in the open still have the stand-ins, as no drawn platform shows the sky yet.
@@ -181,6 +181,6 @@ Wait until few branches are open, as this moves a lot of code. It changes nothin
 | Shuttle bus | Done. Its doors are the `doors` part, with a few settings that only a bus has |
 | 1. One system for parts | Being built. `doors`, `passes` and the three station fights have moved, and the recording is the same. The Orange Line's cars are the first built from parts from the start. Back Bay's fans and Massachusetts Avenue's piano are built |
 | 2. A page for looking at rooms | The page and the pictures are done. The bots keep out of the way of a part, and they can use one or ignore it if it says where she'd do well to stand. `opens`, `shines`, `shoves`, `dips`, `drops`, `grabs`, `hauls`, `sends`, `makes`, `escalates`, `starves`, `steams`, `blows`, `lobs`, `lays`, `plays`, `sinks`, `splits`, `charges`, `commutes`, `forks`, `blinks`, `glazes`, `copies` and `guesses` do so far. A part can also say what it `seems` to somebody who hasn't worked it out, and a bot that ignores the room goes by that |
-| 3. Smaller files | Being built. `game.svelte.ts`, its tests and the checks on the content are split |
+| 3. Smaller files | Done. `game.svelte.ts`, its tests, the checks on the content and `scene.ts` are split |
 | 4. Cheaper drawings | Not started |
 | The other stations | Waiting for steps 1 and 2 |
