@@ -34,7 +34,7 @@ const behavior = parts<Behavior>({
 		inside: maybe(fields<Inside>({ cars: list(word, 1), doors: list(number, 1), panes: list(number, 1), waits: amount, paces: more, near: more })), leaves: maybe(fields<Leaves>({ lights: more, chime: more, says: word, shuts: more, goes: more, gone: more })),
 		powered: maybe(fields<Powered>({ switches: each(list(more, 2)), near: more, needs: more, stays: more, opens: more, wakes: more, sounds: maybe(fields<NonNullable<Powered['sounds']>>({ starts: maybe(word), stops: maybe(word), opens: maybe(word), shuts: maybe(word) })) })),
 		rides: maybe(fields<Rides>({ pace: more, drum: word, lanes: list(more, 2), opens: more, hit: more, thrown: more, stops: more, says: word })),
-		roosts: maybe(fields<Roosts>({ hit: more, downs: more, climbs: more, near: more }))
+		roosts: maybe(fields<Roosts>({ hit: more, downs: more, climbs: more, near: more })), afoot: maybe(flag)
 	}
 });
 export const enemyShape = fields<Enemy>({ name: maybe(word), tune: maybe(word), pays: maybe(fields<NonNullable<Enemy['pays']>>({ powers: amount, also: list(fields<{ find: string; worth: number }>({ find: word, worth: amount })) })), health: more, size: more, drops: share, swims: maybe(flag), rubber: maybe(some), rooted: maybe(flag), harmless: maybe(flag), steady: maybe(flag), comes: maybe(more), counts: maybe(some), most: maybe(more), needs: maybe(oneOf('door', 'rail')), plain: maybe(flag), overhead: maybe(flag), doorless: maybe(flag), skin: maybe(more), guard: maybe(fields<NonNullable<Enemy['guard']>>({ turns: more })), holds: maybe(flag), behavior: behavior(), found: each(list(fields<Found>(found)), WILD), hidden: maybe(flag) });
@@ -53,10 +53,11 @@ function checkBoss(c: FightContent, id: string, e: Enemy, stages: Stage[], say: 
 	if (!e.rooted || !e.harmless || !e.plain) say(`${where}: a boss is rooted, harmless to touch and plain. What it does is in its turns.`);
 	for (const f of e.pays?.also ?? []) { const { find, worth } = f; if (!isFind(c, f)) say(`${where}: it pays a "${find}" worth ${worth}, and there's no such thing to find.`); }
 	if (Object.values(e.found).some((f) => f.length)) say(`${where}: a boss is only where a place says it is.`);
-	const { inside, leaves, powered, rides, roosts } = e.behavior as Extract<Behavior, { do: 'boss' }>, rooms = Object.entries(c.rooms).filter(([, r]) => r.boss === id);
+	const { inside, leaves, powered, rides, roosts, afoot } = e.behavior as Extract<Behavior, { do: 'boss' }>, rooms = Object.entries(c.rooms).filter(([, r]) => r.boss === id);
 	if (!e.hidden && !rooms.length && !Object.values(c.beyond).some((place) => place.boss === id)) say(`${where}: it's never found anywhere.`);
 	if (powered) for (const [r, room] of Object.entries(c.rooms)) if (room.lair && Object.values(c.beyond).some((place) => place.boss === id && place.rooms[r])) for (const [ride, [x, y]] of Object.entries(powered.switches)) if (x! < powered.near || x! > room.width - powered.near || y! < room.top + 4 || y! > room.bottom) say(`${where}: she can't stand by the switch for its ${ride} in ${r}.`);
-	stages.forEach(({ turns, runs }, i) => {
+	for (const [r, room] of Object.entries(c.rooms)) if (afoot && (room.boss === id || Object.values(c.beyond).some((place) => place.boss === id && place.rooms[r] && room.fits === 'end')) && !room.does?.some((part) => part.do === 'expresses')) say(`${where}: it's on its feet, and nothing in ${r} sees to what it does.`);
+	if (!afoot) stages.forEach(({ turns, runs }, i) => {
 		if (!powered !== !runs) say(`${where}: stage ${i + 1}: ${runs ? 'only a boss that\'s "powered" has rides to run' : 'nothing\'s running, so its mirrors never shut'}.`);
 		else if (!runs === !turns.length) say(`${where}: stage ${i + 1}: it needs turns, or rides that take them.`);
 		else for (const { ride } of runs ?? []) known(powered!.switches, ride, `${where}: stage ${i + 1}`, 'switch');

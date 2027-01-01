@@ -1,0 +1,109 @@
+{
+  "kind": "beyond",
+  "fits": "end",
+  "width": 460,
+  "top": 66,
+  "bottom": 148,
+  "dark": 0.34,
+  "doors": [137, 323],
+  "start": { "x": 230, "y": 107 },
+  "lair": { "x": 230, "y": 70 },
+  "does": [
+    {
+      "do": "expresses",
+      "cars": ["1400", "1401", "1402"],
+      "in": 0,
+      "reach": 60,
+      "waiting": 9,
+      "doors": [60, 200, 340],
+      "names": ["rear", "middle", "front"],
+      "over": "Out of service.",
+      "ways": [
+        [
+          { "at": 0, "from": 0, "own": -28 },
+          { "at": 0, "from": 1, "own": 28 },
+          { "at": 0.4, "from": 0, "own": 26 },
+          { "at": 0.4, "from": 1, "own": -26 },
+          { "at": 0.9, "from": 0, "own": 0 },
+          { "at": 0.9, "from": 1, "own": 0 },
+          { "at": 0.9, "from": 0, "to": -34 },
+          { "at": 1.5, "from": 1, "to": 34 },
+          { "at": 1.5, "from": 0, "own": 40 },
+          { "at": 2.0, "from": 0, "to": -20 },
+          { "at": 2.0, "from": 1, "own": 0 }
+        ],
+        [
+          { "at": 0, "from": 0, "own": 0 },
+          { "at": 0, "from": 1, "own": 0 },
+          { "at": 0.2, "from": 0, "deep": 12 },
+          { "at": 0.2, "from": 0, "deep": 52 },
+          { "at": 0.2, "from": 0, "deep": 72 },
+          { "at": 1.2, "from": 0, "deep": 12 },
+          { "at": 1.2, "from": 0, "deep": 32 },
+          { "at": 1.2, "from": 0, "deep": 72 },
+          { "at": 2.2, "from": 0, "deep": 52 },
+          { "at": 2.2, "from": 0, "deep": 32 }
+        ],
+        [
+          { "at": 0, "from": 0, "own": 0 },
+          { "at": 0, "from": 1, "own": 0 },
+          { "at": 0.2, "from": 0, "to": -10 },
+          { "at": 0.55, "from": 0, "to": 60 },
+          { "at": 0.9, "from": 0, "to": 170 },
+          { "at": 1.5, "from": 0, "deep": 12 },
+          { "at": 1.5, "from": 1, "deep": 32 },
+          { "at": 2.2, "from": 1, "to": 0 },
+          { "at": 2.2, "from": 0, "to": 10 }
+        ]
+      ],
+      "stages": [
+        {
+          "rest": 0.2,
+          "turns": [
+            [
+              { "do": "comes", "at": 0, "warns": 3.0, "knows": 0.5, "lamp": 1.4, "pace": 440, "says": "Reading, Track {track}." },
+              { "do": "throws", "at": 3.9, "warns": 1.1, "reach": 18 },
+              { "do": "throws", "at": 4.3, "warns": 1.1, "reach": 18, "ahead": 0.4 }
+            ],
+            [
+              { "do": "comes", "at": 0, "warns": 3.0, "knows": 0.5, "lamp": 1.4, "pace": 440, "says": "Reading, Track {track}." },
+              { "do": "throws", "at": 3.7, "warns": 1.2, "reach": 18, "on": [46, 24] },
+              { "do": "throws", "at": 3.8, "warns": 1.2, "reach": 18, "on": [-46, 24] }
+            ]
+          ]
+        },
+        {
+          "rest": 0.1,
+          "drops": 1,
+          "says": "Now making all stops.",
+          "turns": [[{"do": "stops", "at": 0, "says": "Boarding at the {door}.", "lies": 0.5, "opens": 1.8, "stands": 3.4, "warns": 0.7, "leaves": "small-fry", "most": 2}]]
+        },
+        {
+          "rest": 0.1,
+          "dark": 0.6,
+          "says": "Now running express.",
+          "turns": [
+            [
+              { "do": "comes", "at": 0, "warns": 2.1, "knows": 0.2, "lamp": 0.87, "pace": 620, "says": "Reading, Track {track}.", "lies": 0.6 },
+              { "do": "throws", "at": 1.7, "warns": 0.89, "reach": 18 },
+              { "do": "throws", "at": 2.6, "warns": 0.85, "reach": 18, "ahead": 0.4 },
+              { "do": "comes", "at": 2.8, "warns": 2.0, "knows": 0.2, "lamp": 0.87, "pace": 620, "says": "Reading, Track {track}.", "lies": 0.6, "follows": true },
+              { "do": "throws", "at": 4.6, "warns": 0.85, "reach": 18 },
+              { "do": "throws", "at": 5.2, "warns": 0.85, "reach": 18, "ahead": 0.4 }
+            ],
+            [
+              { "do": "comes", "at": 0, "warns": 2.1, "knows": 0.2, "lamp": 0.87, "pace": 620, "says": "Reading, Track {track}.", "lies": 0.6 },
+              { "do": "throws", "at": 1.5, "warns": 0.94, "reach": 18, "on": [44, 22] },
+              { "do": "throws", "at": 1.6, "warns": 0.94, "reach": 18, "on": [-44, 22] },
+              { "do": "throws", "at": 2.5, "warns": 0.85, "reach": 18 },
+              { "do": "boards", "at": 2.8, "kinds": ["small-fry"], "most": 1 }
+            ]
+          ]
+        }
+      ],
+      "sounds": { "stands": "ends-in", "goes": "ends-out", "rolls": "ends-thump", "spills": "boots-stick" }
+    }
+  ],
+  "uses": [{"does": "up", "x": 20, "y": 107, "reach": 8}],
+  "things": []
+}

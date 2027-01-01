@@ -2,7 +2,7 @@ import type { WeaponPart } from './content.ts';
 import { aloft } from './habits.ts';
 import { apart, clamp, gift, hit, nearest, offFrom, push, say, wake } from './hits.ts';
 import { DASH, SPEED, STEP } from './fight.ts';
-import { aimed, ducked, stopped } from './parts.ts';
+import { aimed, ducked, lies, stopped } from './parts.ts';
 import { ON, targets } from './parts/rattles.ts';
 import type { Growth, Player, Sim } from './state.ts';
 import { ends, flash, keepOut, parted, strikeThing, WALL } from './surroundings.ts';
@@ -77,20 +77,22 @@ export function lands(s: Sim, part: Slam, way: { dx: number; dy: number } = s.fi
 }
 
 /** Where on the floor to bring it down for something. What's overhead feels it from right underneath, as far up the floor as she is. */
-const foot = (s: Sim, e: Growth, { y }: At): At => ({ x: e.x, y: s.content.enemies[e.kind]!.overhead ? y : e.y });
+const foot = (s: Sim, e: Growth, from: At): At => lies(s, from, e) ?? { x: e.x, y: s.content.enemies[e.kind]!.overhead ? from.y : e.y };
+/** How far it is from there to the nearest of it. */
+const gapTo = (s: Sim, from: At, e: Growth): number => { const on = lies(s, from, e), off = offFrom(s, from, e) - s.content.enemies[e.kind]!.size; return on ? Math.min(off, apart(on, from)) : off; };
 /** Where it'd land that many seconds from now if she only stopped, how far that reaches, and what it'd be for: the nearest thing it can get to, growth or a cover that's on its way up. With nothing there it's just ahead of her. Drawn on the floor too. */
 export function stopsAt(s: Sim, part: Slam, charge: number, then = 0): At & { reach: number; to: At | null } {
 	const p = s.fight.player, reach = part.reach * grown(STOP.reach, charge), off = (o: At) => apart(o, p);
-	const far = (o: At) => ahead(s, part) + ((o.x - p.x) * p.dx + (o.y - p.y) * p.dy > off(o) / 2 ? STOP.leans : 0), gap = (e: Growth) => offFrom(s, p, e) - s.content.enemies[e.kind]!.size;
+	const far = (o: At) => ahead(s, part) + ((o.x - p.x) * p.dx + (o.y - p.y) * p.dy > off(o) / 2 ? STOP.leans : 0), gap = (e: Growth) => gapTo(s, p, e);
 	// The nearest might be behind her, and only what she's going toward is worth leaning for.
-	const e = [ahead(s, part), ahead(s, part) + STOP.leans].map((n) => nearest(s, p, n + reach)).find((o) => o && gap(o) < far(o) + reach);
+	const e = [ahead(s, part), ahead(s, part) + STOP.leans].map((n) => nearest(s, p, n + reach) ?? s.fight.growth.find((o) => o.health > 0 && lies(s, p, o))).find((o) => o && gap(o) < far(o) + reach);
 	const [to = null] = [...(e ? [{ ...foot(s, e, p), off: gap(e) }] : []), ...targets(s, then).filter((t) => off(t) < far(t) + ON).map(({ x, y }) => ({ x, y, off: off({ x, y }) }))].sort((a, b) => a.off - b.off);
 	if (!to) return { ...under(s, p, p, ahead(s, part)), reach, to };
 	const along = Math.min(1, far(to) / (off(to) || 1)), at = { x: p.x + (to.x - p.x) * along, y: p.y + (to.y - p.y) * along };
 	return { ...(parted(s, p, at) ? { x: p.x, y: p.y } : at), reach, to };
 }
 /** The growth that'd feel it, if it landed there. What she'd never aim at from here doesn't. */
-const about = (s: Sim, at: At, reach: number): Growth[] => s.fight.growth.filter((e) => e.health > 0 && !aloft(s, e) && !ducked(s, e) && aimed(s, e) >= 0 && offFrom(s, at, e) < reach + s.content.enemies[e.kind]!.size && !parted(s, at, e) && !stopped(s, e));
+const about = (s: Sim, at: At, reach: number): Growth[] => s.fight.growth.filter((e) => e.health > 0 && !aloft(s, e) && !ducked(s, e) && aimed(s, e) >= 0 && gapTo(s, at, e) < reach && !parted(s, at, e) && !stopped(s, e));
 /** Whether there'd be anything under it if she dashed now. */
 export function worthIt(s: Sim, part: Slam): boolean { const at = lands(s, part); return about(s, at, part.reach).length > 0 || targets(s, DASH.lasts + HEFT.falls).some((t) => apart(t, at) < ON); }
 
@@ -100,7 +102,7 @@ export function comesDown(s: Sim, part: Slam, charge: number, much: number, twic
 	const near = about(s, at, reach), things = fight.things.filter((t) => t.health !== null && t.health > 0 && apart(t, at) < wide + t.size);
 	// The one on her own button isn't wasted on nothing.
 	if (!part.ahead && !near.length && !things.length) return false;
-	const square = near.filter((e) => apart(e, at) < wide + size(e)), full = (part.damage + part.charged * charge) * much * (stop ? grown(STOP.much, charge) : 1);
+	const square = near.filter((e) => apart(e, at) < wide + size(e) || apart(lies(s, at, e) ?? e, at) < wide), full = (part.damage + part.charged * charge) * much * (stop ? grown(STOP.much, charge) : 1);
 	// She turns to it.
 	if (to && Math.abs(to.x - p.x) > 1) p.face = to.x > p.x ? 1 : -1;
 	say(s, { type: 'pound', x: at.x, y: at.y, reach, much: part.ahead ? charge : 1, on: square.length });

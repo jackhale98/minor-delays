@@ -149,8 +149,8 @@ export class Trains {
 		const names = carsOf(who), way = who.direction ? 1 : -1, stop = this.stop(who);
 		return names.flatMap((name, i) => { const left = stop.left + x + way * (stop.at - i) * this.#pitch; return left - 40 < to && left + this.#pitch + 40 > from ? [{ car: this.#look(who, name), left, i, last: names.length - 1 }] : []; });
 	}
-	/** `open` is how far the doors are, from 0 to 1. One that's `below` stands between her and us, so the two doorways she can use are cut through the roof to where she is. */
-	draw(g: Canvas, who: TrainId, x: number, open: number, from: number, to: number, below = false): void {
+	/** `open` is how far the doors are, from 0 to 1, or how far each one is. One that's `below` stands between her and us, so the two doorways she can use are cut through the roof to where she is. */
+	draw(g: Canvas, who: TrainId, x: number, open: number | ((car: number, door: number) => number), from: number, to: number, below = false): void {
 		const right = who.direction === 1;
 		for (const { car, left, i, last } of this.#seen(who, x, from, to)) {
 			g.drawImage(car.image, left, 0);
@@ -160,7 +160,7 @@ export class Trains {
 				if (i === 0) this.#end(g, car.fit.ends.front, left, right);
 				if (i === last) this.#end(g, car.fit.ends.back, left, !right);
 			}
-			if (open > 0) for (const d of this.doors) { this.#open(g, car, left, d - 17, open); if (below && this.platform.some((x) => Math.abs(x - left - d) < 4)) this.#way(g, left + d, open); }
+			this.doors.forEach((d, k) => { const wide = typeof open === 'number' ? open : open(i, k); if (wide <= 0) return; this.#open(g, car, left, d - 17, wide); if (below && this.platform.some((x) => Math.abs(x - left - d) < 4)) this.#way(g, left + d, wide); });
 		}
 	}
 	#end(g: Canvas, ends: [string, string], left: number, right: boolean): void {

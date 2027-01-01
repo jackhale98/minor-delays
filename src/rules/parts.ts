@@ -15,6 +15,7 @@ import * as doors from './parts/doors.ts';
 import * as drops from './parts/drops.ts';
 import * as ends from './parts/ends.ts';
 import * as escalates from './parts/escalates.ts';
+import * as expresses from './parts/expresses.ts';
 import * as floods from './parts/floods.ts';
 import * as forks from './parts/forks.ts';
 import * as glazes from './parts/glazes.ts';
@@ -92,6 +93,7 @@ export type Doing =
 	| drops.Doing
 	| ends.Doing
 	| escalates.Doing
+	| expresses.Doing
 	| floods.Doing
 	| forks.Doing
 	| glazes.Doing
@@ -140,6 +142,7 @@ const list = (): List => ({
 	drops,
 	ends,
 	escalates,
+	expresses,
 	floods,
 	forks,
 	glazes,
@@ -223,6 +226,10 @@ interface Any<D extends Doing> {
 	aims?: (s: Sim, here: D, e: Growth) => number;
 	/** Whether it's down behind something there. She doesn't aim at it then, and what she fires goes over its head. */
 	ducks?: (s: Sim, here: D, e: Growth) => boolean;
+	/** How far along the room it goes, from its left end to its right, if it's a lot longer than it's deep. A shot that gets to it anywhere along there has hit it. */
+	spans?: (here: D, e: Growth) => [number, number] | null;
+	/** What it has of the floor besides where it is: left, top, right and bottom. Something that comes down on that has hit it. */
+	lies?: (s: Sim, here: D, e: Growth) => [number, number, number, number] | null;
 	/** Whether whatever jumps from one growth to another passes it by. */
 	lone?: (e: Growth, here: D) => boolean;
 	/** Whether what she sprays gets no further than this spot because of it. */
@@ -243,6 +250,8 @@ interface Any<D extends Doing> {
 	covers?: (s: Sim, here: D, at?: At) => number;
 	/** Whether now's the time to be holding that up. Only the bots go by this. */
 	raises?: (s: Sim, here: D) => boolean;
+	/** The room's boss is dead, and this is what it was. Whether there's nothing more to see of that, so the lights can come on. */
+	settled?: (s: Sim, here: D) => boolean;
 	/** Once everything else has had its moment, for whatever keeps count of what went on in it. */
 	counts?: (s: Sim, here: D) => void;
 }
@@ -337,6 +346,8 @@ export const closes = ({ fight }: Pick<Sim, 'fight'>, e: Growth): boolean => fig
 export const led = ({ fight }: Sim, e: Growth): boolean => fight.does.some((h) => rules(h.part).leads?.(e, h));
 /** Whether a part has a say in when she aims at it. More than nothing puts it before anything else, and the most goes first. Less than nothing leaves it out. */
 export const aimed = (s: Sim, e: Growth): number => { for (const h of s.fight.does) { const n = rules(h.part).aims?.(s, h, e); if (n) return n; } return 0; };
+/** Whether nothing in the room has anything more to show once its boss is dead. */
+export const settled = (s: Sim): boolean => s.fight.does.every((h) => rules(h.part).settled?.(s, h) ?? true);
 /** Whether growth of this kind can turn up in the room yet. */
 export const lets = (s: Sim, kind: Enemy): boolean => s.fight.does.every((h) => rules(h.part).lets?.(s, h, kind) ?? true);
 /** Whether something in the room keeps it from hurting her when she touches it. */
@@ -347,6 +358,13 @@ export const hushed = ({ fight }: Pick<Sim, 'fight'>): boolean => fight.does.som
 export const stopped = ({ fight }: Pick<Sim, 'fight'>, at: At): boolean => fight.does.some((h) => !!h.now && !!rules(h.part).stops?.(h, at));
 /** Whether it's down behind a part of the room, so what she fires goes over it. */
 export const ducked = (s: Sim, e: Growth): boolean => s.fight.does.some((h) => !!rules(h.part).ducks?.(s, h, e));
+/** How far a shot is from it. */
+export const offShot = ({ fight }: Pick<Sim, 'fight'>, { x, y }: At, e: Growth): number => { for (const h of fight.does) { const on = rules(h.part).spans?.(h, e); if (on) return Math.hypot(Math.max(on[0] - x, 0, x - on[1]), y - e.y); } return Math.hypot(x - e.x, y - e.y); };
+/** The nearest of it to here, out of what it has of the floor. */
+export function lies(s: Sim, { x, y }: At, e: Growth): At | null {
+	for (const h of s.fight.does) { const box = rules(h.part).lies?.(s, h, e); if (box) return { x: Math.max(box[0], Math.min(box[2], x)), y: Math.max(box[1], Math.min(box[3], y)) }; }
+	return null;
+}
 /** Whichever growth a jump from one to another passes by. */
 export const loners = (s: Sim): number[] => s.fight.growth.filter((e) => s.fight.does.some((h) => !!rules(h.part).lone?.(e, h))).map((e) => e.id);
 export const slows = (s: Sim, e: Growth): number => s.fight.does.reduce((share, h) => share * (rules(h.part).slows?.(s, h, e) ?? 1), 1);

@@ -50,7 +50,7 @@ export function bouts(content: FightContent = fightContent): Bout[] {
 			all.push({ id: s.id, name: s.name, kind: 'station', ...where(s.id) });
 			const { lights, by, in: first, rooms = {} }: Partial<Beyond> = beyondAt(content, s.id) ?? {};
 			for (const room of lights || by ? Object.keys(rooms) : []) if ((room !== first || by) && content.rooms[room]!.nests && !(bossOf(content, s.id) && content.rooms[room]!.fits === 'end')) all.push({ id: `${s.id}/${room}`, name: `${s.name}, ${named(room)}`, kind: 'room', room, ...where(s.id) });
-			if (bossOf(content, s.id)) all.push({ id: `${s.id}-end`, name: `${s.name}, the end`, kind: 'end', ...where(s.id) });
+			if (bossOf(content, s.id)) all.push({ id: `${s.id}-end`, name: `${s.name}, the end`, kind: 'end', ...where(content.beyond[s.id]!.after ?? s.id), at: s.id });
 		}
 	}
 	for (const [room, line] of Object.entries(HELD)) all.push({ id: room, name: content.enemies[content.rooms[room]!.boss!]?.name ?? room, kind: 'held', line, at: home.station, ...HELD_OUT });

@@ -147,6 +147,8 @@ describe('with only one line\'s drawings', () => {
 			const s = stage(content, { seed: i, weapon: Object.keys(content.weapons)[i % 3]!, kind: 'day', lines: on, lit: [home.station, look.at], has: every, built: pieces(content).map((b) => b.id) }, mine ? { ...home, line: id } : home, { ...look, hour: '', weapon: '', growth: '' }), { run } = s, where = { name: s.here, color: '#123456', read: 1 };
 			// She's come from this line's side of it.
 			if (content.rooms[look.room]!.kind === 'passage') run.at = stand(run.lines, id, home.station);
+			// So has she at a station two lines stop at.
+			else if (content.rooms[look.room]!.kind === 'beyond' && run.at.line !== id) run.at = stand(run.lines, id, look.at);
 			const kinds = Object.keys(content.enemies).filter((k) => !/^boss/.test(k));
 			if (run.fight && content.rooms[look.room]!.kind !== 'home' && content.rooms[look.room]!.kind !== 'passage') put(s, kinds[i % kinds.length]!, run.fight.width / 2, 130);
 			for (let n = 0; n < 0.5 / STEP && run.fight; n++) { s.step(STILL); run.health = run.full; scene.step(run, where); if (n % 10 === 0) scene.draw(run, where, { train: null, stick: null, exits: { down: true, up: true }, name: (x: string) => x }); }

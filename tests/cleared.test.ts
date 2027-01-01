@@ -54,7 +54,7 @@ describe('on the way in', () => {
 		const s = there(), { go, beats, clock } = await listen(s), boss = () => f(s).boss!;
 		expect([boss().id, boss().kind in enemies]).toEqual([null, true]);
 		// Long enough to hear all of it asleep, where it does sleep.
-		go(boss().riding ? 0 : 40, { each: () => { for (const e of f(s).growth) if (!e.nest) e.dead = true; Object.assign(f(s), { nextWave: 1e6 }); } });
+		go(boss().riding || fightContent.rooms[f(s).room]!.does?.some((p) => p.do === 'expresses') ? 0 : 40, { each: () => { for (const e of f(s).growth) if (!e.nest) e.dead = true; Object.assign(f(s), { nextWave: 1e6 }); } });
 		let shown = 0, up = 0;
 		for (let i = 0; i < 200 && !up; i++) go(0.1, { each: () => { for (const e of f(s).growth) if (e.nest) e.health = 0; if (boss().wakes === null) Object.assign(f(s).player, { x: boss().x + 40, y: boss().y + 60 }); if (!shown && seen(f(s))) shown = clock.currentTime; if (boss().id !== null) up = clock.currentTime; } });
 		go(4);

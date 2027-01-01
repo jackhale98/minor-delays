@@ -1,4 +1,4 @@
-import { turns } from './boss.ts';
+import { afoot, turns } from './boss.ts';
 import type { Behavior, FightContent, Found } from './content.ts';
 import { aloft, HABITS, named, overhead, seeks, turn, twistStep } from './habits.ts';
 import { apart, arc, clamp, die, dodged, frozen, gift, hit, hurt, say, wake } from './hits.ts';
@@ -367,8 +367,11 @@ export function live(s: Sim, e: Growth, dt: number, push: number): void {
 	if (fast && crash(s, e)) slam(s, e);
 	// Nothing shifts a boss, or what she hits ends up somewhere it isn't.
 	const at = e.id === fight.boss?.id ? null : keepOut(s, e, girth(s, e), e.round?.over, Math.hypot(e.vx, e.vy) > THROWN), { x, y } = e;
-	e.x = clamp(e.x, ends(fight), fight.width - ends(fight));
-	if (!s.content.enemies[e.kind]!.overhead) e.y = clamp(e.y, fight.top + 3, fight.bottom);
+	// A boss on its feet is wherever its part puts it, which can be off the edge of the floor.
+	if (e.id !== fight.boss?.id || !afoot(s)) {
+		e.x = clamp(e.x, ends(fight), fight.width - ends(fight));
+		if (!s.content.enemies[e.kind]!.overhead) e.y = clamp(e.y, fight.top + 3, fight.bottom);
+	}
 	if (!rooted && !led(s, e)) heldUp(s, e, walk, dt, to, was, at, x !== e.x || y !== e.y);
 	const going = Math.hypot(e.vx, e.vy);
 	if (x !== e.x && fast) { if (fight.lurch > 0 || e.thrown || e.flung) slam(s, e); e.vx *= -0.2; }

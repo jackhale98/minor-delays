@@ -3,6 +3,7 @@ import { isBoss } from '../rules/boss.ts';
 import { pressure } from '../rules/hose.ts';
 import type { Fight, Run } from '../rules/state.ts';
 import { openings } from './beyond.ts';
+import { gloomOf } from './boss.ts';
 import { DIM, lamps } from './flicker.ts';
 import { type Growths, rise } from './growths.ts';
 import type { Picture } from './picture.ts';
@@ -11,6 +12,7 @@ import type { Extras } from './scene.ts';
 import { blank, glow } from './sprites.ts';
 import type { Things } from './things.ts';
 import type { View } from './view.ts';
+import { waking } from './waking.ts';
 import { onward, outAt } from './ways.ts';
 
 const GLOW = 0.26;
@@ -29,7 +31,7 @@ export class Dark {
 	/** The dark, with holes in it wherever there's light. Hers is wider the more charged the lantern is. */
 	over(run: Run, fight: Fight, { train: upper, below, exits }: Extras, cx: number, cy: number): void {
 		// A boss getting up makes it dark in the middle of the day as well.
-		const gloom = this.pic.boss?.gloom ?? 0, { back } = fight, usual = fight.dark * (1 - this.pic.lit) * this.pic.dim * (1 - (this.pic.boss?.glow ?? 0) * 0.7), dark = back ? DIM * (1 - this.pic.lit) : usual + (0.97 - usual) * gloom, [red, green, blue] = [1, 3, 5].map((i) => parseInt((this.pic.room!.night ?? '#031118').slice(i, i + 2), 16));
+		const gloom = this.pic.boss?.gloom ?? gloomOf(waking(fight.boss)), { back } = fight, usual = fight.dark * (1 - this.pic.lit) * this.pic.dim * (1 - (this.pic.boss?.glow ?? 0) * 0.7), dark = back ? DIM * (1 - this.pic.lit) : usual + (0.97 - usual) * gloom, [red, green, blue] = [1, 3, 5].map((i) => parseInt((this.pic.room!.night ?? '#031118').slice(i, i + 2), 16));
 		if (dark < 0.02) return;
 		const [canvas, g] = this.#shade, { width, height } = canvas, p = fight.player;
 		g.globalCompositeOperation = 'source-over';

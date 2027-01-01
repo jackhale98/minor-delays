@@ -53,6 +53,8 @@ export interface Drawing<D extends Doing = Doing> {
 	stands?(s: Sim, here: D): [number, () => void][];
 	/** Something on the wall that she has to be able to see: its top row. The picture never goes lower than that, and she puts her head back to look at it. */
 	reads?(s: Sim, here: D): number | null;
+	/** With so many rows on the screen, the one in the room that's at the top of it, if what's going on is somewhere she isn't. */
+	frames?(s: Sim, here: D, rows: number): number | null;
 	/** Holes in the dark: a spot, and how far. */
 	lights?(s: Sim, here: D): [number, number, number][];
 	/** Over everything. */
@@ -89,5 +91,6 @@ export class Parts {
 	draw(what: 'past' | 'wall' | 'laid' | 'floor' | 'glow', s: Sim): void { for (const here of this.#going(s)) this.#of(here)[what]?.(s, here); }
 	stands(s: Sim): [number, () => void][] { return this.#going(s).flatMap((here) => this.#of(here).stands?.(s, here) ?? []); }
 	reads(s: Sim): number | null { for (const here of this.#going(s)) { const top = this.#of(here).reads?.(s, here); if (top !== undefined && top !== null) return top; } return null; }
+	frames(s: Sim, rows: number): number | null { for (const here of this.#going(s)) { const top = this.#of(here).frames?.(s, here, rows); if (top !== undefined && top !== null) return top; } return null; }
 	lights(s: Sim): [number, number, number][] { return this.#going(s).flatMap((here) => this.#of(here).lights?.(s, here) ?? []); }
 }

@@ -87,6 +87,13 @@ export function over(m: Extract<Mark, { do: 'sweep' }>, after: number, thick: nu
 	return walk([straight({ x: start, y: back }, neck), [neck, { x: m.x - way * 10, y: back }, { x: m.x, y: back + 2 }, turn], [turn, { x: m.x, y: near - 2 }, { x: m.x - way * 6, y: near }, { x: m.x - way * 15, y: near }]]);
 }
 
+/** How far the lights have gone out, from 0 to 1. Some go on each beat as one wakes, and then they come back all at once. */
+export function gloomOf(wakes: Waking | null): number {
+	if (!wakes) return 0;
+	const { beats } = wakes, { dark, fades } = WAKES, at = Math.min(dark.length - 1, Math.floor(beats));
+	return mix(dark[at - 1] ?? 0, dark[at]!, clamp((beats - at) * BEAT / fades, 0, 1));
+}
+
 export class Looming {
 	readonly #dim: HTMLCanvasElement; readonly #bright: HTMLCanvasElement;
 	readonly #at: NonNullable<Dress['boss']>; readonly #notes: Notes; readonly #eyes: [number, number][];
@@ -141,12 +148,8 @@ export class Looming {
 	get dying(): boolean { return this.#dead > 0 && this.#dead < LASTS.dies; }
 	get glow(): number { return this.fire?.glow ?? 0; }
 
-	/** How far the lights have gone out, from 0 to 1. Some go on each beat as it wakes, and then they come back all at once. */
-	get gloom(): number {
-		if (!this.#wakes) return 0;
-		const { beats } = this.#wakes, { dark, fades } = WAKES, at = Math.min(dark.length - 1, Math.floor(beats));
-		return mix(dark[at - 1] ?? 0, dark[at]!, clamp((beats - at) * BEAT / fades, 0, 1));
-	}
+	/** How dark that makes it. */
+	get gloom(): number { return gloomOf(this.#wakes); }
 	/** How far along it is from when it has a name to when it's up. */
 	get #part(): number { return this.#wakes ? clamp((this.#wakes.beats - WAKES.shows) / (BEATS - WAKES.shows), 0, 1) : 0; }
 
