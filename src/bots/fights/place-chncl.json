@@ -1,0 +1,6 @@
+{
+	"tries": 24,
+	"fights": {
+		"place-chncl": {"fire-hose, middling":[100,0.9,37],"fire-hose, practiced":[100,0.4,30],"rivet-gun, middling":[96,1.5,38],"rivet-gun, practiced":[100,1,34],"third-rail-coil, middling":[96,2.3,41],"third-rail-coil, practiced":[100,0.6,31],"track-hammer, middling":[100,2.3,26],"track-hammer, practiced":[100,1.4,32]}
+	}
+}

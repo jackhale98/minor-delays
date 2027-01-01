@@ -56,6 +56,9 @@ export function bouts(content: FightContent = fightContent): Bout[] {
 	return all;
 }
 
+/** The name of the file in `fights/` with how one last went: a station's, with the rest of its rooms and its boss, or one kind of ride's. So two people at two stations never change the same one. */
+export const savedIn = (id: string): string => (id.startsWith('ride-') ? id.replace('/', '-') : id.split('/')[0]!.replace(/-end$/, ''));
+
 /** What to send a bot out with. The powers are exactly these: it's given no others on the way. */
 export interface Kit { weapon: string; skill: number; bought: string; powers: Record<string, number>; /** Whether it uses what a room gives it. A practiced one does if this doesn't say. */ uses?: boolean }
 /** What wakes some of them is her taking what's in there with it, so it goes and does. */
