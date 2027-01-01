@@ -1,0 +1,37 @@
+{
+  "kind": "beyond",
+  "theme": "bargain-basement",
+  "fits": "end",
+  "width": 568,
+  "top": 104,
+  "bottom": 206,
+  "dark": 0.34,
+  "start": { "x": 84, "y": 132 },
+  "lair": { "x": 285, "y": 116 },
+  "does": [
+    {
+      "do": "shops",
+      "button": "Start it up",
+      "polishers": [[44, 484, 122, -1], [70, 524, 146, 1], [44, 484, 170, -1], [84, 524, 194, 1]],
+      "starts": 0.8,
+      "speed": 185,
+      "leaves": "crawler",
+      "sounds": {
+        "falls": "heap-goes",
+        "marked": "kitchen-bell",
+        "trips": "cart-hits",
+        "pulls": "cart-creaks",
+        "aims": "roller-starts",
+        "spins": "suitcase-in",
+        "runs": "roller-comes",
+        "bats": "toy-bump",
+        "bumps": "bumper",
+        "starts": "plug-in"
+      }
+    }
+  ],
+  "uses": [
+    { "does": "up", "x": 67, "y": 107, "reach": 8, "across": 40 }
+  ],
+  "things": []
+}
