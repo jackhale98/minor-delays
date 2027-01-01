@@ -1,0 +1,13 @@
+[
+  {"from": 260, "to": 240, "lasts": 0.04, "type": "square", "loud": 0.012, "after": 0.00},
+  {"from": 305, "to": 285, "lasts": 0.04, "type": "square", "loud": 0.012, "after": 0.06},
+  {"from": 350, "to": 330, "lasts": 0.04, "type": "square", "loud": 0.012, "after": 0.12},
+  {"from": 395, "to": 375, "lasts": 0.04, "type": "square", "loud": 0.012, "after": 0.18},
+  {"from": 440, "to": 420, "lasts": 0.04, "type": "square", "loud": 0.012, "after": 0.24},
+  {"from": 485, "to": 465, "lasts": 0.04, "type": "square", "loud": 0.012, "after": 0.30},
+  {"from": 530, "to": 510, "lasts": 0.04, "type": "square", "loud": 0.012, "after": 0.36},
+  {"from": 575, "to": 555, "lasts": 0.04, "type": "square", "loud": 0.012, "after": 0.42},
+  {"from": 523, "to": 523, "lasts": 1.6, "type": "triangle", "loud": 0.022, "after": 0.5},
+  {"from": 1240, "to": 1240, "lasts": 1.0, "type": "sine", "loud": 0.009, "after": 0.5},
+  {"from": 262, "to": 262, "lasts": 1.8, "type": "triangle", "loud": 0.016, "after": 0.5}
+]

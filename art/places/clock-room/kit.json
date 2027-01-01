@@ -1,0 +1,12 @@
+{
+  "clock-room": {
+    "width": 540, "floor": ["floor"], "bays": [["wall"]],
+    "also": [
+      { "draw": "pulley", "x": 185, "y": 6 },
+      { "draw": "pulley", "x": 311, "y": 6 },
+      { "draw": "spare-hands", "x": 372, "y": 30 },
+      { "draw": "market/creeps", "x": 108, "y": 6, "only": "nests" },
+      { "draw": "market/creeps-two", "x": 462, "y": 6, "only": "nests" }
+    ]
+  }
+}

@@ -3,7 +3,7 @@ import { aloft, gone, guarded } from './habits.ts';
 import { SOAKED } from './hose.ts';
 import { mirrored } from './powered.ts';
 import { shutIn } from './key.ts';
-import { aimed, ducked, loners, softens } from './parts.ts';
+import { aimed, ducked, kept, loners, softens } from './parts.ts';
 import { doorways } from './parts/doors.ts';
 import { random } from './random.ts';
 import type { Fight, Growth, Happened, Hit, Run, Sim } from './state.ts';
@@ -84,6 +84,7 @@ export function harder(s: Sim): number {
 /** Something hurts a growth. What it touches with decides what else happens there. Returns whether it got through. */
 export function hit(s: Sim, e: Growth, damage: number, how: Hit = {}): boolean {
 	if (e.health <= 0 || aloft(s, e)) return false;
+	if (!how.place && kept(s, e, damage, how)) return true;
 	const stops = (): void => { const { x, y } = how.from ?? s.fight.player; say(s, { type: 'block', id: e.id, kind: e.kind, x: e.x, y: e.y, fromX: x, fromY: y }); }, times = shutIn(s, e) || mirrored(s.fight, e) || (how.from && guarded(s, e, how.from)) ? 0 : softens(s, e);
 	// None of it gets in at all.
 	if (times <= 0) { stops(); return false; }

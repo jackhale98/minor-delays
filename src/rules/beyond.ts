@@ -5,7 +5,7 @@ import { cargo, type Found, look } from './finds.ts';
 import { bring, nest, nestsIn, spawn, mix, wave } from './growth.ts';
 import { apart, clamp, say, STAYS, wake } from './hits.ts';
 import { enough, OTHER } from './layout.ts';
-import { goOn, keepsOn } from './parts.ts';
+import { goOn, keepsOn, stills } from './parts.ts';
 import { letDown, locks, rush, rushed } from './parts/locks.ts';
 import { between, pick, random } from './random.ts';
 import type { Fight, Input, Opening, Player, Run, Sim } from './state.ts';
@@ -244,14 +244,15 @@ export const contested = ({ content, fight }: Pick<Sim, 'content' | 'fight'>): b
 /** What goes on in one of these rooms besides the fight. */
 export function explore(s: Sim, input: Input, dt: number): void {
 	const { content, run, fight } = s, p = fight.player, here = run.beyond!, { wakes, every } = content.shifts.beyond, asleep = () => fight.growth.filter((e) => e.asleep), room = content.rooms[fight.room]!;
-	if (!room.quiet) here.seconds += dt;
+	const halted = stills(s);
+	if (!room.quiet && !halted) here.seconds += dt;
 	if (fight.turning !== undefined) turn(s, dt);
 	if (fight.told > 0) fight.told -= dt;
 	pickUp(s);
 	// A train shakes the whole room. With the lights on there's nothing left in it to wake.
 	if (input.overhead && !fight.lights) { say(s, { type: 'overhead', x: p.x, y: p.y }); for (const e of asleep()) wake(s, e); }
 	const quiet = !!fight.lights || room.quiet || (room.fits === 'end' && (burnt(run) || !room.nests));
-	if (!quiet && (fight.nextWave -= dt) < 0) {
+	if (!quiet && !halted && (fight.nextWave -= dt) < 0) {
 		fight.nextWave = every;
 		const some = asleep();
 		// First whatever's here wakes, one at a time. Past that, more comes up, and there's no end to it.

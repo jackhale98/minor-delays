@@ -43,6 +43,8 @@ export interface Drawing<D extends Doing = Doing> {
 	shut?(s: Pick<Sim, 'fight' | 'content'>, here: D, e: Growth): boolean;
 	/** Whether it's off behind something, where the part draws it itself. */
 	away?(s: Pick<Sim, 'fight' | 'content'>, here: D, e: Growth): boolean;
+	/** How much health it's about to lose, from what's landed on it and hasn't counted yet. It's outlined, and that much of its bar is white. */
+	owes?(s: Pick<Sim, 'fight' | 'content'>, here: D, e: Growth): number;
 	/** Whether it keeps how much it has left to itself. */
 	bare?(s: Pick<Sim, 'fight' | 'content'>, here: D, e: Growth): boolean;
 	/** How far up somebody the water comes that the room has running over its floor, and its letters: the water, the light on it and the dark. */
@@ -87,6 +89,7 @@ export class Parts {
 	flat(s: Pick<Sim, 'fight' | 'content'>, e: Growth): number { return Math.min(1, ...this.#going(s).map((here) => this.#of(here).flat?.(s, here, e) ?? 1)); }
 	shut(s: Pick<Sim, 'fight' | 'content'>, e: Growth): boolean { return this.#going(s).some((here) => !!this.#of(here).shut?.(s, here, e)); }
 	away(s: Pick<Sim, 'fight' | 'content'>, e: Growth): boolean { return this.#going(s).some((here) => !!this.#of(here).away?.(s, here, e)); }
+	owes(s: Pick<Sim, 'fight' | 'content'>, e: Growth): number { return this.#going(s).reduce((sum, here) => sum + (this.#of(here).owes?.(s, here, e) ?? 0), 0); }
 	bare(s: Pick<Sim, 'fight' | 'content'>, e: Growth): boolean { return this.#going(s).some((here) => !!this.#of(here).bare?.(s, here, e)); }
 	wades(s: Pick<Sim, 'fight' | 'content'>, who: { x: number; y: number; nest?: boolean }): Wet | null { for (const here of this.#going(s)) { const wet = this.#of(here).wades?.(s, here, who); if (wet) return wet; } return null; }
 	keeps(s: Pick<Sim, 'fight'>, e: Growth): boolean { return this.#going(s).some((here) => !!this.#of(here).keeps?.(s, here, e)); }

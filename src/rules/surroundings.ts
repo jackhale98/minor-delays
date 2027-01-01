@@ -341,5 +341,7 @@ export function surroundings(s: Sim, dt: number): void {
 		if (nearLine(player, w) < WIRE.reach) hurt(s, { x: w.tipX, y: player.y }, 'wire');
 	}
 	fight.wires = fight.wires.filter((w) => w.left > 0);
-	fight.things = fight.things.filter((t) => (t.left === null || t.left > 0) && (t.health === null || t.health > 0));
+	wornOut(fight);
 }
+/** Whatever's broken, or had its time, isn't there any more. */
+export function wornOut(fight: Fight): void { fight.things = fight.things.filter((t) => (t.left === null || t.left > 0) && (t.health === null || t.health > 0)); }
