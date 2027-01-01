@@ -17,7 +17,6 @@
     "afoot": true,
     "stages": [
       { "from": 1, "rest": 1, "tires": 1, "slumps": 1, "turns": [] },
-      { "from": 0.78, "rest": 1, "tires": 1, "slumps": 1, "turns": [] },
       { "from": 0.55, "rest": 1, "tires": 1, "slumps": 1, "turns": [] },
       { "from": 0.32, "rest": 1, "tires": 1, "slumps": 1, "turns": [] }
     ]

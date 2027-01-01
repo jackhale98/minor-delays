@@ -134,7 +134,7 @@ export const draw: Draw<Doing> = ({ g, art, once, calm }) => {
 		},
 		laid(_, here) {
 			const { now } = here;
-			if (now.price < PRICES.length - 1 || now.is === 'wobbles' || now.is === 'heap' || now.is === 'marked') return;
+			if (now.price < PRICES.length - 1 || now.is === 'wobbles' || now.is === 'down' || now.is === 'marked') return;
 			const c = cloth(here);
 			g.globalAlpha = 0.35; oval(g, palette.k!, now.coat.x, now.coat.y + 3, COAT.x, COAT.y); g.globalAlpha = 1;
 			g.drawImage(c, Math.round(now.coat.x - c.width / 2), Math.round(now.coat.y - c.height / 2));
@@ -184,7 +184,7 @@ export const draw: Draw<Doing> = ({ g, art, once, calm }) => {
 				}]);
 				return all;
 			}
-			const last = now.price === PRICES.length - 1, name = last ? 'small' : `price-${now.price}`, heap = now.is === 'heap' || now.is === 'marked', run = now.dangers.find((d) => d.do === 'run'), whirl = now.dangers.find((d) => d.do === 'whirl'), drag = now.dangers.find((d) => d.do === 'drag'), hits = blow(now), yank = now.dangers.find((d) => d.do === 'yank');
+			const last = now.price === PRICES.length - 1, name = last ? 'small' : `price-${now.price}`, heap = now.is === 'down' || now.is === 'marked', run = now.dangers.find((d) => d.do === 'run'), whirl = now.dangers.find((d) => d.do === 'whirl'), drag = now.dangers.find((d) => d.do === 'drag'), hits = blow(now), yank = now.dangers.find((d) => d.do === 'yank');
 			const pace = run && run.left <= 0 ? 22 : last ? 16 : 7, walks = now.is === 'walks' || now.is === 'turns', bob = walks && !calm ? Math.abs(Math.sin(time * pace)) * (last ? 3 : 2) : 0;
 			let lean = calm ? 0 : Math.sin(time * pace) * 3;
 			if (now.is === 'wobbles') lean = Math.sin(time * 26) * 20;
@@ -225,7 +225,7 @@ export const draw: Draw<Doing> = ({ g, art, once, calm }) => {
 				const wide = heap ? 130 : last ? 62 : 110, high = heap ? 64 : last ? 76 : 130;
 				g.globalAlpha = [p, ...fight.growth.filter((o) => o !== e)].some((o) => o.y < low && o.y > now.y - high && Math.abs(o.x - now.x) < wide) ? 0.55 : 1;
 				if (heap) {
-					const jolt = flash && !calm ? (Math.floor(time * 40) % 2 ? 2 : -2) : now.is === 'heap' && now.left < 0.7 && !calm ? Math.floor(time * 24) % 2 : 0, n = now.is === 'marked' ? now.price - 1 : now.price;
+					const jolt = flash && !calm ? (Math.floor(time * 40) % 2 ? 2 : -2) : now.is === 'down' && now.left < 0.7 && !calm ? Math.floor(time * 24) % 2 : 0, n = now.is === 'marked' ? now.price - 1 : now.price;
 					puts(here, `heap-${n}`, now.x + jolt, now.y + 8);
 					if (flash) { g.globalAlpha = 0.22; puts(here, `heap-${n}`, now.x + jolt, now.y + 8, { how: 'white' }); }
 				} else if (now.is === 'wobbles' && !now.price) puts(here, 'wobble-0', now.x, now.y, { lean });

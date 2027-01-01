@@ -13,7 +13,20 @@
       "do": "shops",
       "button": "Start it up",
       "polishers": [[480, 122, -1], [70, 146, 1], [520, 170, -1], [40, 194, 1]],
-      "leaves": "crawler"
+      "prices": [0.78, 0.55, 0.32],
+      "leaves": "crawler",
+      "sounds": {
+        "falls": "heap-goes",
+        "marked": "kitchen-bell",
+        "trips": "cart-hits",
+        "pulls": "cart-creaks",
+        "aims": "roller-starts",
+        "spins": "suitcase-in",
+        "runs": "roller-comes",
+        "bats": "toy-bump",
+        "bumps": "bumper",
+        "starts": "plug-in"
+      }
     }
   ],
   "uses": [
