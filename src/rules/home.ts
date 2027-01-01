@@ -126,7 +126,7 @@ export function walkThrough(s: Sim, input: Input, dt: number): void {
 	// Once it's dead there's its train to see off, and then the room's hers.
 	if (fight.boss?.gone !== undefined || !arches(s).length) return;
 	const found = heading(s, input);
-	if (leaves(fight, !!found && found.to !== input.asks, dt)) Object.assign(fight, { arch: { to: found!.to, by: found!.by }, held: found!.way, over: 'crossed', ending: found!.takes ?? 0 });
+	if (leaves(fight, !!found && found.to !== input.asks && !input.unseen?.includes(found.to), dt)) Object.assign(fight, { arch: { to: found!.to, by: found!.by }, held: found!.way, over: 'crossed', ending: found!.takes ?? 0 });
 }
 /** Which room she's about to walk through to, if she is. */
 export const walksTo = (s: Sim, input: Input): string | null => heading(s, input)?.to ?? null;

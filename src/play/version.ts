@@ -1,12 +1,15 @@
-/** How often to look, in milliseconds. */
-const EVERY = 10 * 6e4;
+/** How often to look, in milliseconds, and how often when there's a file she needs that's gone. */
+const EVERY = 10 * 6e4, SOON = 6e4;
 const KEY = 'minor-delays.reloaded';
 
 /** The version a page was built as, which the build writes at the top of it. Null for any other page, such as a hotel's sign-in. */
 const versionOf = (page: string): string | null => /<meta name="version" content="(\w+)"/.exec(page)?.[1] ?? null;
 
-/** The script and the styles a page can't do without, as Vite writes them in it. */
-const filesOf = (page: string): string[] => [...page.matchAll(/<script [^>]*src="([^"]+)"|<link rel="(?:stylesheet|modulepreload)"[^>]* href="([^"]+)"/g)].map(([, script, link]) => new URL((script ?? link)!, location.href).href);
+/** The script and the styles a page can't do without, as Vite writes them in it, and the drawings for some lines, which the build writes at the top of it. */
+function filesOf(page: string, lines: readonly string[]): string[] {
+	const all = (/<meta name="lines" content="([^"]+)"/.exec(page)?.[1] ?? '').split(' '), drawings = all.filter((_, i) => i % 2 && lines.includes(all[i - 1]!)).map((file) => `../assets/${file}`);
+	return [...[...page.matchAll(/<script [^>]*src="([^"]+)"|<link rel="(?:stylesheet|modulepreload)"[^>]* href="([^"]+)"/g)].map(([, script, link]) => (script ?? link)!), ...drawings].map((file) => new URL(file, location.href).href);
+}
 /** Gets all of a file, or throws. `seconds` is how long to wait for it. */
 async function get(url: string, cache: RequestCache, seconds: number): Promise<string> {
 	const reply = await fetch(url, { cache, signal: AbortSignal.timeout(seconds * 1000) });
@@ -24,13 +27,15 @@ export class Version {
 	#tried: string | null = null;
 	constructor() { try { this.#tried = sessionStorage.getItem(KEY); } catch { /* storage is blocked */ } }
 
+	/** Whether there's one it could reload for. */
+	get another(): boolean { return this.#latest !== null && this.#latest !== this.#running && this.#latest !== this.#tried; }
 	/** Whether to ask. */
-	get newer(): boolean { return !this.#later && this.#latest !== null && this.#latest !== this.#running && this.#latest !== this.#tried; }
-	/** Asks the site for this same page, at most once in ten minutes. `reload` puts the answer in the phone's cache, so reloading really gets it. */
-	async look(now: number): Promise<void> {
-		if (this.#running === 'dev' || now - this.#looked < EVERY) return;
+	get newer(): boolean { return !this.#later && this.another; }
+	/** Asks the site for this same page, at most once in ten minutes, or a minute if it has to be `soon`. `reload` puts the answer in the phone's cache, so reloading really gets it. */
+	async look(now: number, soon = false): Promise<void> {
+		if (this.#running === 'dev' || now - this.#looked < (soon ? SOON : EVERY)) return;
 		// The one a reload didn't get is worth another try by now.
-		if (Number.isFinite(this.#looked)) this.#tried = null;
+		if (Number.isFinite(this.#looked) && !soon) this.#tried = null;
 		this.#looked = now;
 		// Without an answer there's nothing to reload from, whatever it said last time.
 		this.#latest = null;
@@ -40,12 +45,12 @@ export class Version {
 	later(): void { this.#later = true; }
 	returned(): void { this.#later = false; }
 	/**
-	 * Gets the new page and what it's made of, all of it, and says which version it is. Null if any of it didn't come: reloading then would
-	 * leave an iPhone's Home Screen app with nothing on it and no way back.
+	 * Gets the new page and what it's made of, all of it, with the drawings for the `lines` she needs, and says which version it is. Null if
+	 * any of it didn't come: reloading then would leave an iPhone's Home Screen app with nothing on it and no way back.
 	 */
-	async fetch(): Promise<string | null> {
+	async fetch(lines: readonly string[] = []): Promise<string | null> {
 		try {
-			const page = await get(location.href, 'reload', 8), files = filesOf(page);
+			const page = await get(location.href, 'reload', 8), files = filesOf(page, lines);
 			await Promise.all(files.map((file) => get(file, 'default', 20)));
 			if (files.length) return versionOf(page);
 		} catch { /* no connection */ }
