@@ -5,7 +5,7 @@
     "to": "place-mvbcl",
     "open": false,
     "madeOf": { "seats": "seat", "low-spot": "puddle", "page": "plaque" },
-    "but": { "place-bomnl": { "page": "notice-board" }, "place-gover": { "page": "journal-desk" }, "place-state": { "page": "guidebook" }, "place-aqucl": { "page": "journal-drum" }, "place-mvbcl": { "page": "journal-crate" } },
+    "but": { "place-bomnl": { "page": "notice-board" }, "place-gover": { "page": "journal-desk" }, "place-state": { "page": "guidebook" }, "place-aqucl": { "page": "journal-drum" }, "place-mvbcl": { "page": "notice-board-worn" } },
     "wears": {
       "crawler": "insulator",
       "lamp-eater": "tunnel-lamp",

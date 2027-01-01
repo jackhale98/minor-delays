@@ -15,7 +15,7 @@ describe('from one shift to the next', () => {
 		const game = await open(NIGHT);
 		game.begin();
 		await wait(1);
-		expect(game).toMatchObject({ closed: true, hint: 'Walk off the end into the tunnel.', trains: { board: [] } });
+		expect(game).toMatchObject({ closed: true, hint: 'Walk off the end of the platform.', trains: { board: [] } });
 		expect(game.first).toMatch(/^5:\d\d AM$/);
 		game.pause(); game.quit();
 		vi.setSystemTime(new Date(NOON));

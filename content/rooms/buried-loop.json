@@ -39,14 +39,14 @@
   ],
   "uses": [
     { "does": "up", "x": 72, "y": 195, "reach": 22 },
-    { "does": "read", "x": 185, "y": 97, "reach": 26 },
+    { "does": "read", "x": 185, "y": 90, "reach": 26 },
     { "does": "take", "x": 324, "y": 97, "reach": 18 }
   ],
   "things": [
     { "thing": "stairs-up-loop-top", "x": 42, "y": 162, "box": [0, 96, 64, 162] },
     { "thing": "stairs-up-loop", "x": 42, "y": 205, "box": [0, 162, 64, 212] },
     { "thing": "stairs-sign-left", "x": 69, "y": 183 },
-    { "role": "page", "x": 185, "y": 85 },
+    { "role": "page", "x": 185, "y": 78 },
     { "role": "keep", "x": 324, "y": 86 }
   ]
 }
