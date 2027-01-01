@@ -1,6 +1,6 @@
 {
   "market": {
-    "width": 500,
+    "width": 500, "ends": { "wall-left": "end-left", "wall-right": "end-right" },
     "sky": "open",
     "floor": [
       "setts"
