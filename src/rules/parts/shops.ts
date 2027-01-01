@@ -1,5 +1,5 @@
 import { list, number, word } from '../../content/shape.ts';
-import { awake, body as boss, FLAT } from '../boss.ts';
+import { afoot, body, FLAT } from '../boss.ts';
 import type { FightContent, Room } from '../content.ts';
 import { spawn } from '../growth.ts';
 import { clamp, frozen, hit, hurt, noise, say } from '../hits.ts';
@@ -8,6 +8,8 @@ import type { Growth, Sim } from '../state.ts';
 import { WALL } from '../surroundings.ts';
 
 type At = { x: number; y: number };
+/** The customer, once it's up. */
+const boss = (s: Sim): Growth | undefined => (afoot(s) ? body(s.fight) : undefined);
 /**
  * The customer: four of them on each other's shoulders in one long coat. Nothing she fires gets through the coat. There are floor polishers about, and each
  * goes up and down its own row: started, it runs to the other end and stops there, pointing back. One that takes the bottom one's feet away brings the whole stack
@@ -57,7 +59,7 @@ export interface Shopping extends At {
 export type Doing = Always<Shops, Shopping>;
 
 export const shape = { button: word, polishers: list(list(number, 3), 1), leaves: word };
-export const wrong = (c: FightContent, { polishers, leaves }: Shops, r: Room | null): string[] => [...(!r || !r.lair ? ['there\'s nowhere in there for a customer. It needs a "lair".'] : polishers.flatMap(([x, y]) => (x < ENDS || x > r.width - ENDS || y < r.top + 6 || y > r.bottom - 4 ? [`its polisher at ${x}, ${y} isn't on the floor.`] : []))), ...(c.enemies[leaves] ? [] : [`there's no enemy called "${leaves}".`])];
+export const wrong = (c: FightContent, { polishers, leaves }: Shops, r: Room | null): string[] => [...(!r ? ['polishers go in a room, and not along a stretch of line.'] : polishers.flatMap(([x, y]) => (x < ENDS || x > r.width - ENDS || y < r.top + 6 || y > r.bottom - 4 ? [`its polisher at ${x}, ${y} isn't on the floor.`] : []))), ...(c.enemies[leaves] ? [] : [`there's no enemy called "${leaves}".`])];
 
 /** How near the end of the room a polisher stops. */
 export const ENDS = 26;
@@ -131,7 +133,7 @@ export function meets(now: Shopping, { x, y, way }: Polisher): number {
 }
 
 export function step(s: Sim, { part, now }: Doing, dt: number): void {
-	const { fight } = s, p = fight.player, e = boss(fight);
+	const { fight } = s, p = fight.player, e = boss(s);
 	if (!frozen(fight)) for (const o of now.polishers) rolls(s, now, o, dt);
 	beside(now, p, dt);
 	if (now.is === 'gone') return;
@@ -352,7 +354,8 @@ function beside(now: Shopping, p: At, dt: number): void {
 	if (near.d < POLISHER.near) Object.assign(now, { by: near.i, grace: POLISHER.grace });
 	else if ((now.grace -= dt) <= 0 || now.polishers[now.by]?.is !== 'dead') now.by = -1;
 }
-export const offers = ({ fight }: Sim, { now }: Doing): At | null => (fight.over ? null : now.polishers[now.by] ?? null);
+/** With no customer up there's nothing to start one for, and it'd only be in the way of something else she could press. */
+export const offers = ({ fight }: Sim, { now }: Doing): At | null => (fight.over || now.is === 'asleep' || now.is === 'gone' ? null : now.polishers[now.by] ?? null);
 export function pressed(s: Sim, { now }: Doing): void {
 	const o = now.polishers[now.by];
 	if (!o) return;
@@ -367,18 +370,18 @@ function would(now: Shopping, o: Polisher): boolean {
 	if (ring) return ring.left <= 0 ? takes > ring.lasts + ring.left && takes < Infinity : takes < ring.left;
 	return run ? takes < Infinity && (now.x - o.x) * run.way < 0 : takes < 2.4;
 }
-export const worth = ({ fight }: Sim, { now }: Doing): boolean => awake(fight) && !!now.polishers[now.by] && would(now, now.polishers[now.by]!);
+export const worth = (_: Sim, { now }: Doing): boolean => !!now.polishers[now.by] && would(now, now.polishers[now.by]!);
 /** Beside one that points at it. */
 export function helps({ fight }: Sim, { now }: Doing): Help[] {
-	if (!boss(fight) || !stands(now)) return [];
+	if (!stands(now)) return [];
 	const p = fight.player, all = now.polishers.filter((o) => o.is === 'dead' && ((now.price === LAST ? now.coat.x : now.x) - o.x) * o.way > 0);
 	// It comes after her, so in the end it's in the row she's in.
 	return all.sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)).slice(0, 1).map((o) => ({ x: clamp(o.x - o.way * 4, WALL + 4, fight.width - WALL - 4), y: o.y, left: 30, must: true, close: 22 }));
 }
 
 /** Nothing gets through the coat, and out of it there's nothing between them and her. */
-export const softens = ({ fight }: Sim, { now }: Doing, e: Growth): number => (e.id !== fight.boss?.id ? 1 : now.is === 'heap' ? 2 : 0);
+export const softens = ({ fight }: Sim, { now }: Doing, e: Growth): number => (now.is === 'asleep' || e.id !== fight.boss?.id ? 1 : now.is === 'heap' ? 2 : 0);
 /** With nothing out of the coat to shoot at, she holds on to what she's wound up until there is. */
-export const hushed = ({ now }: Doing): boolean => now.is !== 'heap' && now.is !== 'gone' && !now.loose;
+export const hushed = ({ now }: Doing): boolean => !['asleep', 'heap', 'gone'].includes(now.is) && !now.loose;
 /** In a heap it's the first thing she aims at, and on its feet it's the last. */
-export const aims = ({ fight }: Sim, { now }: Doing, e: Growth): number => (e.id !== fight.boss?.id ? 0 : now.is === 'heap' ? 1 : now.loose ? -1 : 0);
+export const aims = ({ fight }: Sim, { now }: Doing, e: Growth): number => (now.is === 'asleep' || e.id !== fight.boss?.id ? 0 : now.is === 'heap' ? 1 : now.loose ? -1 : 0);

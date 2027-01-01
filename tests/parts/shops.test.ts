@@ -8,9 +8,13 @@ import { type Danger, onCoat, POLISHER, reached, type Shopping, upright } from '
 import { Shift } from '../../src/rules/shift.ts';
 import type { Input } from '../../src/rules/state.ts';
 import { f, put, RIVET, run, STILL } from '../rules.ts';
+import { everywhere } from './everywhere.ts';
 import { CRAWLER, hereOf, place } from './there.ts';
 
 // The customer in the bargain basement: nothing gets through the coat, a polisher takes its feet away, and each quarter of its health changes how it goes about things.
+
+// With nobody in there to come out of the rack it's only polishers.
+everywhere((r) => ({ do: 'shops', button: 'Start it up', polishers: [[40, r.top + 12, 1], [r.width - 40, r.bottom - 8, -1]], leaves: CRAWLER }));
 
 const ROOM = Object.keys(fightContent.rooms).find((id) => fightContent.rooms[id]!.does?.some((p) => p.do === 'shops'))!, room = fightContent.rooms[ROOM]!;
 const AT = Object.keys(fightContent.beyond).find((id) => fightContent.beyond[id]!.in === ROOM)!, every = Object.fromEntries([...lines].map(([id, folder]) => [id, rails(folder)]));
@@ -88,6 +92,13 @@ it('offers a polisher for a moment after she has dashed by, and the button alway
 	expect(offered(sim(s))).toMatchObject({ at: { x: o.x, y: o.y } });
 	s.press();
 	expect(o.is).toBe('starts');
+});
+
+it('never has the way out on the button while it is up, for a press that was meant for something else', () => {
+	const s = there(), now = hold(s), up = room.uses!.find((u) => u.does === 'up')!;
+	place(s, up.x, up.y);
+	run(s, 2);
+	expect([upright(now), s.near]).toEqual([true, null]);
 });
 
 it('keeps what she is loaded with until the heap is down, and lets it go then if she is standing ready', () => {

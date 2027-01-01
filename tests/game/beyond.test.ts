@@ -93,7 +93,7 @@ describe('beyond a station', () => {
 	});
 	test('and it lists every line\'s, and goes there on that line', async () => {
 		trying();
-		const game = await open(NOON), text = await reads('WallMap', game), all = [...lines].flatMap(([id, { line }]) => line.stations.filter((s) => fightContent.beyond[s.id]).map((s) => ({ ...s, line: id }))), other = all.filter((s) => !stations.some(({ id }) => id === s.id));
+		const game = await open(NOON), text = await reads('WallMap', game), all = [...lines].flatMap(([id, { line }]) => line.stations.filter((s) => fightContent.beyond[s.id] && !fightContent.beyond[s.id]!.hidden).map((s) => ({ ...s, line: id }))), other = all.filter((s) => !stations.some(({ id }) => id === s.id));
 		expect(other.length).toBeGreaterThan(0);
 		for (const { name } of all) expect(text).toContain(`${name} Fight`);
 		expect(new Set(game.test.places.map((p) => p.id)).size).toBe(game.test.places.length);

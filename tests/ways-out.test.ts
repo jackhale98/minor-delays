@@ -11,7 +11,9 @@ import { f, light, put, run, settle } from './rules.ts';
 // The way out of a room has the same button as everything else in there. It's always the last thing that button's for.
 
 const LOCKS = Object.keys(fightContent.tools).find((id) => fightContent.tools[id]!.gives.locks)!;
-const all = Object.entries(fightContent.beyond).flatMap(([at, b]) => Object.keys(b.rooms).filter((room) => fightContent.rooms[room]!.uses?.some((u) => u.does === 'up')).map((room): [string, string] => [room, at]));
+/** There's no way in yet to one that's still being tried out. */
+const open = Object.entries(fightContent.beyond).filter(([, b]) => !b.hidden);
+const all = open.flatMap(([at, b]) => Object.keys(b.rooms).filter((room) => fightContent.rooms[room]!.uses?.some((u) => u.does === 'up')).map((room): [string, string] => [room, at]));
 const sim = (s: Shift): Sim => ({ content: s.content, run: s.run, fight: f(s) }), leaving = (s: Shift): boolean => s.near?.does === 'up' || !!s.near?.out;
 /** In that room, with the padlock on her and nothing else coming. */
 function inside(room: string, at: string): Shift {
@@ -23,7 +25,7 @@ function inside(room: string, at: string): Shift {
 	return hush(s);
 }
 
-test('every place off a station has one', () => expect(new Set(all.map(([, at]) => at)).size).toBe(Object.keys(fightContent.beyond).length));
+test('every place off a station has one', () => expect(new Set(all.map(([, at]) => at)).size).toBe(open.length));
 
 test.each(all)('%s: wherever there\'s anything else to press, it isn\'t the way out that she\'s offered', (room, at) => {
 	const s = inside(room, at), { uses = [], start } = fightContent.rooms[room]!, { top, bottom, width, does } = f(s), roof = does.find((h) => h.part.do === 'glazes'), up = uses.find((u) => u.does === 'up')!;

@@ -23,7 +23,7 @@ function walk(s: Shift, input: Input, seconds = 3): boolean {
 }
 const stand = (s: Shift, x: number, y: number) => { Object.assign(f(s).player, { x, y, vx: 0, vy: 0, safe: 1e6 }); delete f(s).player.knocked; };
 
-const platforms = Object.entries(fightContent.beyond).filter(([, b]) => fightContent.things[b.door]!.stairs);
+const platforms = Object.entries(fightContent.beyond).filter(([, b]) => fightContent.things[b.door]!.stairs && !b.hidden);
 describe.each(platforms)('the stairs off the platform at %s', (at, { box }) => {
 	const there = () => quiet(off(at, true));
 	// Up to the side of them. The ones that go up have a sign on a pole over the top of the way in.

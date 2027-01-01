@@ -19,7 +19,7 @@ export const car = (...parts: Part[]) => { const s = empty(); f(s).does = begin(
 /** The train that's going by, or about to. */
 export const train = (s: Shift) => f(s).does.find((h): h is Doing & { now: Passing } => h.part.do === 'passes' && !!h.now);
 
-const every = Object.fromEntries([...lines].map(([id, folder]) => [id, rails(folder)])), /** One that something big is holding is left to boss.test.ts. */ rooms = roomsIn(fightContent, lines, home.station).flatMap((k) => k.rooms.map((r) => r.id)).filter((id) => !fightContent.rooms[id]!.boss);
+const every = Object.fromEntries([...lines].map(([id, folder]) => [id, rails(folder)])), /** One that something big is holding is left to boss.test.ts, and the one where the room does everything for it to shops.test.ts. */ rooms = roomsIn(fightContent, lines, home.station).flatMap((k) => k.rooms.map((r) => r.id)).filter((id) => !fightContent.rooms[id]!.boss && !fightContent.rooms[id]!.does?.some((p) => p.do === 'shops'));
 const from = { seed: 3, weapon: 'rivet-gun', kind: 'day', lines: every, lit: [home.station], tools: Object.keys(fightContent.tools) };
 /** A box of the floor in this room where nothing's wrong with a part that needs one, starting with the biggest. */
 export function fitted<P extends Part>(room: Room, make: (left: number, top: number, right: number, bottom: number) => P): P {
@@ -106,7 +106,9 @@ export function everywhere(part: (room: Room) => Part, more: (room: Room) => Par
 				if (ride) expect(t, room).toBeLessThan(25);
 			}
 			// Below a station that's all the way round it and back up. A bot that a train throws off its feet every three seconds takes its time over four nests.
-			for (const [place, { rooms: its }] of Object.entries(fightContent.beyond)) {
+			for (const [place, { rooms: its, after }] of Object.entries(fightContent.beyond)) {
+				// Nobody can get to one yet that's being tried out before its door's been made.
+				if (after) continue;
 				const content = structuredClone(having(...Object.keys(its))), line = Object.keys(every).find((id) => every[id]!.stations.includes(place))!, s = Shift.start(content, { ...from, line: home.line, home: home.station, lit: [home.station, place] });
 				// A bot isn't quick enough for a race between switches with anything else going on, so stopping one ride once is enough here.
 				for (const e of Object.values(content.enemies)) if (e.behavior.do === 'boss' && e.behavior.powered) { e.behavior.stages.length = 1; e.health = 10; }
