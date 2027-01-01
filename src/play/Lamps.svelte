@@ -4,7 +4,7 @@
 	/** The booth's lamp board, up close: a line's stations in their order, down one side and then the other. */
 	let { game }: { game: Game } = $props();
 	const { sheet } = $derived(game.art.home);
-	const board = $derived(game.boards.find((b) => b.id === game.boardOn) ?? game.boards[0]!);
+	const board = $derived(game.house.boards.find((b) => b.id === game.house.boardOn) ?? game.house.boards[0]!);
 	const down = $derived(Math.ceil(board.lamps.length / 2));
 	const [bright, shade] = $derived(board.colors);
 	const TAGS = [{ kind: 'tool', says: 'Tool' }, { kind: 'keep', says: 'For home' }] as const;
@@ -14,9 +14,9 @@
 <div class="over" inert={!game.settled} style:--line={bright} style:--shade={shade}>
 	<section>
 		<header>
-			{#each game.boards as b (b.id)}
-				{#if game.boards.length > 1}
-					<button class="line" aria-pressed={b.id === board.id} style:--c={b.colors[0]} onclick={() => (game.boardOn = b.id)}>{b.name}</button>
+			{#each game.house.boards as b (b.id)}
+				{#if game.house.boards.length > 1}
+					<button class="line" aria-pressed={b.id === board.id} style:--c={b.colors[0]} onclick={() => (game.house.boardOn = b.id)}>{b.name}</button>
 				{:else}<h2 class="line">{b.name}</h2>{/if}
 			{/each}
 			<button class="go" onclick={() => game.resume()}>Back</button>

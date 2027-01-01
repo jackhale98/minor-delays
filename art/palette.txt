@@ -49,3 +49,4 @@ Z      #c9b083   cream floor tile, lit, worn
 I      #a48e68   cream floor tile, lit, its joints
 e      #86ad5c   leaves: somebody's plants, and nothing else green
 E      #3f7355   leaves, shaded
+x      #fff6d6   the growth's eyes, in a view that changes with the hour and mustn't take them with it

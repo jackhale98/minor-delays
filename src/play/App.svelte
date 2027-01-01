@@ -49,10 +49,11 @@
 
 	const { controls } = game;
 	/** Closes a menu that can be closed without choosing. */
-	const back = () => { if (game.screen === 'version') game.later();
+	const back = () => { if (game.screen === 'version') game.downloads.later();
 		else if (game.screen === 'anew') game.askAnew(false);
+		else if (game.screen === 'late') game.downloads.back?.();
 		else if (game.screen === 'paused' || game.screen === 'weapons' || game.screen === 'machine' || game.screen === 'camp' || game.screen === 'skip' || game.screen === 'walk' || game.screen === 'bus' || game.screen === 'stairs' || game.screen === 'lit' || game.screen === 'books' || game.screen === 'lamps' || game.screen === 'trial' || game.screen === 'rooms' || game.screen === 'got' || game.screen === 'notice') game.resume();
-		else if (game.screen === 'read') game.putBack(); };
+		else if (game.screen === 'read') game.house.putBack(); };
 	/** Whether what's up is only something she's holding. The button that picked it up puts it away, and isn't asking for anything else. */
 	const held = () => game.screen === 'got' || game.screen === 'notice';
 	/** A controller moves between buttons and links, and presses them. Where a press could cost something, or open another page, it has to be picked first. */
@@ -81,14 +82,14 @@
 	}
 </script>
 
-<svelte:window onkeydown={(e) => key(e, true)} onkeyup={(e) => key(e, false)} onblur={() => game.pause()} />
+<svelte:window onkeydown={(e) => key(e, true)} onkeyup={(e) => key(e, false)} onblur={() => game.pause()} ononline={() => game.downloads.retry()} />
 
-<main bind:this={screen} style:font-size="{letters}px" class={{ upright }}>
+<main bind:this={screen} style:font-size="{letters}px" class={{ upright }} aria-busy={game.screen === 'late'}>
 	<div bind:this={probe} class="probe"></div>
 	<canvas bind:this={canvas} style:width="{size.width}px" style:height="{size.height}px" aria-label="Game view"
 		onpointerdown={down} onpointermove={(e) => controls.move(e.pointerId, e.clientX, e.clientY, screen.clientHeight * 0.105)} onpointerup={(e) => controls.up(e.pointerId)} onpointercancel={(e) => controls.up(e.pointerId)}></canvas>
-	{#if game.screen === 'map'}<WallMap {game} bind:this={map} />{:else if game.screen === 'switchboard'}<Switchboard {game} bind:this={switches} />{:else if game.screen !== 'got'}<Hud {game} />{/if}
-	{#if game.screen === 'read' && game.page}{#key game.page}<Reading {game} page={game.page} />{/key}{:else if game.screen === 'got'}<Got {game} />{:else if game.screen === 'trial'}<Trial {game} />{:else if game.screen === 'rooms'}<Rooms {game} />{:else if game.screen === 'notice'}<NoticeBooth {game} />{:else if game.screen === 'lamps'}<Lamps {game} />{:else if game.screen !== 'map' && game.screen !== 'play' && game.screen !== 'switchboard'}<Between {game} />{/if}
+	{#if game.screen === 'map'}<WallMap {game} bind:this={map} />{:else if game.screen === 'switchboard'}<Switchboard {game} bind:this={switches} />{:else if game.screen !== 'got' && game.screen !== 'late'}<Hud {game} />{/if}
+	{#if game.screen === 'read' && game.house.page}{#key game.house.page}<Reading {game} page={game.house.page} />{/key}{:else if game.screen === 'got'}<Got {game} />{:else if game.screen === 'trial'}<Trial {game} />{:else if game.screen === 'rooms'}<Rooms {game} />{:else if game.screen === 'notice'}<NoticeBooth {game} />{:else if game.screen === 'lamps'}<Lamps {game} />{:else if game.screen !== 'map' && game.screen !== 'play' && game.screen !== 'switchboard'}<Between {game} />{/if}
 </main>
 {#if upright}
 	<div class="turn"><div class="phone"><i></i></div><h2>Turn your phone sideways</h2><p>This service doesn’t run upright.</p><p class="lock">If the picture won’t turn, switch off your phone’s rotation lock.</p></div>

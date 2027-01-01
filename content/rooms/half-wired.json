@@ -28,6 +28,7 @@
     { "thing": "column", "x": 150, "y": 116 },
     { "thing": "column", "x": 280, "y": 116 },
     { "thing": "column", "x": 410, "y": 116 },
+    { "role": "keep", "x": 152, "y": 119 },
     { "role": "page", "x": 236, "y": 156 },
     { "role": "panel", "x": 330, "y": 92 },
     { "role": "low-spot", "x": 470, "y": 150, "size": 24 }

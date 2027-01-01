@@ -1,6 +1,6 @@
 import type { WeaponPart } from './content.ts';
 import { aloft } from './habits.ts';
-import { apart, clamp, gift, hit, nearest, push, say, wake } from './hits.ts';
+import { apart, clamp, gift, hit, nearest, offFrom, push, say, wake } from './hits.ts';
 import { DASH, SPEED, STEP } from './fight.ts';
 import { aimed, ducked, stopped } from './parts.ts';
 import { ON, targets } from './parts/rattles.ts';
@@ -23,6 +23,8 @@ export const STOP = { waits: 0.08, raises: 0.1, least: 0.12, leans: 14, much: [0
 const grown = ([from, to]: readonly [number, number], charge: number): number => from + (to - from) * charge;
 /** How long everything stops for when it lands on something, and when that's right under it. */
 const FELT = { some: 0.04, square: 0.08 };
+/** How much of it gets up through the floor to what's overhead. */
+const UP = 0.3;
 /** How far past what it hits the floor shakes. */
 const SHAKES = 45;
 /** How long before her next short swing, once it's come down. */
@@ -74,19 +76,21 @@ export function lands(s: Sim, part: Slam, way: { dx: number; dy: number } = s.fi
 	return { ...under(s, to, way, ahead(s, part)), from: to };
 }
 
+/** Where on the floor to bring it down for something. What's overhead feels it from right underneath, as far up the floor as she is. */
+const foot = (s: Sim, e: Growth, { y }: At): At => ({ x: e.x, y: s.content.enemies[e.kind]!.overhead ? y : e.y });
 /** Where it'd land that many seconds from now if she only stopped, how far that reaches, and what it'd be for: the nearest thing it can get to, growth or a cover that's on its way up. With nothing there it's just ahead of her. Drawn on the floor too. */
 export function stopsAt(s: Sim, part: Slam, charge: number, then = 0): At & { reach: number; to: At | null } {
 	const p = s.fight.player, reach = part.reach * grown(STOP.reach, charge), off = (o: At) => apart(o, p);
-	const far = (o: At) => ahead(s, part) + ((o.x - p.x) * p.dx + (o.y - p.y) * p.dy > off(o) / 2 ? STOP.leans : 0), gap = (e: At & { kind: string }) => off(e) - s.content.enemies[e.kind]!.size;
+	const far = (o: At) => ahead(s, part) + ((o.x - p.x) * p.dx + (o.y - p.y) * p.dy > off(o) / 2 ? STOP.leans : 0), gap = (e: Growth) => offFrom(s, p, e) - s.content.enemies[e.kind]!.size;
 	// The nearest might be behind her, and only what she's going toward is worth leaning for.
 	const e = [ahead(s, part), ahead(s, part) + STOP.leans].map((n) => nearest(s, p, n + reach)).find((o) => o && gap(o) < far(o) + reach);
-	const [to = null] = [...(e ? [{ x: e.x, y: e.y, off: gap(e) }] : []), ...targets(s, then).filter((t) => off(t) < far(t) + ON).map(({ x, y }) => ({ x, y, off: off({ x, y }) }))].sort((a, b) => a.off - b.off);
+	const [to = null] = [...(e ? [{ ...foot(s, e, p), off: gap(e) }] : []), ...targets(s, then).filter((t) => off(t) < far(t) + ON).map(({ x, y }) => ({ x, y, off: off({ x, y }) }))].sort((a, b) => a.off - b.off);
 	if (!to) return { ...under(s, p, p, ahead(s, part)), reach, to };
 	const along = Math.min(1, far(to) / (off(to) || 1)), at = { x: p.x + (to.x - p.x) * along, y: p.y + (to.y - p.y) * along };
 	return { ...(parted(s, p, at) ? { x: p.x, y: p.y } : at), reach, to };
 }
 /** The growth that'd feel it, if it landed there. What she'd never aim at from here doesn't. */
-const about = (s: Sim, at: At, reach: number): Growth[] => s.fight.growth.filter((e) => e.health > 0 && !aloft(s, e) && !ducked(s, e) && aimed(s, e) >= 0 && apart(e, at) < reach + s.content.enemies[e.kind]!.size && !parted(s, at, e) && !stopped(s, e));
+const about = (s: Sim, at: At, reach: number): Growth[] => s.fight.growth.filter((e) => e.health > 0 && !aloft(s, e) && !ducked(s, e) && aimed(s, e) >= 0 && offFrom(s, at, e) < reach + s.content.enemies[e.kind]!.size && !parted(s, at, e) && !stopped(s, e));
 /** Whether there'd be anything under it if she dashed now. */
 export function worthIt(s: Sim, part: Slam): boolean { const at = lands(s, part); return about(s, at, part.reach).length > 0 || targets(s, DASH.lasts + HEFT.falls).some((t) => apart(t, at) < ON); }
 
@@ -104,7 +108,7 @@ export function comesDown(s: Sim, part: Slam, charge: number, much: number, twic
 		wake(s, e);
 		const all = square.includes(e);
 		// Something that hides behind what it carries is only safe from the front.
-		if (!hit(s, e, full * (all ? 1 : part.rest), { touch: 'strike', from: at }) || e.health <= 0) continue;
+		if (!hit(s, e, full * (s.content.enemies[e.kind]!.overhead ? UP : all ? 1 : part.rest), { touch: 'strike', from: at }) || e.health <= 0) continue;
 		push(s, e, all ? p : at, part.force);
 		if (!s.content.enemies[e.kind]!.rooted) { e.stun = Math.max(e.stun, part.stun); e.shoved = gift(s, 'wall') || undefined; }
 	}

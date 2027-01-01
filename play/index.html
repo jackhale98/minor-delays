@@ -5,6 +5,7 @@
 <title>Minor Delays</title>
 <meta name="version" content="dev">
 <meta name="last" content="">
+<meta name="lines" content="">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#04161b">
 <meta name="description" content="A pixel-art game on real MBTA trains.">
@@ -49,6 +50,15 @@ addEventListener('error', ({ target }) => {
 	};
 	if (tries) document.body ? say() : addEventListener('DOMContentLoaded', say);
 }, true);
+</script>
+<!-- Each line's drawings are a file of their own. The ones for the line she's on come along with the game, which would otherwise have to be here before it could ask. The game keeps a note of which that is (src/play/deliveries.ts). -->
+<script>
+{
+	const all = document.querySelector('meta[name=lines]').content.split(' ');
+	let on = [];
+	try { on = localStorage['minor-delays.on'].split(' ').filter((line) => all.includes(line)); } catch { /* there's no note yet, or storage is blocked */ }
+	for (const line of on.length ? on : all.slice(0, 1)) if (line) document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'fetch', crossOrigin: '', href: '../assets/' + all[all.indexOf(line) + 1] }));
+}
 </script>
 </head>
 <body>

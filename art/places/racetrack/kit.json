@@ -1,6 +1,6 @@
 {
 	"racetrack": {
-		"width": 660,
+		"width": 660, "looks": {"stairs-down": "stairs-down-track"},
 		"sky": "open",
 		"floor": [
 			"floor"

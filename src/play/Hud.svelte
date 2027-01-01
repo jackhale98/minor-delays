@@ -15,11 +15,11 @@
 		dash
 	]);
 	/** What she's got for clearing the train that's in, once for both cars if it's the same. */
-	const prizes = $derived([...new Map(game.cars.flatMap(({ prize }) => (prize ? [[prize.mark, prize] as const] : []))).values()]);
+	const prizes = $derived([...new Map(game.trains.cars.flatMap(({ prize }) => (prize ? [[prize.mark, prize] as const] : []))).values()]);
 	/** What a way that's shut says. She's right up against it, so that goes lower down than she is and leaves the padlock to be seen. */
 	const shut = $derived(Object.values(game.content.barriers).some(({ says }) => says === game.message));
 	/** She's at the bottom of the screen herself, so the hint goes over the wall. The sign has that place to itself. */
-	const raised = $derived(!!game.hint && game.above && !game.news && !game.low && !game.board.length && !game.shuttle);
+	const raised = $derived(!!game.hint && game.above && !game.news && !game.low && !game.trains.board.length && !game.alerts.shuttle);
 	/** It's about what's over her head, which is right under a boss's name. */
 	const overhead = $derived(!!game.hint && Object.values(game.content.rooms).some(({ does }) => does?.some((d) => d.do === 'glazes' && d.tells?.includes(game.hint))));
 	/** It takes the place of the name over a bar, so it isn't on top of what it's about. What somebody says stays, and so does a boss's name, and then it goes under them, unless it's about what's overhead. */
@@ -37,19 +37,19 @@
 <div class={['hud', game.low && 'low', game.off && 'off', game.boss && !game.atWindows && 'faces']} style:--sign="{wide}px">
 	{#if game.closed}
 		<div class="board"><p class="wide">Last train gone.{game.first ? ` First train ${game.first}` : ''}</p></div>
-	{:else if game.board.length || game.shuttle}
-		<div class="board" bind:offsetHeight={board} bind:offsetWidth={wide}><p class={['wide source', prizes.length && 'two']}><span>{#if prizes.length}<b class="won">{#each prizes as p (p.mark)}<b role="img" aria-label={p.says}>{#if p.growth}<i></i>{/if}{p.mark}</b>{/each}</b>{/if}{game.source}</span><Strip {game} /></p>{#each game.board as row (row.trip)}<p class={{ later: !row.here }}><b class="to"><b class={['track', row.right ? 'below' : 'above']}><i class={{ way: true, right: row.right }}></i></b>{row.to}{#if row.homeward}<Dots rows={KETTLE} label="Toward home" />{/if}</b><span>{row.when}</span><span>{row.here ? (row.number ? `Train ${row.number}` : '') : row.load}</span><span>{row.cargo}</span></p>{#if row.trip === game.beside}<p class="wide cars">{#each game.cars as car (car.at)}<span><b>{car.name}</b> {car.load}</span>{/each}</p>{/if}{/each}{#if game.shuttle}<p class="wide trouble">{game.shuttle}</p>{/if}{#if game.safe && game.warning}<p class="wide trouble">{game.warning}</p>{/if}</div>
+	{:else if game.trains.board.length || game.alerts.shuttle}
+		<div class="board" bind:offsetHeight={board} bind:offsetWidth={wide}><p class={['wide source', prizes.length && 'two']}><span>{#if prizes.length}<b class="won">{#each prizes as p (p.mark)}<b role="img" aria-label={p.says}>{#if p.growth}<i></i>{/if}{p.mark}</b>{/each}</b>{/if}{game.trains.source}</span><Strip {game} /></p>{#each game.trains.board as row (row.trip)}<p class={{ later: !row.here }}><b class="to"><b class={['track', row.right ? 'below' : 'above']}><i class={{ way: true, right: row.right }}></i></b>{row.to}{#if row.homeward}<Dots rows={KETTLE} label="Toward home" />{/if}</b><span>{row.when}</span><span>{row.here ? (row.number ? `Train ${row.number}` : '') : row.load}</span><span>{row.cargo}</span></p>{#if row.trip === game.trains.beside}<p class="wide cars">{#each game.trains.cars as car (car.at)}<span><b>{car.name}</b> {car.load}</span>{/each}</p>{/if}{/each}{#if game.alerts.shuttle}<p class="wide trouble">{game.alerts.shuttle}</p>{/if}{#if game.safe && game.alerts.warning}<p class="wide trouble">{game.alerts.warning}</p>{/if}</div>
 	{:else if game.title || game.voice}
 		<div class={['top', game.boss && 'boss', game.atWindows && 'under']}><p class={{ voice: game.voice || game.stuck, gone: instead }} aria-live="polite">{game.voice || game.stuck || game.title}</p>{#if game.title}<div class={['bar', game.stuck && 'stuck']} style:--line={game.colors?.[0]}><i style:width="{game.progress * 100}%"></i></div>{/if}</div>
 	{/if}
 	{#each game.doors as door}<i class={['doors', door.side, door.open && 'open', door.held && 'held']} aria-hidden="true"></i>{/each}
 	<!-- Never over the last thing on the board. -->
-	{#if game.message}<p class={['message', game.sided && 'under']} style:top={shut ? '62%' : game.board.length ? `max(35%,${board + 12}px)` : null}>{game.message}</p>{/if}
+	{#if game.message}<p class={['message', game.sided && 'under']} style:top={shut ? '62%' : game.trains.board.length ? `max(35%,${board + 12}px)` : null}>{game.message}</p>{/if}
 	{#if game.plan && !game.news}<p class="hint plan">{game.plan.name}{#if game.plan.cost}<b class={{ enough: game.plan.ready }}>{game.plan.cost}</b>{:else if game.plan.wants}<span>{game.plan.wants}</span>{/if}</p>
 	{:else if game.news || game.hint}<p class={['hint', raised && 'raised', beneath && 'beneath', instead && 'instead']}>{game.news || game.hint}</p>{/if}
 	<button class="pause" aria-label="Pause" onclick={() => game.pause()}></button>
-	{#if game.skippable.length}<button class="skip" aria-label="Skip the wait, {game.skips} left" onclick={() => game.skip()}>Skip the wait{#each { length: game.skips }}<i></i>{/each}</button>{/if}
-	{#if game.switchable}<button class="skip board-out" onclick={() => game.takeOut()}>Switchboard</button>{/if}
+	{#if game.trains.skippable.length}<button class="skip" aria-label="Skip the wait, {game.trains.skips} left" onclick={() => game.trains.skip()}>Skip the wait{#each { length: game.trains.skips }}<i></i>{/each}</button>{/if}
+	{#if game.switchboard.switchable}<button class="skip board-out" onclick={() => game.switchboard.takeOut()}>Switchboard</button>{/if}
 	<div class={['pads', game.sweeping && 'clear']}>
 		{#each pads as { button, name, wait, ...more } (button)}
 			<button class={['pad', button, !wait && 'ready', button === 'use' && !game.safe && 'above']} onpointerdown={(e) => press(e, button)}><i style:height="{wait * 100}%"></i><span>{name}{#if 'at' in more && more.at}<em>{more.at}</em>{/if}{#if button === 'dash' && game.dashes.most > 1}<small>{#each { length: game.dashes.most }, i}<b class={{ left: i < game.dashes.now }}></b>{/each}</small>{/if}</span></button>

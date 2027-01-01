@@ -8,7 +8,7 @@
   "dark": 0.42,
   "without": ["eel"],
   "joins": [{"enemy": "lamp-eater", "share": 2}],
-  "start": {"x": 96, "y": 184},
+  "start": {"x": 114, "y": 184},
   "nests": {"enemy": "nest", "from": [0, 0, 0], "every": 3, "perMinute": 18, "at": [{"x": 254, "y": 184}, {"x": 460, "y": 106}, {"x": 56, "y": 106}]},
   "does": [
     {
@@ -25,14 +25,15 @@
     }
   ],
   "uses": [
-    {"does": "up", "x": 56, "y": 190, "reach": 28},
-    {"does": "read", "x": 130, "y": 98, "reach": 22},
-    {"does": "take", "x": 274, "y": 104, "reach": 22},
+    {"does": "up", "x": 90, "y": 190, "reach": 20},
+    {"does": "read", "x": 205, "y": 96, "reach": 26},
+    {"does": "take", "x": 274, "y": 118, "reach": 18},
     {"does": "tool", "x": 330, "y": 160, "reach": 24}
   ],
   "things": [
-    {"thing": "stairs-down", "x": 56, "y": 206},
-    {"role": "page", "x": 130, "y": 92},
+    {"thing": "stairs-down", "x": 42, "y": 198, "box": [0, 160, 80, 212]},
+    {"role": "page", "x": 205, "y": 84},
+    {"role": "keep", "x": 274, "y": 119},
     {"thing": "stacked-crates", "x": 56, "y": 142, "box": [22, 126, 90, 142]},
     {"thing": "stacked-crates", "x": 444, "y": 142, "box": [410, 126, 478, 142]},
     {"thing": "market-stall", "x": 245, "y": 118, "box": [228, 84, 262, 118]},

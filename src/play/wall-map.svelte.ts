@@ -16,6 +16,8 @@ export class WallMap {
 	reading = $state(false);
 	/** The stop under a finger or the mouse. */
 	over = $state<string | null>(null);
+	/** How far along she's slid a line that's too long for the screen. */
+	slide = $state(0);
 	/** For someone who's asked their device for less movement. */
 	calm = false;
 
@@ -24,7 +26,7 @@ export class WallMap {
 	#here: string | null = null;
 	constructor(system: System, private home: string) { this.open(system); }
 	/** Back to how it is when you walk up to it, by now. */
-	open(system = this.system, here = this.#here): void { this.system = system; this.#here = here; Object.assign(this, { up: null, picked: this.home, reading: false, over: null }); }
+	open(system = this.system, here = this.#here): void { this.system = system; this.#here = here; Object.assign(this, { up: null, picked: this.home, reading: false, over: null, slide: 0 }); }
 	/** Picks a stop. From the whole map that brings its line up close, if it's one you can ride. Where two of those meet it's the one she's on. Up close it gets the card out, or puts it away. */
 	choose(id: string | null): void {
 		if (this.up) this.reading = !!id && !(this.reading && this.picked === id);

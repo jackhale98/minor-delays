@@ -29,15 +29,16 @@
     { "thing": "column", "x": 150, "y": 116 },
     { "thing": "column", "x": 280, "y": 116 },
     { "thing": "column", "x": 410, "y": 116 },
+    { "role": "keep", "x": 152, "y": 119 },
     { "role": "page", "x": 236, "y": 156 },
     { "thing": "tent", "x": 450, "y": 118 }
   ],
   "uses": [
     { "does": "camp", "x": 450, "y": 122, "reach": 32 },
     { "does": "read", "x": 236, "y": 160, "reach": 26 },
-    { "does": "take", "x": 322, "y": 154, "reach": 24 },
+    { "does": "take", "x": 152, "y": 130, "reach": 18 },
     { "does": "tool", "x": 110, "y": 150, "reach": 24 },
     { "does": "down", "x": 512, "y": 114, "reach": 62 },
-    { "does": "bus", "x": 80, "y": 91, "reach": 24, "way": { "thing": "street-stairs", "x": 32, "y": 108, "box": [0, 76, 63, 108] } }
+    { "does": "bus", "x": 80, "y": 91, "reach": 24, "way": { "thing": "street-stairs", "x": 32, "y": 108, "box": [0, 60, 63, 108], "sign": { "thing": "street-stairs-sign", "x": 72, "y": 84, "box": [63, 60, 93, 84] } } }
   ]
 }

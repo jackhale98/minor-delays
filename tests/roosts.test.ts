@@ -4,7 +4,7 @@ import { body, bossOf, keepOff } from '../src/rules/boss.ts';
 import type { Behavior } from '../src/rules/content.ts';
 import { hit } from '../src/rules/hits.ts';
 import { type Doing, lightOf, nailed, NAILS, roofOf, within } from '../src/rules/parts/glazes.ts';
-import { Shift } from '../src/rules/shift.ts';
+import { MEANS, Shift } from '../src/rules/shift.ts';
 import type { Sim } from '../src/rules/state.ts';
 import { arrive } from './parts/there.ts';
 import { f, light, run, STILL } from './rules.ts';
@@ -100,6 +100,23 @@ describe('up in the roof', () => {
 			const { bay } = f(s).boss!.roost!, { x, y } = lightOf(f(s), roof(s).part, bay);
 			for (let i = 0; i < 1200 && !f(s).boss!.roost!.down; i++) { calm(s); if (i % 150 === 0) Object.assign(f(s).player, { charge: 1, still: 0 }); stand(s, { x, y: y + off }); s.step(STILL); }
 			expect(f(s).boss!.roost!.down).toBeTruthy();
+		}
+	});
+	test.each(Object.keys(fightContent.weapons).filter((id) => fightContent.weapons[id]!.lands?.some((part) => part.do === 'slam')))('what the %s does to the floor gets up to the glass over her, whichever way she brings it down, and to no other', (weapon) => {
+		const swing = Math.max(...fightContent.weapons[weapon]!.standing!.flatMap((part) => (part.do === 'swing' ? [part.damage] : [])));
+		for (const act of [STILL, { ...STILL, special: true }, { ...STILL, x: 1, dash: true }]) for (const off of act.x ? [-25, 0] : [-25, 0, 25]) {
+			const s = up([TOOL]), { bay } = f(s).boss!.roost!, { x, y } = lightOf(f(s), roof(s).part, bay), p = f(s).player, glass = () => roof(s).now.bays.map(({ id }) => f(s).growth.find((e) => e.id === id)!.health);
+			s.run.weapon = weapon;
+			calm(s);
+			run(s, 0.1);
+			const was = glass();
+			// All the way wound, and nothing from the short swings. A dash sets off far enough back to end up in the light.
+			stand(s, { x: x + off - (act.x ? 45 : 0), y });
+			Object.assign(p, { charge: 1, wound: true, still: 0, dashWait: 0, specialWait: act.special ? 0 : 9 });
+			for (let i = 0; i < 40; i++) { p.fire = 9; s.step(i ? STILL : act); }
+			const took = glass().map((n, i) => was[i]! - n);
+			expect(took[bay], `${JSON.stringify(act)} from ${off}`).toBeGreaterThan(swing);
+			expect(took.filter((n) => n)).toHaveLength(1);
 		}
 	});
 	test('the first glass she breaks is over it: she\'s in its light when she takes the tool, and it stays there till then', () => {
@@ -290,16 +307,36 @@ describe('the end of it', () => {
 
 describe('getting out', () => {
 	test('she can pry the boards off whenever she likes, and it\'s all to do again when she\'s back', () => {
-		const s = up(), out = use('up');
-		stand(s, out);
-		expect(s.near?.does).toBe('press');
+		const s = up(), out = use('up'), { pries, holds } = roof(s).part, waits = () => { calm(s); stand(s, out); run(s, MEANS + 0.1); };
+		waits();
+		expect([s.near?.does, s.near?.says]).toEqual(['press', pries]);
 		s.press();
+		// Pressing again straight after doesn't take her out.
 		run(s, 0.1);
-		expect([nailed(f(s)), s.near?.does]).toEqual([false, 'up']);
+		expect([nailed(f(s)), s.near]).toEqual([false, null]);
+		s.goUp();
+		expect(f(s).room).toBe(ROOM);
+		waits();
+		expect(s.near?.does).toBe('up');
+		// With a board in her hands that's what the button's for, and when it's gone it isn't the way out straight away.
+		roof(s).now.board = 1;
+		expect(s.near?.says).toBe(holds);
+		run(s, 0.1);
+		roof(s).now.board = 0;
+		expect(s.near).toBeNull();
+		waits();
 		s.goUp();
 		expect(f(s).room).not.toBe(ROOM);
 		down(s);
 		expect([f(s).room, f(s).boss!.wakes, f(s).boss!.stage, s.run.tools.includes(TOOL), nailed(f(s))]).toEqual([ROOM, null, 0, false, false]);
+	});
+	test('the way out\'s only right up against the stairs, and hardly any of the light is', () => {
+		const s = up(), { top, bottom, width } = f(s), light = lightOf(f(s), roof(s).part, 0);
+		let all = 0, both = 0;
+		stand(s, { x: width / 2, y: bottom - 4 });
+		run(s, MEANS + 0.1);
+		for (let x = 84; x < width; x++) for (let y = top; y < bottom; y++) { stand(s, { x, y }); if (within(f(s).player, light)) { all++; if (s.near && s.near.says === roof(s).part.pries) both++; } }
+		expect(both / all).toBeLessThan(0.05);
 	});
 	test('there\'s nothing to take home or read while it\'s at it', () => {
 		const s = up();

@@ -1,5 +1,6 @@
 {
-  "door": "stairs-up",
+  "door": "stairs-up-streetcar", "box": [485, 60, 568, 117],
+  "sign": { "thing": "stairs-sign-streetcar", "x": 475, "y": 92, "box": [460, 60, 490, 95] },
   "goes": { "in": "Go up", "out": "Go down" },
   "lights": true,
   "in": "streetcar-loop",

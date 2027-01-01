@@ -105,6 +105,8 @@ function from(text: string | null): Save {
 function write(store: Store, key: string, text: string): boolean { try { store.setItem(key, text); return store === localStorage; } catch { return false; } }
 /** Says whether it's still there once the page is closed. Without room, or permission, you play on without. */
 export const keep = (store: Store, save: Save, key = KEY): boolean => write(store, key, JSON.stringify(save));
+/** Leaves a note of whose drawings she'll need next time, for the page to read before the game's here (play/index.html). */
+export function note(store: Store, lines: readonly string[]): void { const key = `${KEY.split('.')[0]}.on`, now = lines.join(' '); try { if (store.getItem(key) !== now) store.setItem(key, now); } catch { /* it only makes her wait */ } }
 /** Whether anything can be kept here. It leaves the save alone, because the game may be open in another tab that's got further. */
 export const canKeep = (store: Store): boolean => write(store, `${KEY}.test`, '');
 /**
