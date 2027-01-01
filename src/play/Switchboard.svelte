@@ -152,8 +152,8 @@
 			if ((its || l.id === hers) && a) for (let i = 0, all = Math.max(a.now, a.was); i < all; i++) { const bx = (!l.parked ? x - body + 1 : l.direction ? x - 3 : x + 4 - all * 6) + i * 6, by = l.direction || l.parked ? y + 8 : y - 13; if (i === a.now) seats.set(l.id, [bx, by]); if (i < a.now) grows(bx, by - (beat && i % 2 ? 1 : 0)); else { block(C.k!, bx - 1, by - 1, 7, 7); block('#1d3f49', bx, by, 5, 5); } }
 		}
 		for (const d of drops) {
-			// With her train off this board, it comes off its row on the sign.
-			if (d.held > 0) { const row = sign?.querySelectorAll<HTMLElement>('.train')[game.awaited.findIndex((a) => a.service === d.train)], by = row && spot(row); [d.x, d.y] = seats.get(d.train) ?? (by ? [here * 2 > count ? by.left - 12 : by.right + 6, by.top + 1] : [-99, 0]); if ((d.held -= dt) <= 0) { game.fell(); burst(d.x + 2, d.y + 2, 8, C.p!, 40); } else if (!calm) d.x += Math.floor(t * 20) % 2; } else { d.left -= dt; d.x += d.vx * dt; d.y += d.vy * dt; d.vy += 220 * dt; }
+			// With her train off this board, it comes off the sign, under what hers is worth.
+			if (d.held > 0) { const seat = seats.get(d.train); [d.x, d.y] = seat ?? [post.right - 12, post.bottom + 2]; if (!seat) d.vy = 0; if ((d.held -= dt) <= 0) { game.fell(); burst(d.x + 2, d.y + 2, 8, C.p!, 40); } else if (!calm) d.x += Math.floor(t * 20) % 2; } else { d.left -= dt; d.x += d.vx * dt; d.y += d.vy * dt; d.vy += 220 * dt; }
 			if (d.left > 0.25 || beat || calm) grows(d.x, d.y, d.held > 0 ? 1 : 2);
 		}
 		drops = drops.filter((d) => d.left > 0);
