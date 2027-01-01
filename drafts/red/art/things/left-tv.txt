@@ -1,6 +1,8 @@
 # A television somebody couldn't carry any farther.
+# hides: how far to each side it covers whoever is behind it, who then shows as an outline.
 
 foot 1
+hides 15
 
 [whole]
 ..............................
