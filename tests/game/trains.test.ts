@@ -299,7 +299,7 @@ describe('real trains', () => {
 		await wait(1.5);
 		expect(game.closed).toBe(false);
 		await until(tend(game, () => { hurry(game); return game.closed; }), 240);
-		expect(game).toMatchObject({ closed: true, hint: 'Walk off the end into the tunnel.', trains: { board: [] } });
+		expect(game).toMatchObject({ closed: true, hint: 'Walk off the end of the platform.', trains: { board: [] } });
 		game.controls.key('KeyA', true);
 		await until(() => game.screen === 'walk', 20);
 		const to = game.line.stations[along(game) - 1]!.name;
@@ -320,7 +320,7 @@ describe('real trains', () => {
 		expect(game.near).toBe('Lights on');
 		game.use();
 		await wait(1.5);
-		expect(game).toMatchObject({ safe: true, near: '', hint: 'Walk off the end into the tunnel.' });
+		expect(game).toMatchObject({ safe: true, near: '', hint: 'Walk off the end of the platform.' });
 	});
 	test('saying no keeps her on the platform, and she\'s asked again when she next heads that way', async () => {
 		const game = await open(NIGHT);

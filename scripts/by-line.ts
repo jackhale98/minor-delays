@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Plugin } from 'vite';
-import { carOf, plainOf } from '../src/art/places.ts';
+import { carOf, openOf, plainOf } from '../src/art/places.ts';
 import { pack } from '../src/art/pack.ts';
 import type { Room } from '../src/rules/content.ts';
 
@@ -61,7 +61,7 @@ export function split(files: Files): Split {
 	}
 
 	const lines = paths.flatMap((p) => /^(content\/lines\/[^/]+)\/line\.json$/.exec(p)?.[1] ?? []).map((folder) => {
-		const { id, stations } = json<{ id: string; stations: { id: string }[] }>(`${folder}/line.json`), at = new Set(stations.map((s) => s.id)), folders = [carOf(id), plainOf(id), ...at].filter((f) => places.has(f));
+		const { id, stations } = json<{ id: string; stations: { id: string }[] }>(`${folder}/line.json`), at = new Set(stations.map((s) => s.id)), folders = [carOf(id), plainOf(id), openOf(id), ...at].filter((f) => places.has(f));
 		// A passage goes with whichever line it's the way to. One that's only off home goes with home's.
 		const ours = Object.keys(room).filter((r) => { const { line, kind, at: station, leads } = room[r]!, to = Object.values(leads ?? {}).flatMap((l) => room[l.room]?.line ?? []), far = to.filter((l) => l !== own); return kind === 'passage' ? (far.length ? far : to).includes(id) : line ? line === id : station !== undefined && at.has(station); });
 		// A place that isn't in the game yet is one only the test page goes to.

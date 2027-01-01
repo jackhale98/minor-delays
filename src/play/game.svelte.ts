@@ -74,7 +74,7 @@ const HINTS = {
 	stop: 'Stop to attack.',
 	doors: 'Walk through the doors to board.',
 	brake: 'Stand still when the train brakes.',
-	tunnel: 'Walk off the end into the tunnel.',
+	tunnel: 'Walk off the end of the platform.',
 	stairs: 'Take the stairs up to the bus.',
 	asleep: 'Dashing wakes the growth.',
 	fire: 'Get in the water.',
