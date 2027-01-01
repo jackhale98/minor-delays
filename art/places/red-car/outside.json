@@ -1,0 +1,27 @@
+{
+  "width": 460,
+  "bays": ["out-left", "out-door", "out-side", "out-door", "out-side", "out-door", "out-right"],
+  "door": "out-door",
+  "between": "out-gap",
+  "ends": {"front": ["out-nose-left", "out-nose-right"], "back": ["out-tail-left", "out-tail-right"]},
+  "spots": {
+    "window": [[16, 17], [33, 17], [117, 17], [134, 17], [167, 17], [184, 17], [257, 17], [274, 17], [307, 17], [324, 17], [408, 17], [425, 17]],
+    "led": [[116, 17], [307, 17]],
+    "unit": [[96, 12], [308, 12]]
+  },
+  "number": {"at": [[37, 36], [399, 36]], "plate": "out-plate-number", "digit": "out-"},
+  "under": [["out-truck", 26], ["out-under-short", 88], ["out-under-long", 134], ["out-under-short", 215], ["out-under-long", 270], ["out-under-short", 342], ["out-truck", 388]],
+  "always": ["out-unit@unit", "out-unit@unit", "out-led@led"],
+  "dark": "out-dark",
+  "one": ["out-look", "out-look-strap", "out-look-low"],
+  "many": ["out-crowd", "out-crowd-low"],
+  "eyes": ["out-eyes", "out-eyes-many"],
+  "shows": {"in-cat": "out-cat@window", "in-screen-hand": "out-hands@window", "in-screen": "out-hands@window"},
+  "growth": ["in-screen", "in-screen-right", "in-screen-low", "in-box", "in-heater"],
+  "years": [],
+  "painted": {},
+  "styles": {
+    "ordinary": {"lit": 10, "open": "out-open", "most": 1, "years": 0},
+    "blackout": {"lit": 1, "open": "out-open-dark", "most": 0, "years": 0}
+  }
+}

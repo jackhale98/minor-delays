@@ -2,7 +2,8 @@
 	import { onMount, untrack } from 'svelte';
 	import { Wardrobe } from '../art/wear.ts';
 	import { Sprites } from '../drawing/sprites.ts';
-	import { type Crawler, edge, type Job, RULES } from '../rules/switchboard.ts';
+	import { type Crawler, edge, type Job, RULES, ways as distances } from '../rules/switchboard.ts';
+	import { alongOf, runsOf } from '../trains/ways.ts';
 	import type { Choice } from './controls.ts';
 	import Dots from './Dots.svelte';
 	import type { Game } from './game.svelte.ts';
@@ -13,14 +14,20 @@
 	// green, and so are its way, its flag and its line at the top. The next trains to where she's standing are on the sign that stands
 	// there, and each has the same number on the line. Every other train is only a shape.
 	let { game }: { game: Game } = $props();
-	const { board, stations, here, lit, dot, wears, art } = untrack(() => ({ board: game.switchboard.switches!, stations: game.line.stations, here: game.line.stations.findIndex((s) => s.id === game.run!.at.station), lit: new Set(game.save.lit), dot: Math.max(1, game.dot), wears: game.world.lines.get(game.line.id)!.places[0]?.wears ?? {}, art: game.art }));
-	const count = board.line.length, C = art.palette, KETTLE = art.map.home!.frames.far!.rows.slice(0, 12), house = stations.findIndex((s) => s.id === game.home), wardrobe = new Wardrobe(art), sprites = new Sprites(art), JOB = '#5fe08c', WAY = '#2c8a55';
+	const { board, stations, here, line, lit, dot, wears, art } = untrack(() => ({ board: game.switchboard.switches!, stations: game.line.stations, here: game.line.stations.findIndex((s) => s.id === game.run!.at.station), line: game.line, lit: new Set(game.save.lit), dot: Math.max(1, game.dot), wears: game.world.lines.get(game.line.id)!.places[0]?.wears ?? {}, art: game.art }));
+	// Where the line forks there's a branch and then the next, side by side with a gap between, and the trunk after them. A branch that isn't beside the trunk is joined to it by a line over the top.
+	const runs = runsOf(line), along = alongOf(line), GAP = 0.7, gaps = board.line.map((_, i) => GAP * board.line.slice(1, i + 1).filter(([a], n) => a !== board.line[n]![1]).length);
+	/** Everywhere a station is, in stretches from the left. It's in more than one place where a branch is joined on, and the first is where the most track is. */
+	const posts = stations.map((_, s) => { const all = board.line.flatMap(([a, b], i) => (a === s ? [i + gaps[i]!] : b === s ? [i + 1 + gaps[i]!] : [])), many = (x: number) => all.filter((o) => o === x).length; return [...new Set(all)].sort((a, b) => many(b) - many(a)); });
+	/** The ends of the line, where trains turn around. */
+	const ENDS = [...new Set(runs.flatMap((run) => [run[0]!, run.at(-1)!]))];
+	const count = board.line.length, long = count + gaps.at(-1)!, C = art.palette, KETTLE = art.map.home!.frames.far!.rows.slice(0, 12), house = stations.findIndex((s) => s.id === game.home), wardrobe = new Wardrobe(art), sprites = new Sprites(art), JOB = '#5fe08c', WAY = '#2c8a55';
 	/** What's asked of her now: which train, where it's going and how long that takes. */
 	interface Goal { n: number; /** What's painted on its front, or nothing if nobody's said. */ name: string; to: number; left: number; last: boolean; worth: number }
-	let page: HTMLElement, canvas: HTMLCanvasElement, slots = $state<HTMLElement>(), sign = $state<HTMLElement>(), box = $state({ x: 0, y: 0, w: 0, h: 0, width: 0, height: 0 }), at = $state(here < count ? here : count - 1), keys = $state(false), fuses = $state(3), dark = $state<boolean[]>([]), goal = $state<Goal | null>(null), roads = $state<{ n: number; to: number; left: number; worth: number }[]>([]), over = $state<'kept' | 'missed' | null>(null);
+	let page: HTMLElement, canvas: HTMLCanvasElement, slots = $state<HTMLElement>(), sign = $state<HTMLElement>(), box = $state({ x: 0, y: 0, w: 0, h: 0, width: 0, height: 0 }), at = $state(board.line.findIndex((_, i) => board.line.some(([a]) => a === here) ? board.line[i]![0] === here : board.line[i]![1] === here)), keys = $state(false), fuses = $state(3), dark = $state<boolean[]>([]), goal = $state<Goal | null>(null), roads = $state<{ n: number; to: number; left: number; worth: number }[]>([]), over = $state<'kept' | 'missed' | null>(null);
 
 	/** Everything's measured in the game's own pixels, which are `dot` of the page's. */
-	const wide = $derived(box.w / count), middle = $derived(box.y + 34), low = $derived(Math.round(box.y + box.h - 14));
+	const wide = $derived(box.w / long), middle = $derived(box.y + 34), low = $derived(Math.round(box.y + box.h - 14));
 	const LANE = 13, asked = $derived(game.switchboard.choices.length || roads.length);
 
 	function press(on: number) { if (game.settled && !asked) board.cut(on); }
@@ -57,8 +64,11 @@
 	const BACK = ['0111100', '0000010', '0000010', '0100010', '1111100', '0100000'];
 	/** Little things that fly off when something happens, the arcs between two that went in a row, how many that made, and where one's just turned back. */
 	let bits: { x: number; y: number; vx: number; vy: number; left: number; color: string }[] = [], arcs: { from: [number, number]; to: [number, number]; left: number }[] = [], counts: { x: number; n: number; left: number }[] = [], turns: { x: number; left: number }[] = [], flash = new Map<string, number>(), ended = 0, caught = false;
-	const place = (on: number, along: number) => box.x + (on + along) * wide;
+	const place = (on: number, along: number) => box.x + (on + gaps[on]! + along) * wide, post = (station: number) => box.x + posts[station]![0]! * wide;
 	const lane = (l: Lamp) => middle + (l.direction ? LANE : -LANE), body = $derived(Math.min(13, Math.max(8, Math.round(wide * 0.36))));
+	/** Where a train goes on its way to a station, one leg after another if it's joined on over the top, and the stations where it is. */
+	function path(l: Lamp, to: number): [number, number][] { const run = runs[l.run]!, way = along[l.run]!, on = way.indexOf(l.on), end = run.indexOf(to), legs: [number, number][] = []; for (const i of l.direction ? way.slice(on, end) : way.slice(end, on + 1).reverse()) { const [a, b] = l.direction ? [place(i, 0), place(i, 1)] : [place(i, 1), place(i, 0)], last = legs.at(-1); if (last && Math.abs(last[1] - a) < 0.01) last[1] = b; else legs.push([a, b]); } return legs; }
+	function crossed(l: Lamp, to: number): number[] { const run = runs[l.run]!, on = along[l.run]!.indexOf(l.on), end = run.indexOf(to); return run.slice(Math.min(on + 1, end), Math.max(on + 1, end) + 1).filter((s) => posts[s]!.length > 1); }
 	/** Where to draw a train, so its nose gets to a station when it does. */
 	const train = (l: Lamp) => place(l.on, l.at) - body * (l.direction ? l.at : l.at - 1);
 	function burst(x: number, y: number, n: number, color: string, up = 22) { for (let i = 0; i < n; i++) bits.push({ x, y, vx: (i / n - 0.5) * 60, vy: -up * (0.5 + ((i * 7) % 5) / 5), left: 0.5, color }); }
@@ -73,8 +83,10 @@
 	function paint(g: CanvasRenderingContext2D, t: number, dt: number) {
 		const { state, lamps } = board, off = !lamps.some((l) => !l.parked), calm = game.map.calm, beat = calm ? 0 : Math.floor(t * 5) % 2, { job } = state, number = new Map(game.switchboard.awaited.map((a) => [a.service, a.n]));
 		const block = (color: string, x: number, y: number, w: number, h: number) => { g.fillStyle = color; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+		// The line over the top, from the end of each branch that isn't beside the trunk to where it's joined on.
+		const joins = (color: string, only?: number) => { for (const [s, [to, ...others]] of posts.entries()) if (only === undefined || only === s) for (const from of others) { const [a, b] = [to!, from].map((x) => Math.round(box.x + x * wide)).sort((a, b) => a - b) as [number, number]; for (const y of [-27, -24]) block(color, a, middle + y, b - a, 1); } };
 		const digits = (n: number, color: string, x: number, y: number, big = 1) => [...String(n)].forEach((d, j) => [...DIGITS[Number(d)]!].forEach((on, i) => { if (on === '1') block(color, x + (j * 4 + (i % 3)) * big, y + Math.floor(i / 3) * big, big, big); }));
-		const held = spot(slots), post = spot(sign), slot = (n: number): [number, number] => [held.left + n * LEFT, held.top];
+		const held = spot(slots), hung = spot(sign), slot = (n: number): [number, number] => [held.left + n * LEFT, held.top];
 		for (const h of board.news()) {
 			if (h.type === 'kept' || h.type === 'missed') { over = h.type; ended = 1.6; }
 			if (h.type === 'spent' && state.fuses < 1) flash.set('spent', 0.35);
@@ -96,10 +108,10 @@
 		}
 		block('#06222a', 0, 0, box.width, box.height);
 		/** Where the sign's post comes down to her station, around a corner if the sign's off to one side. */
-		if (sign) { const x = place(here, 0), under = Math.min(post.right - 4, Math.max(post.left + 4, x)); block('#2b3a3a', under - 1, post.bottom - 1, 2, 5); block('#2b3a3a', Math.min(under, x) - 1, post.bottom + 3, Math.abs(under - x) + 2, 2); block('#2b3a3a', x - 1, post.bottom + 3, 2, middle - 26 - post.bottom); }
+		if (sign) { const x = post(here), under = Math.min(hung.right - 4, Math.max(hung.left + 4, x)); block('#2b3a3a', under - 1, hung.bottom - 1, 2, 5); block('#2b3a3a', Math.min(under, x) - 1, hung.bottom + 3, Math.abs(under - x) + 2, 2); block('#2b3a3a', x - 1, hung.bottom + 3, 2, middle - 26 - hung.bottom); }
 		const ends = off ? 0.5 : edge(state, lamps), its = lamps.find((l) => l.id === job?.train)?.on;
 		for (let i = 0; i < count; i++) {
-			const x = place(i, 0), out = off || state.dark[i]! > 0, w = place(i + 1, 0) - x;
+			const x = place(i, 0), out = off || state.dark[i]! > 0, w = place(i, 1) - x;
 			block(out ? '#030d11' : (flash.get('chain') ?? 0) > 0 && !calm ? '#1d4a57' : '#0d3039', x + 1, middle - 22, w - 2, 44);
 			// The one the train she's looking after is on. It can be drawn half over the next.
 			if (its === i) block(JOB, x + 2, middle + 22, w - 4, 2);
@@ -111,24 +123,26 @@
 			// Nothing gets in while it's dark.
 			if (out && !off) for (const e of [x + 2, x + w - 4]) for (let y = -20; y < 20; y += 6) block('#7fa8b0', e, middle + y, 2, 3);
 		}
+		joins('#3b5a62');
 		// The way the train she's looking after still has to go, and its flag. With two to pick from, both of them.
 		const ways: (Job & { dim?: boolean })[] = job ? [job] : state.roads;
 		for (const j of ways) {
 			const l = lamps.find((l) => l.id === j.train);
 			if (!l) continue;
-			const y = lane(l), end = j.last ? here : j.to, a = train(l), b = place(end, 0), step = l.direction ? 1 : -1, from = Math.min(a, b), far = Math.abs(b - a);
-			if ((b - a) * step > 0) { block(WAY, from, y - 4, far, 9); for (let x = a + 14 * step + ((calm ? 0 : t * 14) % 8) * step; (b - x) * step > 3; x += 8 * step) for (let k = 0; k < 3; k++) { block(JOB, x + k * step, y - 2 + k, 1, 1); block(JOB, x + k * step, y + 2 - k, 1, 1); } }
+			const y = lane(l), step = l.direction ? 1 : -1, legs = path(l, j.last ? here : j.to);
+			for (const [n, [p, b]] of legs.entries()) { const a = n ? p : train(l), from = Math.min(a, b), far = Math.abs(b - a); if ((b - a) * step > 0) { block(WAY, from, y - 4, far, 9); for (let x = a + (n ? 2 : 14) * step + ((calm ? 0 : t * 14) % 8) * step; (b - x) * step > 3; x += 8 * step) for (let k = 0; k < 3; k++) { block(JOB, x + k * step, y - 2 + k, 1, 1); block(JOB, x + k * step, y + 2 - k, 1, 1); } } }
+			if (legs.length > 1) for (const s of crossed(l, j.last ? here : j.to)) joins(WAY, s);
 		}
-		for (const [i, s] of stations.entries()) { const x = place(i, 0), mark = i === here; block(C.k!, x - 2, middle - 23, 4, 46); block(mark ? C.a! : lit.has(s.id) ? C.w! : C.G!, x - 1, middle - (mark ? 26 : 22), 2, mark ? 50 : 44); if (mark) block(C.a!, x - 4, middle - 28, 8, 3); }
-		for (const j of ways) { const end = j.last ? here : j.to, b = place(end, 0), side = end === count ? 11 : 0, wave = beat ? 1 : 0; block(C.k!, b - 2, middle - 35, 4, 14); block(C.w!, b - 1, middle - 34, 2, 13); block(C.k!, b - side, middle - 35, 11, 9); block(JOB, b + 1 - side, middle - 34, 9, 7); block(C.k!, b + (side ? -10 : 7), middle - 32 + wave, 3, 3); }
+		for (const [i, s] of stations.entries()) for (const p of posts[i]!) { const x = box.x + p * wide, mark = i === here; block(C.k!, x - 2, middle - 23, 4, 46); block(mark ? C.a! : lit.has(s.id) ? C.w! : C.G!, x - 1, middle - (mark ? 26 : 22), 2, mark ? 50 : 44); if (mark) block(C.a!, x - 4, middle - 28, 8, 3); }
+		for (const j of ways) { const b = post(j.last ? here : j.to), side = b > place(count - 1, 0.9) ? 11 : 0, wave = beat ? 1 : 0; block(C.k!, b - 2, middle - 35, 4, 14); block(C.w!, b - 1, middle - 34, 2, 13); block(C.k!, b - side, middle - 35, 11, 9); block(JOB, b + 1 - side, middle - 34, 9, 7); block(C.k!, b + (side ? -10 : 7), middle - 32 + wave, 3, 3); }
 		// Home, by the same kettle as on the sign and the map.
-		if (house >= 0 && house !== here && !asked) KETTLE.forEach((row, y) => [...row].forEach((c, x) => { if (C[c]) block(C[c], place(house, 0) - Math.floor(row.length / 2) + x, middle + 23 + y, 1, 1); }));
+		if (house >= 0 && house !== here && !asked) KETTLE.forEach((row, y) => [...row].forEach((c, x) => { if (C[c]) block(C[c], post(house) - Math.floor(row.length / 2) + x, middle + 23 + y, 1, 1); }));
 
 		// Those on the sign that haven't set out are side by side on a siding under the end of the line, or under where the buses take over, out of the way of one that has.
-		const starts = (l: Lamp) => l.from ?? (l.direction ? 0 : count), yard = lamps.filter((l) => l.parked).sort((a, b) => (number.get(a.id) ?? 9) - (number.get(b.id) ?? 9)), queue = (l: Lamp) => yard.filter((o) => o.direction === l.direction).indexOf(l) * 11 + (starts(l) === house ? 19 : 6);
-		for (const l of yard) for (const r of [-3, 3]) block('#3b5a62', place(starts(l), 0) + (l.direction ? 0 : -queue(l) - 6), middle + 28 + r, queue(l) + 6, 1);
+		const starts = (l: Lamp) => l.from ?? (l.direction ? runs[l.run]![0]! : runs[l.run]!.at(-1)!), yard = lamps.filter((l) => l.parked).sort((a, b) => (number.get(a.id) ?? 9) - (number.get(b.id) ?? 9)), queue = (l: Lamp) => yard.filter((o) => o.direction === l.direction && starts(o) === starts(l)).indexOf(l) * 11 + (starts(l) === house ? 19 : 6);
+		for (const l of yard) for (const r of [-3, 3]) block('#3b5a62', post(starts(l)) + (l.direction ? 0 : -queue(l) - 6), middle + 28 + r, queue(l) + 6, 1);
 		for (const l of lamps.toSorted((a, b) => +ways.some((j) => j.train === a.id) - +ways.some((j) => j.train === b.id) || +!!number.get(a.id) - +!!number.get(b.id))) {
-			const x = Math.round(l.parked ? place(starts(l), 0) + (l.direction ? 1 : -1) * queue(l) : train(l)), y = l.parked ? middle + 28 : lane(l), its = ways.some((j) => j.train === l.id), n = number.get(l.id), a = state.trains[l.id], out = off || state.dark[l.on]! > 0, way = l.direction ? 1 : -1, long = its ? body : l.parked ? 4 : n ? body - 2 : 5, hit = (flash.get(l.id) ?? 0) > 0;
+			const x = Math.round(l.parked ? post(starts(l)) + (l.direction ? 1 : -1) * queue(l) : train(l)), y = l.parked ? middle + 28 : lane(l), its = ways.some((j) => j.train === l.id), n = number.get(l.id), a = state.trains[l.id], out = off || state.dark[l.on]! > 0, way = l.direction ? 1 : -1, long = its ? body : l.parked ? 4 : n ? body - 2 : 5, hit = (flash.get(l.id) ?? 0) > 0;
 			if (its) block(hit ? C.P! : JOB, x - long - 2, y - 7, long * 2 + 4, 14);
 			block(C.k!, x - long - 1, y - 5, long * 2 + 2, 10);
 			block(its ? C.w! : n ? '#5d767b' : '#29464e', x - long, y - 4, long * 2, 8);
@@ -141,7 +155,9 @@
 		}
 		for (const [id, left] of flash) flash.set(id, left - dt);
 		if ((ended -= dt) <= 0) over = null;
-		const near = (c: Crawler) => { const l = lamps.find((l) => l.id === job?.train); return !l || c.on + c.at <= l.on + l.at ? 1 : -1; };
+		const hers = lamps.find((l) => l.id === job?.train), far = hers ? distances(board.line, hers.on, hers.at) : null;
+		/** Which end of its stretch it's making for, and the next one past that, on the way to the train. */
+		const near = (c: Crawler) => { const [a, b] = board.line[c.on]!; return !hers || (c.on === hers.on ? c.at <= hers.at : far!.get(b)! <= far!.get(a)!) ? 1 : -1; }, beyond = (c: Crawler) => { const end = board.line[c.on]![near(c) > 0 ? 1 : 0], most = (i: number) => Math.min(...board.line[i]!.map((s) => far?.get(s) ?? 0)); return board.line.flatMap((s, i) => (i !== c.on && s.includes(end) ? [i] : [])).sort((a, b) => most(a) - most(b))[0] ?? -1; };
 		for (const c of state.growth) {
 			const kind = does(c), out = off || state.dark[c.on]! > 0, sheet = wardrobe.of(c.kind, wears[c.kind]), { frames } = sheet.sheet, walks = 1 + (Math.floor(t * 7 + c.id) % (frames.move4 ? 4 : 2)), toward = near(c), left = (c.back > 0 ? -toward : toward) < 0, x = Math.round(place(c.on, c.at));
 			const name = c.asleep > 0 ? (frames.asleep ? 'asleep' : 'move1') : c.dart > 0 ? 'rush1' : c.starved > 0 ? 'hurt' : kind === 'dart' || (kind === 'straddle' && c.node !== null) ? 'poised' : `move${walks}`, s = sprites.growth(sheet, [name, `${name}1`].find((n) => frames[n]) ?? 'move1', left, c.asleep > 0 || out ? 'dim' : 'plain');
@@ -150,7 +166,7 @@
 			// The way an eel's going to go, and how far, if its stretch goes dark.
 			if (kind === 'dart' && !c.asleep && !c.dart) { const far = board.board.kinds[c.kind]!.does as { far: number; lasts: number }, end = x + toward * far.far * wide; for (let i = 10; i < Math.abs(end - x) - 3; i += 5) block(C.T!, x + toward * i, middle - 6, 3, 1); for (let k = 0; k < 4; k++) { block(C.T!, end - toward * k, middle - 6 - k, 1, 1); block(C.T!, end - toward * k, middle - 6 + k, 1, 1); } block(C.k!, x - 9, middle + 8, 18, 3); block(C.T!, x - 8, middle + 9, 16 * (1 - c.age / far.lasts), 1); }
 			// The big one takes current from both sides, for as long as there is any.
-			if (kind === 'straddle' && c.node !== null && !c.asleep) for (const [i, way] of [[c.node - 1, -1], [c.node, 1]] as const) if (i >= 0 && i < count && !state.dark[i]) for (let j = 0; j < 4; j++) block(j % 2 === beat ? C.y! : C.a!, x + way * (8 + j * 3), middle - 1 - (j % 2), 2, 2);
+			if (kind === 'straddle' && c.node !== null && !c.asleep) for (const [i, [a, b]] of board.line.entries()) if ((a === c.node || b === c.node) && !state.dark[i]) for (let j = 0; j < 4; j++) block(j % 2 === beat ? C.y! : C.a!, place(i, a === c.node ? 0 : 1) + (a === c.node ? 1 : -1) * (8 + j * 3), middle - 1 - (j % 2), 2, 2);
 			g.drawImage(s.image, x + s.x, middle + 5 + s.y - (kind === 'straddle' && c.node !== null ? -2 : 0));
 		}
 		turns = turns.filter((c) => (c.left -= dt) > 0);
@@ -163,16 +179,16 @@
 		for (const { x, n, left } of counts) { const big = Math.min(4, 1 + Math.ceil(n / 2)), y = middle - 14 - big * 3 - (1.1 - left) * 10, a = x - String(n).length * 2 * big; digits(n, C.k!, a + 1, y + 1, big); digits(n, n >= RULES.free ? C.w! : C.y!, a, y, big); }
 
 		/** What she'd best do first, until she's done it: cut under the first handful, and then shut the way in front of one that's nearly there. */
-		const awake = state.growth.filter((c) => !c.asleep && !does(c) && !c.back), hint = !job || state.dark.some((d) => d > 0) ? -1 : !state.jobs && !state.row && !caught && !state.hot.some(Boolean) ? state.growth.map((c) => c.on).sort((a, b) => state.growth.filter((c) => c.on === b).length - state.growth.filter((c) => c.on === a).length)[0] ?? -1 : game.tip('turn') && state.jobs < 4 ? awake.map((c) => ({ on: c.on + near(c), to: near(c) > 0 ? 1 - c.at : c.at })).find(({ on, to }) => to < 0.3 && !state.hot[on] && !state.growth.some((o) => o.on === on))?.on ?? -1 : -1;
+		const awake = state.growth.filter((c) => !c.asleep && !does(c) && !c.back), hint = !job || state.dark.some((d) => d > 0) ? -1 : !state.jobs && !state.row && !caught && !state.hot.some(Boolean) ? state.growth.map((c) => c.on).sort((a, b) => state.growth.filter((c) => c.on === b).length - state.growth.filter((c) => c.on === a).length)[0] ?? -1 : game.tip('turn') && state.jobs < 4 ? awake.map((c) => ({ on: beyond(c), to: near(c) > 0 ? 1 - c.at : c.at })).find(({ on, to }) => to < 0.3 && !state.hot[on] && !state.growth.some((o) => o.on === on))?.on ?? -1 : -1;
 		// Whatever's coming turns back from the one that blinks, if it's shut.
-		const comes = hint < 0 || state.growth.some((c) => c.on === hint) ? undefined : awake.find((c) => c.on + near(c) === hint);
+		const comes = hint < 0 || state.growth.some((c) => c.on === hint) ? undefined : awake.find((c) => beyond(c) === hint);
 		if (comes && !tip) { tip = 'turn'; tipped = 0; }
-		if (comes) { const way = near(comes), a = place(hint + (way > 0 ? 0 : 1), 0); BACK.forEach((row, y) => [...row].forEach((on, i) => { if (on === '1') { const px = a - way * (3 + (6 - i) * 2); block(C.k!, px - 1, middle - 21 + y * 2, 4, 4); } })); BACK.forEach((row, y) => [...row].forEach((on, i) => { if (on === '1') block(C.w!, a - way * (3 + (6 - i) * 2), middle - 20 + y * 2, 2, 2); })); }
+		if (comes) { const way = board.line[comes.on]![near(comes) > 0 ? 1 : 0] === board.line[hint]![0] ? 1 : -1, a = place(hint, way > 0 ? 0 : 1); BACK.forEach((row, y) => [...row].forEach((on, i) => { if (on === '1') { const px = a - way * (3 + (6 - i) * 2); block(C.k!, px - 1, middle - 21 + y * 2, 4, 4); } })); BACK.forEach((row, y) => [...row].forEach((on, i) => { if (on === '1') block(C.w!, a - way * (3 + (6 - i) * 2), middle - 20 + y * 2, 2, 2); })); }
 		// Long enough to read, and gone with the train it was about.
 		if (tip && ((tipped += dt) > 4 && (tip === 'turn' ? !comes : !job))) { if (tip === 'rider') game.tipped('rider'); tip = null; }
 		if (!asked) for (let i = 0; i < count; i++) {
 			// Its switch. The lamp's amber when it's ready, and fills back up while it cools. Shutting an empty stretch doesn't take a cut.
-			const x = place(i, 0), w = place(i + 1, 0) - x, cx = Math.round(x + w / 2), out = off || state.dark[i]! > 0, hot = state.hot[i]!, holds = state.growth.some((c) => (c.node === null ? c.on === i : board.line[i]!.includes(c.node))), ready = !hot && !off && (state.fuses >= 1 || !holds), thrown = state.early[i]! > 0;
+			const x = place(i, 0), w = place(i, 1) - x, cx = Math.round(x + w / 2), out = off || state.dark[i]! > 0, hot = state.hot[i]!, holds = state.growth.some((c) => (c.node === null ? c.on === i : board.line[i]!.includes(c.node))), ready = !hot && !off && (state.fuses >= 1 || !holds), thrown = state.early[i]! > 0;
 			if (its === i) block(JOB, cx - 9, low - 16, 18, 26);
 			if (hint === i && Math.floor(t * 3) % 2) block(C.y!, cx - 10, low - 17, 20, 28);
 			block(C.k!, cx - 8, low - 15, 16, 22);
@@ -213,18 +229,18 @@
 	const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 	/** About how much room there is between two names, in the page's pixels. */
 	const flags = $derived(goal ? [goal.to] : roads.map((r) => r.to));
-	const long = (i: number) => stations[i]!.name.length * 6.5, from = (i: number) => (box.x + i * wide) * dot - (i === 0 ? 0 : i === count ? 1 : 0.5) * long(i), apart = (i: number, j: number) => Math.max(from(i) - from(j) - long(j), from(j) - from(i) - long(i));
+	const size = (i: number) => stations[i]!.name.length * 6.5, sideOf = (i: number) => (runs.some((run) => run[0] === i) ? 0 : posts[i]![0] === long ? 1 : 0.5), from = (i: number) => post(i) * dot - sideOf(i) * size(i), apart = (i: number, j: number) => Math.max(from(i) - from(j) - size(j), from(j) - from(i) - size(i));
 	/** Where the marked train's going, and then the ends of the line, if there's room for them beside it. Where she is, is on the sign. */
-	const names = $derived([...flags, 0, count].reduce<number[]>((all, i) => (all.some((j) => apart(i, j) < 8) || (i === here && !flags.includes(i)) ? all : [...all, i]), []).map((i) => ({ i, name: stations[i]!.name, x: (box.x + i * wide) * dot, side: i === 0 ? 'start' : i === count ? 'end' : 'middle' })));
+	const names = $derived([...flags, ...ENDS].reduce<number[]>((all, i) => (all.some((j) => apart(i, j) < 8) || (i === here && !flags.includes(i)) ? all : [...all, i]), []).map((i) => ({ i, name: stations[i]!.name, x: post(i) * dot, side: ['start', 'middle', 'end'][sideOf(i) * 2] })));
 </script>
 
 <div class="page" bind:this={page}>
 	<canvas bind:this={canvas} style:width="{box.width * dot}px" style:height="{box.height * dot}px"></canvas>
 	{#each names as { i, name, x, side } (i)}<span class={['name', side, flags.includes(i) && 'goal']} style:left="{x}px" style:bottom="calc(100% - {(middle - (flags.includes(i) ? 36 : 26)) * dot}px)">{name}</span>{/each}
 	{#if !asked}{#each { length: count }, i}
-		<button class="stretch" aria-label="{stations[i]!.name} to {stations[i + 1]!.name}{dark[i] ? ', dark' : ''}" tabindex="-1" style:left="{(box.x + i * wide) * dot}px" style:width="{wide * dot}px" style:top="{(middle - 26) * dot}px" onpointerdown={(e) => { e.preventDefault(); keys = false; at = i; press(i); }} onclick={(e) => { if (!e.detail) press(i); }}></button>
+		<button class="stretch" aria-label="{stations[board.line[i]![0]]!.name} to {stations[board.line[i]![1]]!.name}{dark[i] ? ', dark' : ''}" tabindex="-1" style:left="{place(i, 0) * dot}px" style:width="{wide * dot}px" style:top="{(middle - 26) * dot}px" onpointerdown={(e) => { e.preventDefault(); keys = false; at = i; press(i); }} onclick={(e) => { if (!e.detail) press(i); }}></button>
 	{/each}{/if}
-	<div class={['top', here * 2 > count && 'turned']}>
+	<div class={['top', posts[here]![0]! * 2 > long && 'turned']}>
 		<button class="close" onclick={() => game.switchboard.putDown()}>Close</button>
 		<div class="sign" bind:this={sign}>
 			<p class="where"><b>{stations[here]!.name}</b><span>{game.trains.source}</span></p>

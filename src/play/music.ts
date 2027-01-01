@@ -103,13 +103,13 @@ export class Soundtrack {
 	/** Fetches it again if it didn't get here, as it won't where there's no signal. */
 	again(): void { if (this.#lost) this.load(); }
 	/** Ten times a second or so. `going` and `trains` are only asked for if anyone's listening. */
-	follow(going: () => Going | null, trains: () => Dot[], stations: number): void {
+	follow(going: () => Going | null, trains: () => Pick<Dot, 'at' | 'direction'>[], stations: number): void {
 		const now = performance.now();
 		if (this.#band && this.speaker.awake && now - this.#before >= 80) this.#try((band) => this.#play(band, now, going(), trains, stations));
 	}
 	/** The game goes on whatever happens to the music. Something that's gone wrong once would only go wrong again, so that's the end of it. */
 	#try(what: (band: Band) => void): void { try { if (this.#band) what(this.#band); } catch { this.#band = null; } }
-	#play(band: Band, now: number, g: Going | null, trains: () => Dot[], stations: number): void {
+	#play(band: Band, now: number, g: Going | null, trains: () => Pick<Dot, 'at' | 'direction'>[], stations: number): void {
 		const { speaker } = this, passed = Math.min(1, (now - this.#before) / 1000), next = g && moment(g, this.#where);
 		this.#before = now;
 		if (!next) return;

@@ -47,6 +47,7 @@ December 30, 2026. The site opens on the front page, and Play starts the real ga
 **This is made, and isn't in the game yet:**
 
 - *Waiting for its line:* the Green Line's curves. The owner has played them and they're fine.
+- *Waiting for the customer at Downtown Crossing:* the Red Line, with real trains to all 22 stations and to both ends, where it splits at JFK/UMass. It has its own cars, and its own plain platform in the tunnels. You can only get to it on the test page. What rolls about in its cars, what the growth wears and the stations' own fights are still to come.
 - *Waiting for its turn:* two Green Line streets, which are drawn.
 
 **Next:** [Work under way](WORK.md) has the sections in order, and who's on what.

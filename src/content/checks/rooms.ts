@@ -92,7 +92,7 @@ function checkRoom(c: FightContent, id: string, r: Room, say: Say): void {
 	for (const j of r.joins ?? []) known(c.enemies, j.enemy, `rooms/${id}`, 'enemy');
 	known(c.enemies, r.nests?.enemy, `rooms/${id}`, 'enemy');
 	if (r.at !== undefined && r.kind !== 'station' && r.kind !== 'stop' && !(r.kind === 'home' && r.line)) say(`rooms/${id}: only a station, dark or lit, or a line's room at home, can be for one place. This is a ${r.kind}.`);
-	if (r.line !== undefined && r.kind !== 'home') say(`rooms/${id}: only a room at home is for one line.`);
+	if (r.line !== undefined && r.kind !== 'home' && !(r.at && (r.kind === 'station' || r.kind === 'stop'))) say(`rooms/${id}: only a room at home, or a station's own, is for one line.`);
 	if (r.kind === 'home' && !r.hidden && homeRooms(c).some((other) => other !== id && c.rooms[other]!.line === r.line)) say(`rooms/${id}: there are two rooms at home for ${r.line ?? 'no line'}.`);
 	if (r.kind === 'station' && !r.nests && (!r.boss || c.enemies[r.boss]?.hidden) && !Object.values(c.rooms).some((h) => h.kind === 'stop' && h.before === id)) say(`rooms/${id}: a station needs nests, or there's nothing to clear.`);
 	if (r.kind === 'stop' && r.nests?.at?.length !== 1) say(`rooms/${id}: a lit platform needs "nests" with one spot, for when the growth's back.`);

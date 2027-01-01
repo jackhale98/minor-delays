@@ -1,4 +1,5 @@
 import { fightContent } from '../content/index.ts';
+import { type Rails, stopsFrom } from '../rules/track.ts';
 import { boughtBy, powersBy } from '../play/trial.ts';
 import type { FightContent } from '../rules/content.ts';
 import favorites from './favorites.json' with { type: 'json' };
@@ -7,7 +8,7 @@ import favorites from './favorites.json' with { type: 'json' };
 
 /** How many stops from home, and how much of the way that is to the end of its line. */
 export interface Out { stops: number; far: number }
-export const wayOut = (stations: readonly string[], home: string, id: string): Out => { const at = stations.indexOf(home), stops = Math.abs(stations.indexOf(id) - at); return { stops, far: stops / Math.max(at, stations.length - 1 - at) }; };
+export const wayOut = (lines: Record<string, Pick<Rails, 'stations' | 'runs'>>, line: string, home: string, id: string): Out => { const all = stopsFrom(home, lines), stops = all[id]!; return { stops, far: stops / Math.max(...lines[line]!.stations.map((s) => all[s]!)) }; };
 /** A room at home that something's holding is for somebody who's been halfway out. */
 export const HELD_OUT: Out = { stops: 0, far: 0.5 };
 /** What they'd have bought, and a power for every two stops on the way. */

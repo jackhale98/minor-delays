@@ -1,0 +1,33 @@
+# What's on the roof of a car and in its windows, seen from the platform. at: how far in from the window's corner.
+# out-led is the sign in the side window that says where the train goes. It's off: letters this small can't be read.
+
+[out-unit]
+.MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM.
+GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG
+GGkMkkMkkMkkMkkMkkMkkMkkMkkMkkMkkMkkMkGG
+GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG
+
+[out-led]
+at 1 1
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+
+[out-dark]
+at 1 1
+kKKKKKKKKKKKKKKKK
+KKKKKKKKKKKqqKKKK
+KKKKKKKKKKqqKKKKK
+KKKKKKKKKqqKKKKKK
+KKKKKKKKqqKKKKKKK
+KKKKKKKqqKKKKKKKK
+KKKKKKqqKKKKKKqKK
+KKKKKKKKKKKKKqKKK
+KKKKKKKKKKKKqKKKK
+KKKKKKKKKKKqKKKKK
+KKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKK

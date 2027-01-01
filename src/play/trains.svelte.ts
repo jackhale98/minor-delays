@@ -6,6 +6,7 @@ import { safe, STEP } from '../rules/fight.ts';
 import type { Shift, Step } from '../rules/shift.ts';
 import { cargo, leftIn } from '../rules/finds.ts';
 import { ahead, platformOf, rideable, trackOf } from '../rules/track.ts';
+import { runsOf } from '../trains/ways.ts';
 import { clockTime, count, list, nextTime } from './words.ts';
 import { PlatformClock } from '../trains/platform-clock.ts';
 import type { BoardRow, StopTimes } from '../trains/types.ts';
@@ -53,14 +54,14 @@ export class Trains extends Part {
 	/** The ends of the platform you can walk off. There aren't any while the lights are off, or backing away from something would ask her to leave. */
 	exits = { down: false, up: false };
 	/** Which of those are the way on. She can still walk where there's a bus, but nobody sends her that way. */
-	get tunnels() { const { down, up } = this.exits; return { down: down && !this.idle(0), up: up && !this.idle(1) }; }
+	get tunnels() { const { down, up } = this.exits, { buses } = this.game.shift!, on = (way: 0 | 1) => this.game.shift!.walks(way).length > buses.filter((b) => b.way === way).length; return { down: down && on(0), up: up && on(1) }; }
 	/** Milliseconds added to the platform's time by skipping the wait. */
 	skipped = 0;
 	/** Whether the platform's ahead of the real trains or behind them, after a skip or a menu. */
 	adrift = $state(false);
 	/** What's on the sign. */
 	board = $state<BoardLine[]>([]); /** The two cars at the doorways, or the ones to choose from at a stop, from left to right. */ cars = $state<Car[]>([]);
-	/** The next train each way, if she can skip to it, and how many skips she has. */
+	/** The next train each way, and by each branch, if she can skip to it, and how many skips she has. */
 	skippable = $state<BoardLine[]>([]); skips = $state(0);
 	/** Where the times come from. After a skip, or a menu that held a train, they're real, and they aren't now. */
 	readonly source = $derived(this.game.feed !== 'live' ? 'On the timetable' : this.adrift ? '' : 'Live');
@@ -110,17 +111,19 @@ export class Trains extends Part {
 	/** Whether it's the train she just got off, which has another name if the feed has come or gone since. */
 	#rode(r: BoardRow): boolean { const was = this.riding; return !!was && (r.trip === was.trip || twins(was, this.stops?.get(this.game.at), r)); }
 	/** The board at this platform at some moment, without the train she came on. */
-	due(now: number): BoardRow[] { return this.timed(now).filter((r) => !this.idle(r.direction)); }
+	due(now: number): BoardRow[] { return this.timed(now).filter((r) => !this.idle(r)); }
 	/** The same, with any that buses have replaced. Those still say whether it's day or night. */
 	timed(now: number): BoardRow[] { const { ways } = platformOf(this.game.shift!.run); return this.game.railway.board(this.game.at, now, this.game.live, this.game.now).filter((r) => ways.includes(r.direction) && !this.#rode(r)); }
 	/** Where a train from here ends up: its last stop, or the one where the buses start. */
 	ends(r: BoardRow): number { const { run } = this.game.shift!, last = run.buses.length ? rideable(run, run.at.station, r.direction, this.game.stations[r.to]).at(-1) : undefined; return last ? this.game.stations.indexOf(last) : r.to; }
-	/** Whether buses have taken over from here going this way. A train that's already in goes nowhere she can, so nobody gets on it. */
-	idle(way: 0 | 1): boolean { return !!this.game.shift!.busTo(way); }
+	/** Whether buses have taken over from here the way a train's going. One that's already in goes nowhere she can, so nobody gets on it. Where the line forks it can be one branch and not the other. */
+	idle({ direction, to }: Pick<BoardRow, 'direction' | 'to'>): boolean { return !!this.game.shift!.busTo(direction, this.game.stations[to]); }
+	/** The next train each way its trains can go from here, the first to come first. That's one each way, and one more for each branch still ahead. */
+	nexts(rows: readonly BoardRow[]): BoardRow[] { return [...new Set(([1, 0] as const).flatMap((way) => runsOf(this.game.line).flatMap((run) => (run.includes(this.game.at) && rows.find((r) => r.direction === way && run.includes(r.to))) || [])))]; }
 	/** A train as the board has it. */
-	#line(now: number) { return (r: BoardRow): BoardLine => { const here = r === this.sideOf(r.direction).trains.row, idle = this.idle(r.direction); return { trip: r.trip, to: idle ? IDLE : this.game.line.stations[this.ends(r)]!.name, when: this.when(r, now), load: this.game.content.shifts.loads[r.load]!.name, cargo: idle ? '' : this.game.content.finds[cargo(this.game.content, r.service)]!.board, number: here ? this.game.switchboard.switches?.numbers[r.service] : undefined, here, right: r.direction === 1, homeward: this.homeward(r.direction) }; }; }
-	/** Whether a train from here goes toward home, or toward where she'd change for it. */
-	homeward(way: 0 | 1): boolean { const { run } = this.game.shift!, next = this.game.beside(way); return !!next && run.out[next]! < run.out[run.at.station]!; }
+	#line(now: number) { return (r: BoardRow): BoardLine => { const here = r === this.sideOf(r.direction).trains.row, idle = this.idle(r); return { trip: r.trip, to: idle ? IDLE : this.game.line.stations[this.ends(r)]!.name, when: this.when(r, now), load: this.game.content.shifts.loads[r.load]!.name, cargo: idle ? '' : this.game.content.finds[cargo(this.game.content, r.service)]!.board, number: here ? this.game.switchboard.switches?.numbers[r.service] : undefined, here, right: r.direction === 1, homeward: this.homeward(r.direction, this.game.stations[r.to]) }; }; }
+	/** Whether a train from here goes toward home, or toward where she'd change for it. `to` is where it ends, if the line forks. */
+	homeward(way: 0 | 1, to?: string): boolean { const { run } = this.game.shift!, next = this.game.beside(way, to); return !!next && run.out[next]! < run.out[run.at.station]!; }
 	/** How much later it could be on the platform, in milliseconds, with the next train still to come in. */
 	#spare(): number {
 		if (this.busy) return 0;
@@ -174,7 +177,7 @@ export class Trains extends Part {
 			this.standing = this.game.stations[this.game.at]!;
 			const line = this.#line(now);
 			this.board = list.map(line);
-			const sooner = ([1, 0] as const).flatMap((way) => rows.find((r) => r.direction === way) ?? []).filter((r) => r.at - now > CLOSE && r.at - now < FAR).sort((a, b) => a.at - b.at);
+			const sooner = this.nexts(rows).filter((r) => r.at - now > CLOSE && r.at - now < FAR).sort((a, b) => a.at - b.at);
 			this.game.switchboard.offer(here, rows, now);
 			this.skippable = this.game.waiting && run.skips && !this.game.closed && !here.length ? sooner.map(line) : [];
 			// How full its cars are is settled as it comes in. She may have been at the map, which asks about something else.
@@ -182,7 +185,7 @@ export class Trains extends Part {
 		}
 		const near = this.#side;
 		for (const side of this.sides) {
-			const { trains } = side, idle = !!trains.busy && this.idle(side.way), what = trains.step(STEP, now, side.rows, idle);
+			const { trains } = side, idle = !!trains.row && this.idle(trains.row), what = trains.step(STEP, now, side.rows, (r) => this.idle(r));
 			if (what === 'coming') { this.#comes(trains.row!); side.cars = this.two(trains.row!); this.rowsAt = this.game.switchboard.awaitedAt = -Infinity; if (side !== near || !this.game.waiting) this.game.sounds.play('across'); if (!this.game.waiting && !idle) this.game.say(`${this.game.line.stations[this.ends(trains.row!)]!.name} train is arriving`, 3); }
 			if (what === 'closing' || what === 'passes') side.cars = [];
 			if (what === 'open') { this.rowsAt = -Infinity; this.game.sounds.play('doors'); const says = (s: Side) => `${this.game.line.stations[this.ends(s.trains.row!)]!.name} train`; this.game.say(this.sides.some((s) => s !== side && s.trains.open && this.game.message === says(s)) ? 'Trains both ways' : says(side), 1.6); if (this.game.waiting) this.game.teach('doors'); }

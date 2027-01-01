@@ -1,3 +1,4 @@
+import { wayOut } from '../bots/kit.ts';
 import type { Try, Visit } from '../content/types.ts';
 import { bossOf } from '../rules/boss.ts';
 import { pieces } from '../rules/builds.ts';
@@ -30,8 +31,12 @@ export class TestPage extends Part {
 		if (there) { this.game.save.camp!.powers = this.#ridden(all[at]!); this.game.keep(); this.game.wake(); } else { this.game.begin(); this.game.keep(); }
 		this.game.second();
 	}
+	/** The line whose platform she'd be on there. Where there are two it's the one she's on now, or the first. */
+	#lineAt(station: string): string { return [this.game.line.id, ...this.game.world.lines.keys()].find((id) => this.game.world.lines.get(id)!.line.stations.some((s) => s.id === station))!; }
+	/** How far out a station is. */
+	#out(station: string, line = this.#lineAt(station)) { return wayOut(this.game.rails, line, this.game.home, station); }
 	/** As many powers as the ride from home to there gives her. */
-	#ridden(to: string): Record<string, number> { const all = this.game.stations; return Object.fromEntries(Object.keys(this.game.content.powers).slice(0, Math.floor(Math.abs(all.indexOf(to) - all.indexOf(this.game.home)) / this.game.content.shifts.passing)).map((id) => [id, 1])); }
+	#ridden(to: string): Record<string, number> { return Object.fromEntries(Object.keys(this.game.content.powers).slice(0, Math.floor(this.#out(to).stops / this.game.content.shifts.passing)).map((id) => [id, 1])); }
 	/** Shuttle alerts, recorded once, each time the next one: a stretch with home in it, one that hasn't, the whole line, and one that hasn't started. `there` puts her on a platform out along the line where the trains stop and the buses start, with a power for each stop on the way, and `past` has the lights on at every one of its stops but the last. It's as if they'd been posted today, at an hour when there are trains. */
 	async shuttles(there = false, past = false, id = this.game.line.id): Promise<void> {
 		const { default: { data, recorded } } = await SHUTTLES[id.toLowerCase()]!(), railway = this.game.railwayOf(id), { line } = railway, now = Date.now(), all = data.flatMap((a) => liveAlert(line, a) ?? []), one = all[there ? 1 : this.#posted++ % all.length]!, { stations } = one.shuttle!, start = line.stations.findIndex((s) => s.id === stations[0]);
@@ -73,12 +78,12 @@ export class TestPage extends Part {
 	/** Every tool there's a way to get. */
 	readonly gifts = Object.keys(this.game.content.tools).filter((id) => this.game.content.tools[id]!.from && !this.game.content.tools[id]!.hidden);
 	/** On a station's platform with the lights on, with these tools and nothing opened yet. With `end`, at the end of the place off it. `moved` keeps a pretend hour. With `dark`, she's just off the train and hasn't lit it yet. */
-	visit(station: string, tools: string[], end = false, moved = 0, dark = false): void {
+	visit(station: string, tools: string[], end = false, moved = 0, dark = false, line = this.#lineAt(station)): void {
 		this.game.moved = moved;
-		const { weapon, seen, quiet, built, purse } = this.game.save, line = [this.game.line.id, ...this.game.world.lines.keys()].find((id) => this.game.world.lines.get(id)!.line.stations.some((s) => s.id === station))!, all = this.game.world.lines.get(line)!.line.stations.map((s) => s.id), at = all.indexOf(this.game.home), stops = Math.abs(all.indexOf(station) - at);
+		const { weapon, seen, quiet, built, purse } = this.game.save, { stops, far } = this.#out(station, line);
 		// What she's bought here doesn't come into it, except for a weapon.
-		const owns = [...(this.game.save.owns ?? []).filter((id) => this.game.content.weapons[id]), ...owned(this.game.content, boughtBy(stops / Math.max(at, all.length - 1 - at)), weapon)];
-		const camp = Shift.start(this.game.content, { ...this.game.today(line, station), owns, seed: Math.floor(Math.random() * 2 ** 31), weapon, line, home: this.game.home }).run;
+		const owns = [...(this.game.save.owns ?? []).filter((id) => this.game.content.weapons[id]), ...owned(this.game.content, boughtBy(far), weapon)];
+		const camp = Shift.start(this.game.content, { ...this.game.today(line, station), owns, seed: Math.floor(Math.random() * 2 ** 31), weapon, line: this.game.world.home.line, home: this.game.home }).run;
 		this.game.save = { ...load({ getItem: () => null }), weapon, seen, quiet, built, owns, purse, lit: [this.game.home, station], tools, tool: tools[0] ?? null, ...this.#through(line) };
 		this.game.save.camp = { version: camp.version, seed: camp.seed, ids: 1, weapon, powers: this.#some(powersBy(stops)), health: camp.full, full: camp.full, stops: 1, killed: 0, paid: 0, found: [], carrying: [], skips: camp.skips, log: camp.log, cleared: [], at: stand(camp.lines, line, station), home: this.game.home, been: [this.game.home, station] };
 		this.game.wake();
@@ -97,27 +102,27 @@ export class TestPage extends Part {
 	/** Any weapon there is, wherever she goes next. */
 	readonly arsenal = Object.entries(this.game.content.weapons).filter(([, w]) => !w.hidden).map(([id, { name }]) => ({ id, name }));
 	give(weapon: string): void { this.game.save.owns = [...new Set([...this.game.house.owns, weapon])]; this.game.house.pick(weapon); }
-	/** Straight onto a train somewhere that only goes one stop, with a power for each stop on the way there, and no more health than she starts with. */
+	/** Straight onto a train somewhere that only goes one stop unless it says, with a power for each stop on the way there, and no more health than she starts with. */
 	readonly tries = this.game.world.tries ?? [];
-	hop({ line, from, way, load = 'busy', tool }: Try): void {
+	hop({ line, from, way, to: ends, load = 'busy', tool }: Try): void {
 		const { weapon } = this.game.save, { numbers } = this.game.content.fleets[line]!, [first, last] = numbers.at(-1)!.map(Number) as [number, number], car = first + Math.floor(Math.random() * ((last - first) / 2 - 3)) * 2, seed = Math.floor(Math.random() * 2 ** 31);
 		this.game.moved = 0;
 		const shift = Shift.start(this.game.content, { ...this.game.today(line, from), seed, weapon, line: this.game.world.home.line, home: this.game.home, lit: [this.game.home], alerts: [], lights: false, ...(tool && { tools: [tool], tool }) }), { run } = shift;
 		run.at = stand(run.lines, line, from, way);
 		run.phase = 'boarding';
 		this.game.newShift(shift);
-		const all = this.game.stations, to = all[all.indexOf(from) + (way ? 1 : -1)]!, trip = `try-${seed}`;
-		run.powers = this.#some(Math.abs(all.indexOf(from) - all.indexOf(this.game.home)), true);
+		const to = ends ?? this.game.beside(way)!, trip = `try-${seed}`;
+		run.powers = this.#some(this.#out(from, line).stops, true);
 		shift.board({ trip, service: trip, direction: way, to, load, loads: Array<string>(6).fill(load), cars: Array.from({ length: 6 }, (_, i) => `${car + i}`) }, this.game.trains.hops(way, this.game.now, to));
 		this.game.go();
 	}
 	/** One of the places to try, with the tools from the stations on the way there. */
-	readonly visits = (this.game.world.visits ?? []).filter(({ at }) => this.game.stations.includes(at));
-	drop({ at, as }: Visit): void {
-		const all = this.game.stations, far = (id: string) => Math.abs(all.indexOf(id) - all.indexOf(this.game.home)), tools = this.gifts.filter((id) => as === 'lit' || far(this.game.content.tools[id]!.from!) < far(at));
+	readonly visits = (this.game.world.visits ?? []).filter(({ at, line }) => line || this.game.stations.includes(at));
+	drop({ at, as, line }: Visit): void {
+		const far = (id: string) => this.#out(id).stops, tools = this.gifts.filter((id) => as === 'lit' || far(this.game.content.tools[id]!.from!) < far(at));
 		// Whatever's in the cabinet there is still in it.
 		if (as === 'swap') { this.game.save.owns = this.game.house.owns.filter((id) => this.game.content.weapons[id]?.from !== at); this.game.save.weapon = this.game.house.weapons.find(([id]) => id === this.game.save.weapon && this.game.house.hers(id))?.[0] ?? this.game.house.weapons.find(([id]) => this.game.house.hers(id))![0]; }
-		this.visit(at, tools, as === 'boss', 0, as === 'dark');
+		this.visit(at, tools, as === 'boss', 0, as === 'dark', line);
 		if (as === 'tool' || as === 'swap') { toTool(this.game.shift!, this.#ridden(at), as); this.game.entered(); this.game.camp(); }
 	}
 	/** Home, with a passage from it open and what's through it still to be won. */

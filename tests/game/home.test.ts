@@ -808,6 +808,20 @@ describe('a room for another line', () => {
 		await open(EVENING);
 		expect(new Set(all())).toEqual(new Set([LINE]));
 	});
+	test('a line there\'s no way onto yet is nowhere in the game, even if she\'s been to every station and read about it', async () => {
+		pretend.feed = live((a) => together(a, LINE, [lines.get(other)!.line], Date.parse(EVENING)) as unknown as Answer);
+		const all = routes(), mine = [LINE, other], every = [...new Set(mine.flatMap((id) => lines.get(id)!.line.stations.map((s) => s.id)))], shut = [...lines.values()].filter(({ line }) => !mine.includes(line.id));
+		// There's one that stops where hers do, or this says nothing.
+		expect(shut.some(({ line }) => line.stations.some((s) => every.includes(s.id)))).toBe(true);
+		hersNow({ lit: every, read: every });
+		const game = await open(EVENING), names = (shown: { id: string }[]) => shown.map((l) => l.id).toSorted();
+		await goTo(game, 'map'); game.use(); await wait(0.5);
+		const open_ = names(game.map.system.runs.filter((r) => r.open).map((r) => r.line));
+		game.resume(); game.house.readLamps(); game.house.browse();
+		expect([game.hers, names(game.house.boards), names(game.house.shelf), open_].map((l) => [...new Set(l)].toSorted())).toEqual(Array(4).fill(mine.toSorted()));
+		await wait(60);
+		expect(new Set(all())).toEqual(new Set([mine.join()]));
+	});
 	test('two lines are asked about at once, no more often than one', async () => {
 		pretend.feed = live((a) => together(a, LINE, [lines.get(other)!.line], Date.parse(EVENING)) as unknown as Answer);
 		const all = routes();
