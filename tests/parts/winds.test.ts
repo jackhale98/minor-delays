@@ -156,6 +156,13 @@ describe('the clock', () => {
 		const { now } = hereOf(s, 'winds');
 		expect([f(s).room, now.left, now.hung, f(s).shots]).toEqual([ID, 0, [], []]);
 	});
+	test('a train coming in below while it\'s stopped doesn\'t start it, or knock anything down', () => {
+		const all = alone(), { s, here } = all, e = put(s, CRAWLER, KEYS.x + 80, KEYS.y + 20, still);
+		wait(all, 1, true);
+		const many = f(s).shots.length;
+		s.step({ ...STILL, overhead: true });
+		expect([stopped(sim(s), here), many > 0, f(s).shots.length >= many, e.health, s.near?.does]).toEqual([true, true, true, 200, 'press']);
+	});
 	test('it goes on from a save with everything still in the air', () => {
 		const all = alone(), { s } = all;
 		put(s, CRAWLER, KEYS.x + 80, KEYS.y + 20, still);
