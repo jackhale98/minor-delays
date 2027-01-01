@@ -121,7 +121,7 @@ describe('real alerts', () => {
 		posted = [];
 		const game = await open(EVENING);
 		await until(() => game.switchboard.switchable, 300);
-		game.switchboard.takeOut();
+		game.switchboard.takeOut(); game.switchboard.awaits(game.switchboard.awaited[0]!.service);
 		posted = all;
 		let heardIt = false;
 		await until(() => { if (game.alerts.posted.length) heardIt = true; return game.screen !== 'switchboard'; }, 600);
