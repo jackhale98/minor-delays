@@ -89,6 +89,21 @@ describe('the site', async () => {
 		expect(meta[0]).toBe(home.line);
 		for (const [i, line] of meta.entries()) if (!(i % 2)) expect(unpack(String((named(`assets/${meta[i + 1]}`) as { source: string }).source))).toEqual(textOf(all.lines[line]!));
 	});
+	test('has a page that asks for the line she\'s on before the game\'s here', () => {
+		const script = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(([, code]) => code!).find((code) => code.includes('meta[name=lines]'))!, other = [...lines.keys()].find((l) => l !== home.line)!;
+		/** What the page asks for, going by what the game's left a note of. */
+		const asks = (note: string | null | undefined) => {
+			const links: Record<string, string>[] = [], store = note === null ? undefined : { 'minor-delays.on': note };
+			new Function('document', 'localStorage', script)({ querySelector: (what: string) => { expect(what).toBe('meta[name=lines]'); return { content: meta.join(' ') }; }, createElement: () => ({}), head: { append: (link: Record<string, string>) => void links.push(link) } }, store);
+			// Any different from how the game asks, and the phone would get it twice.
+			for (const link of links) expect(link).toMatchObject({ rel: 'preload', as: 'fetch', crossOrigin: '' });
+			return links.map((l) => l.href!.replace('../assets/', ''));
+		};
+		const of = (line: string) => meta[meta.indexOf(line) + 1]!;
+		expect(asks(other)).toEqual([of(other)]);
+		expect(asks(`${home.line} ${other}`)).toEqual([of(home.line), of(other)]);
+		for (const nothing of [undefined, null, '', 'A line that\'s gone']) expect(asks(nothing)).toEqual([of(home.line)]);
+	});
 	test('has none of their drawings in the game itself', () => {
 		// Everything the page needs before it can start, and whatever those need.
 		const first = new Set<string>(), still = [...page.matchAll(/(?:src|href)="\.\.\/(assets\/[^"]+\.js)"/g)].map(([, f]) => f!);

@@ -126,6 +126,8 @@ export function walkThrough(s: Sim, input: Input, dt: number): void {
 	// Once it's dead there's its train to see off, and then the room's hers.
 	if (fight.boss?.gone !== undefined || !arches(s).length) return;
 	const found = heading(s, input);
+	// A dash stops there too, or it'd take her past.
+	if (found && input.unseen?.includes(found.to)) fight.player.dashing = 0;
 	if (leaves(fight, !!found && found.to !== input.asks && !input.unseen?.includes(found.to), dt)) Object.assign(fight, { arch: { to: found!.to, by: found!.by }, held: found!.way, over: 'crossed', ending: found!.takes ?? 0 });
 }
 /** Which room she's about to walk through to, if she is. */

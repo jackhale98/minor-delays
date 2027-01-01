@@ -1,5 +1,6 @@
 /** How often to look, in milliseconds, and how often when there's a file she needs that's gone. */
-const EVERY = 10 * 6e4, SOON = 6e4;
+const EVERY = 10 * 6e4;
+export const WHILE_GONE = 6e4;
 const KEY = 'minor-delays.reloaded';
 
 /** The version a page was built as, which the build writes at the top of it. Null for any other page, such as a hotel's sign-in. */
@@ -31,11 +32,11 @@ export class Version {
 	get another(): boolean { return this.#latest !== null && this.#latest !== this.#running && this.#latest !== this.#tried; }
 	/** Whether to ask. */
 	get newer(): boolean { return !this.#later && this.another; }
-	/** Asks the site for this same page, at most once in ten minutes, or a minute if it has to be `soon`. `reload` puts the answer in the phone's cache, so reloading really gets it. */
-	async look(now: number, soon = false): Promise<void> {
-		if (this.#running === 'dev' || now - this.#looked < (soon ? SOON : EVERY)) return;
-		// The one a reload didn't get is worth another try by now.
-		if (Number.isFinite(this.#looked) && !soon) this.#tried = null;
+	/** Asks the site for this same page, at most once in ten minutes, or however long `least` says. `reload` puts the answer in the phone's cache, so reloading really gets it. */
+	async look(now: number, least = EVERY): Promise<void> {
+		if (this.#running === 'dev' || now - this.#looked < least) return;
+		// The one a reload didn't get is worth another try by now, or if she's asked. It isn't if all that's happened is that a file's still gone.
+		if (Number.isFinite(this.#looked) && least !== WHILE_GONE) this.#tried = null;
 		this.#looked = now;
 		// Without an answer there's nothing to reload from, whatever it said last time.
 		this.#latest = null;

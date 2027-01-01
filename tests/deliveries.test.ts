@@ -21,10 +21,10 @@ const PAGE = 'https://example.test/play/', canvas = () => {
 	return { width: 0, height: 0, getContext: () => pen, toDataURL: () => 'data:,' } as unknown as HTMLCanvasElement;
 };
 /** What's been asked for, and what the site says to each. `connection` is what the phone says about its own. */
-let asked: { line: string; cache: string | undefined }[], answer: (line: string) => Response | Promise<Response>, kept: Map<string, string>, connection: object | undefined, site: string | null, running: string, reloads: number;
+let asked: { line: string; cache: string | undefined }[], answer: (line: string) => Response | Promise<Response>, kept: Map<string, string>, connection: object | undefined, site: string | null, running: string, reloads: number, fetched: string[], file: (name: string) => Response;
 const comes = (line: string) => new Response(packs[line]), cut = () => { throw new TypeError('Failed to fetch'); }, gone = () => new Response('Not found', { status: 404 }), never = () => new Promise<Response>(() => {});
 beforeEach(() => {
-	asked = []; answer = comes; connection = undefined; site = null; running = 'dev'; reloads = 0; kept = new Map();
+	asked = []; answer = comes; connection = undefined; site = null; running = 'dev'; reloads = 0; fetched = []; file = () => new Response('all of it'); kept = new Map();
 	vi.useFakeTimers({ now: new Date('2026-06-10T16:00:00Z') });
 	const store = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) }, tab = new Map<string, string>();
 	for (const [name, it] of Object.entries({
@@ -35,7 +35,7 @@ beforeEach(() => {
 			const line = /^drawings\/(.+)$/.exec(url)?.[1];
 			if (line) { asked.push({ line, cache: how?.cache }); return new Promise<Response>((ok, no) => { how?.signal?.addEventListener('abort', () => no(new Error('Given up on'))); void (async () => answer(line))().then(ok, no); }); }
 			if (url.startsWith(PAGE) && site) return new Response(site);
-			if (site && url.includes('/assets/')) return new Response('all of it');
+			if (site && url.includes('/assets/')) { fetched.push(url.split('/').pop()!); return file(fetched.at(-1)!); }
 			throw new Error('No connection');
 		}
 	})) vi.stubGlobal(name, it);
@@ -105,6 +105,30 @@ describe('the first time it\'s opened', () => {
 		await wait(1);
 		expect(game.screen).toBe('play');
 	});
+	test('a tap on "Try again" always shows, whatever\'s going on', async () => {
+		const down = (game: Game) => /<button[^>]*\bdisabled\b[^>]*>Try again/.test(render(Between, { props: { game } }).body);
+		answer = cut;
+		const game = await open();
+		expect(down(game)).toBe(false);
+		// One that fails at once: it's down for long enough to see.
+		game.tryAgain();
+		expect(down(game)).toBe(true);
+		await wait(0.5);
+		expect(down(game)).toBe(true);
+		await wait(0.5);
+		expect(down(game)).toBe(false);
+		// One that's been asked for a moment ago, and that nothing's come of: it's given its three seconds, and then asked for again.
+		answer = never;
+		const before = asked.length;
+		await until(() => asked.length > before);
+		game.tryAgain();
+		expect(down(game)).toBe(true);
+		await wait(2);
+		expect([down(game), asked.length]).toEqual([true, before + 1]);
+		answer = comes;
+		await wait(2);
+		expect([game.screen, asked.length]).toEqual(['play', before + 2]);
+	});
 	test('a file that\'s cut short, or a page from somebody\'s wifi, isn\'t one', async () => {
 		const wrong = [() => new Response(packs[HOME]!.slice(0, 5000)), () => new Response('<!DOCTYPE html>Sign in'), () => new Response(new ReadableStream({ start: (c) => c.error(new Error('Cut off')) })), () => new Response('', { status: 503 })];
 		answer = (line) => (wrong.shift() ?? (() => comes(line)))();
@@ -128,7 +152,7 @@ describe('a save', () => {
 		kept.set('minor-delays.save', JSON.stringify({ ...now, camp: s.camp() }));
 		expect(game.screen).toBe('play');
 	}
-	test('at a station on another line opens there, with that line\'s drawings and the ones for her room at home', async () => {
+	test('at a station on another line opens there, and takes her home to the room that\'s on the same line', async () => {
 		await left();
 		asked = [];
 		const game = await open();
@@ -138,6 +162,22 @@ describe('a save', () => {
 		expect(JSON.parse(before!)).toMatchObject({ room: ROOM });
 		game.quit();
 		expect([game.screen, where(game)]).toEqual(['play', ROOM]);
+	});
+	test('on one line, with her room at home on another, waits for both, and asks the page for both next time', async () => {
+		await left();
+		kept.set('minor-delays.save', JSON.stringify({ ...JSON.parse(kept.get('minor-delays.save')!) as object, room: FIRST }));
+		asked = [];
+		answer = (line) => (line === HOME ? never() : comes(line));
+		const game = await open();
+		await wait(3);
+		expect([game.deliveries.has(OTHER), game.screen, got().includes(HOME)]).toEqual([true, 'late', true]);
+		expect(kept.get('minor-delays.on')!.split(' ').sort()).toEqual([HOME, OTHER].sort());
+		answer = comes;
+		await until(() => game.screen === 'play');
+		expect(run(game).at).toMatchObject({ line: OTHER, station });
+		run(game).end = 'down';
+		game.quit();
+		expect([game.screen, where(game)]).toEqual(['play', FIRST]);
 	});
 	test('is all still there if its line can\'t be reached, and it opens there once it can', async () => {
 		await left();
@@ -160,7 +200,37 @@ describe('a save', () => {
 });
 
 describe('another line', () => {
-	const keyed = { won: [ROOM], opened: [GATE], room: FIRST };
+	const keyed = { won: [ROOM], opened: [GATE], room: FIRST }, off = (line: string) => (line === HOME ? comes(line) : cut()), letGo = (game: Game) => { for (const key of ['KeyA', 'KeyD', 'KeyW', 'KeyS']) game.controls.key(key, false); };
+	test('is waited for at the end of a trip, if that\'s where her room is', async () => {
+		answer = off;
+		save(keyed);
+		const game = await open();
+		// She lost a trip, and the room she'd wake in is the other line's.
+		game.save.room = ROOM!;
+		run(game).end = 'down';
+		game.quit();
+		await wait(3);
+		expect([game.screen, game.late, where(game)]).toEqual(['late', 'failed', FIRST]);
+		answer = comes;
+		game.tryAgain();
+		await wait(1);
+		expect([game.screen, where(game)]).toEqual(['play', ROOM]);
+	});
+	test('is waited for if that\'s where she\'s got to in another tab', async () => {
+		answer = off;
+		save(keyed);
+		const old = await open(), other = await open();
+		other.touched();
+		other.save.room = ROOM!;
+		other.tell();
+		old.touched();
+		await wait(3);
+		expect([old.screen, old.late, where(old)]).toEqual(['late', 'failed', FIRST]);
+		answer = comes;
+		old.tryAgain();
+		await wait(1);
+		expect([old.screen, where(old), old.message]).toEqual(['play', ROOM, 'Picking up where you left off']);
+	});
 	test('comes by itself once home\'s quiet, if she can go there', async () => {
 		save(keyed);
 		const game = await open();
@@ -206,13 +276,19 @@ describe('another line', () => {
 		game.goTo(OTHER, home.station);
 		await wait(1);
 		expect([game.screen, says(game)]).toEqual(['late', `${LATE} Try again Back`]);
+		game.map.slide = 200;
 		game.back!();
-		expect([game.screen, game.map.up]).toEqual(['map', OTHER]);
+		expect([game.screen, game.map.up, game.map.slide]).toEqual(['map', OTHER, 200]);
 		// Changing her mind means it, even once it's here.
 		answer = comes;
 		game.retry();
 		await wait(5);
 		expect([game.screen, where(game)]).toEqual(['map', FIRST]);
+		// Walking up to it again is a fresh look.
+		const { slide } = game.map;
+		game.map.open();
+		expect([slide, game.map.slide]).toEqual([200, 0]);
+		game.map.up = OTHER;
 		game.settled = true;
 		game.goTo(OTHER, home.station);
 		expect(where(game)).toBe(ROOM);
@@ -226,11 +302,98 @@ describe('another line', () => {
 		expect([game.screen, where(game), game.message]).toEqual(['play', FIRST, LATE]);
 		await wait(8);
 		expect([where(game), game.message, run(game).fight!.over]).toEqual([FIRST, LATE, null]);
-		// It tries every few seconds while she's there, and hasn't been asking the whole time.
-		expect(asked.length).toBeLessThan(8);
 		answer = comes;
-		await until(() => where(game) === GATE, 8);
+		await until(() => where(game) === GATE, 25);
 		expect(game.message).not.toBe(LATE);
+	});
+	test('takes her once it\'s here, if she\'s let go and is still standing there', async () => {
+		answer = off;
+		save(keyed);
+		const game = await open();
+		toGate(game);
+		await wait(1.5);
+		letGo(game);
+		await wait(20);
+		// She's still told, or she'd think nothing was coming.
+		expect([game.screen, where(game), game.message]).toEqual(['play', FIRST, LATE]);
+		answer = comes;
+		game.retry();
+		await wait(3);
+		expect([where(game), game.message]).toEqual([GATE, '']);
+	});
+	test('takes nobody who\'s turned away, or is doing something else by then', async () => {
+		const turns: ((game: Game) => Promise<void> | void)[] = [
+			async (game) => { game.controls.key('KeyS', true); await wait(0.15); letGo(game); },
+			(game) => { game.controls.press('dash'); },
+			async (game) => { game.skippable = [{}] as never; game.skip(); await wait(0.5); game.resume(); }
+		];
+		for (const turn of turns) {
+			answer = off;
+			save(keyed);
+			const game = await open();
+			toGate(game);
+			await wait(1.5);
+			letGo(game);
+			await wait(0.5);
+			expect(game.message).toBe(LATE);
+			await turn(game);
+			await wait(2);
+			expect([game.screen, game.message === LATE]).toEqual(['play', false]);
+			answer = comes;
+			game.retry();
+			await wait(3);
+			expect([game.deliveries.has(OTHER), where(game)]).toEqual([true, FIRST]);
+			// And it's only for what she was doing then. Going back takes her.
+			toGate(game);
+			await until(() => where(game) === GATE, 5);
+			letGo(game);
+		}
+	});
+	test('is still hers to walk through after a pause', async () => {
+		answer = off;
+		save(keyed);
+		const game = await open();
+		toGate(game);
+		await wait(1.5);
+		letGo(game);
+		game.pause();
+		answer = comes;
+		game.retry();
+		await wait(3);
+		expect([game.screen, where(game)]).toEqual(['paused', FIRST]);
+		game.resume();
+		await until(() => where(game) === GATE, 3);
+	});
+	test.each(['holding the stick', 'only standing'])('isn\'t asked for any more often because she\'s there, %s', async (how) => {
+		answer = off;
+		save(keyed);
+		const game = await open();
+		toGate(game);
+		await wait(1);
+		if (how === 'only standing') letGo(game);
+		await wait(60);
+		const before = asked.length;
+		expect(before).toBeLessThan(10);
+		// Once it's been a while, it's about twice a minute.
+		await wait(180);
+		expect(asked.length - before).toBeLessThan(10);
+		expect(asked.length - before).toBeGreaterThan(5);
+	});
+	test('is asked for at once when she gets to the way there, however long it was going to wait', async () => {
+		answer = off;
+		save(keyed);
+		const game = await open();
+		run(game).fight!.player.x = content.rooms[FIRST]!.width! - 100;
+		// It's just been asked for, and won't be again for 24 seconds.
+		await wait(60);
+		let before = asked.length;
+		await until(() => asked.length > before, 30);
+		await wait(5);
+		before = asked.length;
+		answer = comes;
+		toGate(game);
+		await wait(2);
+		expect([asked.length, where(game)]).toEqual([before + 1, GATE]);
 	});
 	test('and she can walk away from it', async () => {
 		answer = (line) => (line === HOME ? comes(line) : cut());
@@ -259,9 +422,49 @@ describe('a file that\'s gone', () => {
 		site = built('new');
 		await wait(70);
 		expect(reloads).toBe(1);
+		// Everything she needs of it came first, and that's her line's drawings too.
+		expect(fetched.sort()).toEqual([`${HOME}-new.txt`, 'play-new.css', 'play-new.js'].sort());
 		// The same again, if that got it nowhere.
 		await open();
 		await wait(70);
+		expect(reloads).toBe(1);
+	});
+	test('is looked for at once when she presses "Try again", however lately it was', async () => {
+		answer = gone;
+		const game = await open();
+		await wait(2);
+		site = built('new');
+		await wait(5);
+		expect([game.late, reloads]).toEqual(['failed', 0]);
+		game.tryAgain();
+		await wait(1);
+		expect(reloads).toBe(1);
+	});
+	test('isn\'t reloaded for until the new version\'s drawings can be had', async () => {
+		answer = gone;
+		file = (name) => (name.endsWith('.txt') ? gone() : new Response('all of it'));
+		const game = await open();
+		await wait(2);
+		site = built('new');
+		game.tryAgain();
+		await wait(1);
+		expect([fetched.includes(`${HOME}-new.txt`), reloads, game.screen]).toEqual([true, 0, 'late']);
+		file = () => new Response('all of it');
+		game.tryAgain();
+		await wait(1);
+		expect(reloads).toBe(1);
+	});
+	test('a reload she\'s asked for waits for the new drawings as well', async () => {
+		save({});
+		site = built('new');
+		const game = await open();
+		await until(() => game.screen === 'version', 5);
+		file = (name) => (name.endsWith('.txt') ? gone() : new Response('all of it'));
+		await game.reload();
+		expect([fetched.includes(`${HOME}-new.txt`), reloads, game.screen]).toEqual([true, 0, 'play']);
+		file = () => new Response('all of it');
+		game.screen = 'version';
+		await game.reload();
 		expect(reloads).toBe(1);
 	});
 	test('is asked about when she\'s at home, and never in the middle of something', async () => {

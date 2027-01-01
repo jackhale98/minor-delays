@@ -27,7 +27,7 @@ import type { Clack, Pick as Extra } from '../rules/switchboard.ts';
 import { byZone, cargo, fixing, type Found, kept, leftIn, pocket, type Purse } from '../rules/finds.ts';
 import { type StationLamp, stationLamps } from '../rules/lamps.ts';
 import { affords, armed, buy, type Sale, shelf, takes } from '../rules/shop.ts';
-import type { Camp, Fight, Run, Trouble } from '../rules/state.ts';
+import type { Camp, Fight, Input, Run, Trouble } from '../rules/state.ts';
 import { ahead, bused, placeAt, platformOf, reach, rideable, stand, trackOf } from '../rules/track.ts';
 import { about, type Posted, short, told } from './notice.ts';
 import { clockTime, count, list, money, nextTime } from './words.ts';
@@ -51,7 +51,7 @@ import { soonest, Switches, type Wait } from './switches.ts';
 import { Speaker } from './speaker.ts';
 import { boughtBy, kindsIn, type Picks, intoDark, owned, powersBy, rough, shellsFor, toEnd, toTool, Trial, twistsIn, withBosses } from './trial.ts';
 import { addressOf, asked, fits, HOME, type Look, Looking, roomsIn, roomsWhere, SPARE, stationsFor, USUAL, WAY, whereIs } from './look.ts';
-import { Version } from './version.ts';
+import { Version, WHILE_GONE } from './version.ts';
 import { WallMap } from './wall-map.svelte.ts';
 import type { OnMap } from '../map/paint.ts';
 
@@ -144,6 +144,8 @@ const HINT = 25;
 const HEADING = 170;
 /** How long she waits with nothing on screen before she's told why, in milliseconds. */
 const PATIENT = 4000;
+/** How long "Try again" stays down once she's pressed it, in milliseconds: at least this, and at most, however long it takes to hear anything. */
+const PRESSED = { least: 700, most: 3000 };
 /** How long it has to have been quiet before it gets what she might want later, in seconds. */
 const QUIET = 3;
 /** What she's told when a line's drawings haven't come. The page itself says the same when it's the game that hasn't. */
@@ -386,7 +388,8 @@ export class Game extends Made {
 		this.#lookForNew();
 		if (this.save.reports) void this.#reports?.send();
 		this.#leaveNote();
-		this.#once(this.#needs, () => { if (this.#asked) this.lookAt(this.#asked); else if (!this.#wake()) this.begin(); this.#second(); });
+		// It may have heard about a new version by then, when there was nowhere to ask.
+		this.#once(this.#needs, () => { if (this.#asked) this.lookAt(this.#asked); else if (!this.#wake()) this.begin(); this.#second(); this.#offerNew(); });
 		// The music waits until everything on the first screen is here and drawn.
 		const music = setTimeout(() => { if (!this.save.quiet) this.#music.load(); }, 1500);
 		return () => { cancelAnimationFrame(frame); clearInterval(second); clearTimeout(music); this.#speaker.want(false); };
@@ -495,8 +498,10 @@ export class Game extends Made {
 		if (lines.every((id) => this.deliveries.has(id))) return then();
 		this.#next = { lines, then, since: Date.now() };
 		this.late = '';
+		this.asking = false;
 		this.back = back && (() => { this.#next = null; back(); this.#settle(); });
 		this.deliveries.want(lines, true);
+		this.deliveries.hurry(lines);
 		this.controls.letGo();
 		this.screen = 'late';
 		this.#settle();
@@ -505,15 +510,44 @@ export class Game extends Made {
 		const { lines, then, since } = this.#next!;
 		if (lines.every((id) => this.deliveries.has(id))) { this.#next = null; return then(); }
 		this.late = this.deliveries.failed(lines) ? 'failed' : Date.now() - since > PATIENT ? 'slow' : '';
+		const pressed = Date.now() - this.#pressed;
+		if (this.asking && (pressed >= PRESSED.most || (pressed >= PRESSED.least && !this.deliveries.asks(lines)))) this.asking = false;
 	}
-	/** She's at the way to a line that can't be drawn yet, so it doesn't take her, and she's told. If she'd need a newer game for it, that's what she's asked about. */
-	#notYet(lines: readonly string[]): void {
-		this.deliveries.want(lines);
+	/** Whether she's just pressed "Try again", and when. */
+	asking = $state(false); #pressed = 0;
+	/** She's asked it to try again. If the file's gone, that's a look for a newer game as well. */
+	tryAgain(): void {
+		if (this.screen !== 'late' || this.asking) return;
+		this.asking = true;
+		this.#pressed = Date.now();
+		if (this.deliveries.gone) void this.#outdated(0);
+		this.deliveries.again();
+	}
+	/** The way through that hasn't taken her because what's there can't be drawn yet, and how she was pushing at it. She's still there until she goes anywhere else, or does anything else. */
+	#stuckAt: { to: string; fight: Fight; x: number; y: number } | null = null;
+	/** At the way to a room that isn't here yet, she stops as she would at a closed gate. If she's still there when it comes, it takes her then. */
+	#atWay(input: Input): void {
+		const shift = this.#shift!, fight = shift.run.fight!, { x, y } = input, unseen = input.unseen = this.#ways.filter((id) => !this.#there(id)), to = unseen.length || this.#stuckAt ? shift.walksTo(input) : null;
+		if (to && unseen.includes(to)) {
+			const lines = this.#linesOf(to);
+			this.deliveries.want(lines);
+			if (this.#stuckAt?.to !== to) this.deliveries.hurry(lines);
+			this.#stuckAt = { to, fight, x, y };
+			Object.assign(input, { x: 0, y: 0, dash: false });
+			return this.#notYet();
+		}
+		const at = this.#stuckAt;
+		if (!at) return;
+		if (at.fight !== fight || (to !== at.to && (Math.hypot(x, y) > 0.2 || input.dash || input.special || input.bait))) this.#stuckAt = null;
+		else if (unseen.includes(at.to)) { if (!this.message || this.message === LATE) this.#say(LATE, 1.5); } else if (shift.walksTo({ ...input, x: at.x, y: at.y }) === at.to) Object.assign(input, { x: at.x, y: at.y }); else this.#stuckAt = null;
+	}
+	/** She's told it isn't here yet. If she'd need a newer game for it, that's what she's asked about. */
+	#notYet(): void {
 		if (this.deliveries.gone && this.#version.another && !this.begun && this.#safeToReload) this.#stop('version'); else this.#say(LATE, 1.5);
 	}
 	/** A line's drawings aren't up there under the name this game knows, so there may be a newer one. With nothing on screen to lose it goes straight to that, and otherwise she's asked as usual. */
-	async #outdated(): Promise<void> {
-		await this.#version.look(Date.now(), true);
+	async #outdated(least = WHILE_GONE): Promise<void> {
+		await this.#version.look(Date.now(), least);
 		if (this.screen !== 'late') return this.#offerNew();
 		if (this.reloading || !this.#version.another || (this.#shift && !this.#safeToReload)) return;
 		this.reloading = true;
@@ -1028,9 +1062,8 @@ export class Game extends Made {
 			input.closed = this.closed;
 		} else if (this.#offHome) this.#platform(); else if (this.#beyond) input.overhead = this.#under();
 		// Nobody goes through to a room that can't be drawn.
-		const unseen = this.#ways.filter((id) => !this.#there(id)), to = unseen.length ? shift.walksTo(input) : null;
-		if (to && unseen.includes(to)) { this.#notYet(this.#linesOf(to)); if (this.screen !== 'play') return; }
-		input.unseen = unseen;
+		this.#atWay(input);
+		if (this.screen !== 'play') return;
 		if (this.#message > 0 && (this.#message -= STEP) <= 0) this.message = '';
 		if (this.#newsLeft > 0 && (this.#newsLeft -= STEP) <= 0) this.news = '';
 		if (this.#voiceLeft > 0 && (this.#voiceLeft -= STEP) <= 0) this.voice = '';
@@ -1340,6 +1373,7 @@ export class Game extends Made {
 		this.controls.letGo();
 		this.#owed = 0;
 		this.screen = 'switchboard';
+		this.#stuckAt = null;
 		this.#settle();
 	}
 	/** A board for this platform, or the one she had. */
@@ -1640,6 +1674,7 @@ export class Game extends Made {
 	use(): void {
 		this.#look();
 		if (this.screen !== 'play' || !this.near || this.#climb) return;
+		this.#stuckAt = null;
 		// The bus says so itself.
 		if (this.#shift!.passing) { const bus = !!this.#shift!.run.train!.bus; this.#shift!.request(); this.#sounds.play(bus ? 'cord' : 'choose'); if (!bus) this.#say('Stop requested', 1.6); this.#pass(); this.#look(); return; }
 		const { does, passage } = this.#shift!.near!;
@@ -1724,6 +1759,7 @@ export class Game extends Made {
 
 	/** Puts a menu up over the fight. */
 	#stop(screen: Screen): void {
+		if (screen !== 'paused') this.#stuckAt = null;
 		this.#rest = 0;
 		if (this.#waiting || this.#offHome || this.#beyond) this.#clock.open(this.#now);
 		this.controls.letGo();
@@ -1760,7 +1796,7 @@ export class Game extends Made {
 	}
 	/** The page is in front again, after something else was. */
 	returned(): void { this.#version.returned(); this.deliveries.again(); this.#lookForNew(); }
-	/** She's asked it to try again, or the phone has a signal again. */
+	/** The phone has a signal again. */
 	retry(): void { this.deliveries.again(); }
 	#lookForNew(): void { void this.#version.look(Date.now()).then(() => this.#offerNew()); }
 	/** Asks to reload for a new version, once there's nothing to lose by it: at home, with nothing started, no menu up and everything saved. */

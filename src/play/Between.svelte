@@ -211,7 +211,7 @@
 	{:else if game.screen === 'late' && game.late}
 		<section>
 			<h2>{LATE}</h2>
-			{#if game.back || game.late === 'failed'}<div class="row">{#if game.late === 'failed'}<button class="go" onclick={() => game.retry()}>Try again</button>{/if}{#if game.back}<button class="go alt" onclick={game.back}>Back</button>{/if}</div>{/if}
+			{#if game.back || game.late === 'failed'}<div class="row">{#if game.late === 'failed'}<button class="go" disabled={game.asking || game.reloading} onclick={() => game.tryAgain()}>Try again</button>{/if}{#if game.back}<button class="go alt" onclick={game.back}>Back</button>{/if}</div>{/if}
 		</section>
 	{:else if game.screen === 'end'}
 		<section>
