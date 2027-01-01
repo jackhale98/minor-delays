@@ -10,7 +10,11 @@ import { everywhere } from './everywhere.ts';
 import { ALL, hereOf, hush, near, outAndBack, partOf, place, rang } from './there.ts';
 
 const [ID, ROOM] = Object.entries(fightContent.rooms).find(([, r]) => r.does?.some((p) => p.do === 'recites'))!, AT = Object.keys(fightContent.beyond).find((s) => fightContent.beyond[s]!.rooms[ID])!, PART = partOf(ROOM, 'recites'), [X, Y] = PART.at as [number, number];
-everywhere((room): Recites => ({ ...PART, at: [Math.round(room.width / 2), room.top + 14] }));
+// By the back wall, as far as it can be from anything else she could use.
+everywhere((room): Recites => {
+	const y = room.top + 14, off = (x: number) => Math.min(...(room.uses ?? []).map((u) => Math.hypot(u.x - x, u.y - y) - u.reach), Infinity), xs = Array.from({ length: 21 }, (_, i) => Math.round(room.width * (0.2 + i * 0.03)));
+	return { ...PART, at: [room.uses?.length ? xs.sort((a, b) => off(b) - off(a))[0]! : Math.round(room.width / 2), y] };
+});
 
 /** In there with the nests still up. Then with nothing left in it, by the machine. */
 const there = () => { const s = start(undefined, { ...near(AT).from, seed: 3 }, ALL); getOffAt(s, AT); s.run.beyond = { place: AT, seconds: 0, taken: [], rooms: {} }; goIn(s.content, s.run, ID, null); return hush(s); };
