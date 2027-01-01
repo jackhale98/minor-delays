@@ -13,10 +13,10 @@ const boss = (s: Sim): Growth | undefined => (afoot(s) ? body(s.fight) : undefin
 /**
  * The customer: four of them on each other's shoulders in one long coat. Nothing she fires gets through the coat. There are floor polishers about, and each
  * goes up and down its own row: started, it runs to the other end and stops there, pointing back. One that takes the bottom one's feet away brings the whole stack
- * down in a heap, and only the heap can be hurt. Its health is in four parts, and each is a price. At the end of one it's marked down: there's one fewer in the coat, and it
+ * down in a heap and comes back to where it was. The fall does most of the harm, and while it's in a heap is when she can do the rest. Its health is in four parts, and each is a price. At the end of one it's marked down: there's one fewer in the coat, and it
  * goes about things another way. Which growth it is, is the place's boss. The last of its stages is the last price.
  */
-export interface Shops { do: 'shops'; /** What the button says. */ button: string; /** Each polisher: where it is, and the way it points. */ polishers: [x: number, y: number, way: number][]; /** How much of its health is left at the end of each price but the last. */ prices: [number, number, number]; /** What runs off each time there's one fewer. */ leaves: string; /** What each of these sounds like: it comes down, it's marked down, its feet go, it pulls its coat, it lines up to run, and does, it goes round, it knocks a polisher back, one gets it, and one's started. */ sounds?: Partial<Record<'falls' | 'marked' | 'trips' | 'pulls' | 'aims' | 'runs' | 'spins' | 'bats' | 'bumps' | 'starts', string>> }
+export interface Shops { do: 'shops'; /** What the button says. */ button: string; /** Each polisher: where it stops at the left and at the right, its row, and the way it points to start with. */ polishers: [left: number, right: number, y: number, way: number][]; /** How much of its health is left at the end of each price but the last. */ prices: [number, number, number]; /** What runs off each time there's one fewer. */ leaves: string; /** What each of these sounds like: it comes down, it's marked down, its feet go, it pulls its coat, it lines up to run, and does, it goes round, it knocks a polisher back, one gets it, and one's started. */ sounds?: Partial<Record<'falls' | 'marked' | 'trips' | 'pulls' | 'aims' | 'runs' | 'spins' | 'bats' | 'bumps' | 'starts', string>> }
 
 /** What's about to hurt her, or is. `left` is the seconds until it does, and less than nothing is how long it has been. */
 export type Danger =
@@ -33,7 +33,7 @@ export type Danger =
 	/** It gets up, or puts its foot down. */
 	| { do: 'up' | 'stomp'; x: number; y: number; wide: number; deep: number; left: number; of: number };
 /** Where a polisher is, the way it points, and how long until it goes, or how far it's gone. */
-export interface Polisher extends At { way: number; is: 'dead' | 'starts' | 'runs'; left: number; hit: number[] }
+export interface Polisher extends At { way: number; ends: [left: number, right: number]; is: 'dead' | 'starts' | 'runs'; left: number; hit: number[]; /** On its way home from whatever it ran into. */ back: boolean; /** Whether it's been into this heap. */ been: boolean }
 export interface Shopping extends At {
 	/** `walks` between its turns, `turns` in the middle of one, `dizzy` after going round and round, `wobbles` and then it's `down` in a heap, `marked` while there's one fewer, and then it `rises`. */
 	is: 'asleep' | 'walks' | 'turns' | 'dizzy' | 'wobbles' | 'down' | 'marked' | 'rises' | 'gone';
@@ -49,8 +49,10 @@ export interface Shopping extends At {
 	way: number; tripped: boolean;
 	/** Whether the last thing it did was put its feet down. */
 	stomped: boolean;
-	/** How much health it had when it came down, which is what it keeps until the next time. It's up again once it's lost half a price, so each takes at least two. */
+	/** How much health it has until something can get at it again. */
 	from: number;
+	/** How many times it's come down at this price. */
+	falls: number;
 	/** Which polisher she was last beside, and how much longer she can still start it. */
 	by: number; grace: number;
 	/** Whether what fell out of the coat is still about, so there's something to shoot at. */
@@ -58,28 +60,28 @@ export interface Shopping extends At {
 }
 export type Doing = Always<Shops, Shopping>;
 
-export const shape = { button: word, polishers: list(list(number, 3), 1), prices: list(amount, 3), leaves: word, sounds: maybe(fields<NonNullable<Shops['sounds']>>({ falls: maybe(word), marked: maybe(word), trips: maybe(word), pulls: maybe(word), aims: maybe(word), runs: maybe(word), spins: maybe(word), bats: maybe(word), bumps: maybe(word), starts: maybe(word) })) };
-export const wrong = (c: FightContent, { polishers, leaves }: Shops, r: Room | null): string[] => [...(!r ? ['polishers go in a room, and not along a stretch of line.'] : polishers.flatMap(([x, y]) => (x < ENDS || x > r.width - ENDS || y < r.top + 6 || y > r.bottom - 4 ? [`its polisher at ${x}, ${y} isn't on the floor.`] : []))), ...(c.enemies[leaves] ? [] : [`there's no enemy called "${leaves}".`])];
+export const shape = { button: word, polishers: list(list(number, 4), 1), prices: list(amount, 3), leaves: word, sounds: maybe(fields<NonNullable<Shops['sounds']>>({ falls: maybe(word), marked: maybe(word), trips: maybe(word), pulls: maybe(word), aims: maybe(word), runs: maybe(word), spins: maybe(word), bats: maybe(word), bumps: maybe(word), starts: maybe(word) })) };
+export const wrong = (c: FightContent, { polishers, leaves }: Shops, r: Room | null): string[] => [...(!r ? ['polishers go in a room, and not along a stretch of line.'] : polishers.flatMap(([left, right, y]) => (left < WALL + 20 || right > r.width - WALL - 20 || left >= right || y < r.top + 6 || y > r.bottom - 4 ? [`its polisher from ${left} to ${right} at ${y} isn't on the floor.`] : []))), ...(c.enemies[leaves] ? [] : [`there's no enemy called "${leaves}".`])];
 
-/** How near the end of the room a polisher stops. */
-export const ENDS = 26;
 /** How long a polisher takes to get going, how fast it goes, how near she has to be to start it, and how much longer she can after she's gone by. Somebody that's `on` another means that one straight away. */
-export const POLISHER = { starts: 0.45, speed: 250, near: 34, grace: 0.35, on: 14, hurts: 6, wide: 20, deep: 12 };
-/** For each price: how fast it walks, what she can't walk into, how far to either side and up and down its feet can be caught, how long it's down, how long it waits between turns, and how near it comes to her. */
+export const POLISHER = { starts: 0.6, speed: 185, near: 34, grace: 0.35, on: 14, hurts: 6, wide: 20, deep: 12 };
+/** For each price: how fast it walks, what she can't walk into, how far to either side and up and down a polisher gets it, which is as far as the coat looks to go, how long it's down, how long it waits between turns, and how near it comes to her. */
 export const PRICES = [
-	{ pace: 30, body: { x: 84, y: 13 }, feet: { x: 62, y: 18 }, heap: 5, rest: 0.6, keeps: 140 },
-	{ pace: 46, body: { x: 88, y: 13 }, feet: { x: 62, y: 18 }, heap: 4.6, rest: 0.5, keeps: 120 },
-	{ pace: 54, body: { x: 74, y: 12 }, feet: { x: 54, y: 18 }, heap: 4.3, rest: 0.8, keeps: 130 },
-	{ pace: 102, body: { x: 15, y: 8 }, feet: { x: 16, y: 12 }, heap: 3.8, rest: 0.4, keeps: 46 }
+	{ pace: 30, body: { x: 84, y: 13 }, feet: { x: 90, y: 30 }, heap: 6.5, rest: 0.6, keeps: 140 },
+	{ pace: 46, body: { x: 88, y: 13 }, feet: { x: 92, y: 30 }, heap: 6.2, rest: 0.5, keeps: 120 },
+	{ pace: 54, body: { x: 74, y: 12 }, feet: { x: 78, y: 28 }, heap: 6, rest: 0.8, keeps: 130 },
+	{ pace: 102, body: { x: 15, y: 8 }, feet: { x: 24, y: 18 }, heap: 5.5, rest: 0.4, keeps: 46 }
 ] as const;
 /** Half the width and half the depth of the coat on the floor, once there's only one of them in it, and how far behind it that trails. */
 export const COAT = { x: 124, y: 34, trails: 46, minds: 0.35, again: 6, warns: 0.9, trips: 1.5 };
-/** How long it takes to get up, and how much of the floor round it isn't safe while it does. */
+/** How long until the heap pulls itself together, and how much of the floor round it isn't safe when it does. It isn't steady on its feet until it's done swinging. */
 export const RISES = { warns: 1.1, wide: 92, deep: 44 };
-/** How long it's down for at the least, however hard she hits it. */
-const DOWN = 1;
-/** How long it wobbles, how long it takes to be marked down, and how long what's landed lies there. */
-const WOBBLES = 0.5, MARKED = 1.5, LIES = 0.3;
+/** How far the heap goes, for a polisher. */
+const HEAP = { x: 104, y: 32 };
+/** How much of a price a fall takes off, one where it only trips over its coat, and a polisher going into the heap. None of them finishes a price: a fall always leaves the first of these for her to do, and anything else the second. From the third fall on it's the last of these. */
+export const WORTH = { falls: 0.42, trips: 0.2, bumps: 0.1, leaves: [0.15, 0.22, 0.1] };
+/** How long it's dizzy, how long it wobbles, how long it takes to be marked down, and how long what's landed lies there. */
+const DIZZY = 2.2, WOBBLES = 0.5, MARKED = 1.5, LIES = 0.3;
 /** The farthest the bag reaches, how wide a strip it's dragged along, how fast, and how fast it goes when it runs, with how much of it is in front of its middle and how deep the strip is. */
 export const BAG = { far: 236, deep: 15, speed: 250 }, RUN = { speed: 390, long: 50, deep: 21, sure: 0.65 };
 
@@ -89,9 +91,9 @@ type Does = { at: number; do: 'slam'; warns: number; reach: number; ahead?: numb
 const TURNS: readonly (readonly Does[])[][] = [
 	// All of them: slow, and there's nowhere the bag doesn't reach.
 	[
-		[{ at: 0, do: 'slam', warns: 1.05, reach: 40 }, { at: 1.15, do: 'slam', warns: 1, reach: 40, ahead: 0.4 }],
-		[{ at: 0, do: 'slam', warns: 1, reach: 40, drags: true }, { at: 1.8, do: 'slam', warns: 1, reach: 40 }],
-		[{ at: 0, do: 'slam', warns: 1, reach: 40, ahead: 0.4 }, { at: 0.85, do: 'slam', warns: 1, reach: 40 }, { at: 1.7, do: 'slam', warns: 1, reach: 40, drags: true }]
+		[{ at: 0, do: 'slam', warns: 1.15, reach: 38 }, { at: 1.15, do: 'slam', warns: 1.1, reach: 38, ahead: 0.4 }],
+		[{ at: 0, do: 'slam', warns: 1.1, reach: 38, drags: true }, { at: 1.8, do: 'slam', warns: 1.1, reach: 38 }],
+		[{ at: 0, do: 'slam', warns: 1.1, reach: 38, ahead: 0.4 }, { at: 0.85, do: 'slam', warns: 1.1, reach: 38 }, { at: 1.7, do: 'slam', warns: 1.1, reach: 38, drags: true }]
 	],
 	// Three: round and round, and then it's dizzy.
 	[
@@ -109,17 +111,24 @@ const TURNS: readonly (readonly Does[])[][] = [
 		[{ at: 0, do: 'slap', warns: 0.7, reach: 24, ahead: 0.35 }, { at: 0.34, do: 'slap', warns: 0.7, reach: 24 }, { at: 1, do: 'slap', warns: 0.85, reach: 38 }]
 	]
 ];
+/** What it does at each price on its way up. */
+const UPS: readonly (readonly Does[])[] = [
+	[{ at: 0.6, do: 'slam', warns: 1.1, reach: 38 }, { at: 1.6, do: 'slam', warns: 1.1, reach: 38, drags: true }],
+	[{ at: 0.5, do: 'slam', warns: 0.8, reach: 42 }, { at: 0.95, do: 'slam', warns: 0.8, reach: 42, ahead: 0.5 }, { at: 1.5, do: 'whirl', warns: 1, lasts: 2.6 }],
+	[{ at: 0.5, do: 'slam', warns: 0.8, reach: 40 }, { at: 0.9, do: 'slam', warns: 0.8, reach: 40, ahead: 0.5 }, { at: 1.2, do: 'run', warns: 1 }, { at: 0.15, do: 'run', warns: 0.9 }],
+	[{ at: 0.6, do: 'slap', warns: 0.65, reach: 28 }, { at: 0.9, do: 'slap', warns: 0.65, reach: 28, ahead: 0.35 }, { at: 1.2, do: 'slap', warns: 0.65, reach: 28 }, { at: 1.5, do: 'slap', warns: 0.65, reach: 28, ahead: 0.35 }, { at: 2.1, do: 'slap', warns: 0.8, reach: 44 }]
+];
 const LAST = PRICES.length - 1;
 
 export const begins = ({ polishers }: Shops): Shopping => ({
-	x: 0, y: 0, is: 'asleep', left: 0, price: 0, turn: 0, since: 0, done: 0, dangers: [], polishers: polishers.map(([x, y, way]) => ({ x, y, way, is: 'dead', left: 0, hit: [] })),
-	coat: { x: 0, y: 0 }, on: 0, minds: 0, way: -1, tripped: false, stomped: false, from: 0, by: -1, grace: 0, loose: false
+	x: 0, y: 0, is: 'asleep', left: 0, price: 0, turn: 0, since: 0, done: 0, dangers: [], polishers: polishers.map(([left, right, y, way]) => ({ x: way > 0 ? left : right, y, way, ends: [left, right], is: 'dead', left: 0, hit: [], back: false, been: false })),
+	coat: { x: 0, y: 0 }, on: 0, minds: 0, way: -1, tripped: false, stomped: false, from: 0, falls: 0, by: -1, grace: 0, loose: false
 });
 
 /** Whether it's on its feet, so nothing gets through the coat. */
 export const upright = ({ is }: Pick<Shopping, 'is'>): boolean => is === 'walks' || is === 'turns' || is === 'dizzy' || is === 'rises' || is === 'marked';
-/** Whether its feet can be taken away. It's got to be standing on them. */
-const stands = ({ is }: Shopping) => is === 'walks' || is === 'turns' || is === 'dizzy';
+/** Whether its feet can be taken away. It's got to be standing on them, or running. */
+const stands = (now: Shopping) => now.is === 'walks' || now.is === 'turns' || now.is === 'dizzy' || (now.is === 'rises' && !!running(now));
 const within = (o: At, { x, y }: { x: number; y: number }, at: At): boolean => Math.hypot((at.x - o.x) / x, (at.y - o.y) / y) < 1;
 /** Whether somebody's on the coat that's on the floor. */
 export const onCoat = (now: Shopping, at: At): boolean => now.price === LAST && within(now.coat, COAT, at);
@@ -133,10 +142,16 @@ const sounds = (s: Sim, what: keyof NonNullable<Shops['sounds']>, at: At): void 
 /** How much health is the end of a price. Before the first, that's all of it, and the last ends with none. */
 const floor = (s: Sim, e: Growth, price: number): number => e.full * (price < 0 ? 1 : its(s).prices[price] ?? 0);
 
+/** What a polisher runs into, this moment: its feet, its coat once that's on the floor, or the heap. */
+function wide(now: Shopping, y: number): { x: number; wide: number } | null {
+	const heap = now.is === 'down', { feet } = PRICES[now.price]!, box = heap ? HEAP : feet, low = now.price === LAST && !heap ? 1 - ((y - now.coat.y) / COAT.y) ** 2 : 0;
+	if (low > 0) return { x: now.coat.x, wide: COAT.x * Math.sqrt(low) };
+	return Math.abs(y - now.y) > box.y ? null : { x: now.x, wide: box.x };
+}
 /** What a polisher would do from where it is, if it went now: how long until it meets what it's for, or Infinity if that isn't in its way. */
-export function meets(now: Shopping, { x, y, way }: Polisher): number {
-	const { feet } = PRICES[now.price]!, last = now.price === LAST, o = last ? now.coat : now, wide = last ? COAT.x * Math.sqrt(Math.max(0, 1 - ((y - o.y) / COAT.y) ** 2)) : feet.x, off = (o.x - x) * way;
-	return Math.abs(y - o.y) > (last ? COAT.y : feet.y) || off < -wide ? Infinity : Math.max(0, off - wide) / POLISHER.speed;
+export function meets(now: Shopping, { x, y, way }: Pick<Polisher, 'x' | 'y' | 'way'>): number {
+	const it = wide(now, y), off = it ? (it.x - x) * way : 0;
+	return !it || off < -it.wide ? Infinity : Math.max(0, off - it.wide) / POLISHER.speed;
 }
 
 export function step(s: Sim, { part, now }: Doing, dt: number): void {
@@ -153,43 +168,58 @@ export function step(s: Sim, { part, now }: Doing, dt: number): void {
 	if (now.is === 'asleep') Object.assign(now, { is: 'walks', left: 0.9, from: e.health, x: e.x, y: e.y, coat: { x: e.x, y: e.y } });
 	now.loose = fight.growth.some((o) => o !== e && o.health > 0);
 	if (fight.over || frozen(fight)) { if (fight.over) now.dangers = []; return; }
-	// Whatever she left on it only works while it's down.
-	if (now.is !== 'down') { e.rusting = 0; delete e.soaked; e.health = Math.max(e.health, now.from); }
-	const end = floor(s, e, now.price), half = (end + floor(s, e, now.price - 1)) / 2, least = now.is === 'down' && now.from > half + 1 ? half : end;
-	if (e.health < least) e.health = least;
+	// Whatever she left on it only works while something can get at it, and it takes a heap to get to the end of a price.
+	const end = floor(s, e, now.price), open = now.is === 'down' || now.is === 'dizzy';
+	if (!open) { e.rusting = 0; delete e.soaked; }
+	e.health = Math.max(e.health, now.is === 'down' ? end : open ? Math.min(now.from, leaves(s, e, now)) : now.from);
+	if (open) now.from = Math.min(now.from, e.health);
 	now.left -= dt;
 	for (const d of [...now.dangers]) lands(s, now, d, dt);
-	if (stands(now)) moves(s, now, dt);
+	if (stands(now) && now.is !== 'rises') moves(s, now, dt);
 	if (now.is === 'wobbles') {
-		if (now.left <= 0) { Object.assign(now, { is: 'down', left: now.tripped ? COAT.trips : PRICES[now.price]!.heap }); say(s, { type: 'land', x: now.x, y: now.y, size: 60 }); sounds(s, 'falls', now); looses(s); }
+		if (now.left <= 0) { Object.assign(now, { is: 'down', left: now.tripped ? COAT.trips : PRICES[now.price]!.heap }); say(s, { type: 'land', x: now.x, y: now.y, size: 60 }); sounds(s, 'falls', now); now.falls++; takes(s, now, e, now.tripped ? WORTH.trips : WORTH.falls); looses(s); }
 	} else if (now.is === 'down') {
 		if (end && e.health <= end) markdown(s, part, now, e);
-		else if (now.left <= 0 || (e.health <= least && e.health > 0 && now.left < (now.tripped ? COAT.trips : PRICES[now.price]!.heap) - DOWN)) rises(now, e);
+		else if (now.left <= 0) rises(now, e);
 	} else if (now.is === 'marked') { if (now.left <= 0) rises(now, e); }
-	else if (now.is === 'rises' && now.left <= 0) Object.assign(now, { is: 'walks', left: 0.45, turn: now.turn + 1 });
+	else if (now.is === 'rises') {
+		// It's swinging before it's all the way up, so there's always something to get out of the way of before it can be brought down again.
+		const all = UPS[now.price]!, run = running(now), to = fight.bait ?? fight.player;
+		acts(s, now, all, to, dt);
+		if (run) charges(s, now, run, to, dt);
+		else if (whirling(now)) { now.x += clamp(to.x - now.x, -56 * dt, 56 * dt); now.y += clamp(to.y - now.y, -40 * dt, 40 * dt); now.x = clamp(now.x, WALL + 64, fight.width - WALL - 64); now.y = clamp(now.y, fight.top + 10, fight.bottom - 8); }
+		if (now.done >= all.length && now.left <= 0 && !now.dangers.some((d) => d.left > 0 || d.do === 'whirl' || d.do === 'drag' || d.do === 'run')) Object.assign(now, { is: 'walks', left: 0.4 });
+	}
 	Object.assign(e, { x: now.x, y: now.y });
 	if (fight.boss) Object.assign(fight.boss, { x: now.x, y: now.y });
-	if (stands(now)) clears(s, now, dt);
+	if (stands(now) || (now.is === 'rises' && now.left <= 0)) clears(s, now, dt);
 }
 
+/** The least that's left of a price before she's done her part of it. */
+const leaves = (s: Sim, e: Growth, { price, falls }: Shopping, falling = false): number => { const end = floor(s, e, price); return end + (floor(s, e, price - 1) - end) * WORTH.leaves[falls > 2 ? 2 : falling ? 0 : 1]!; };
+/** The fall itself does that much of a price, or a polisher into the heap. */
+function takes(s: Sim, now: Shopping, e: Growth, share: number): void {
+	const all = floor(s, e, now.price - 1) - floor(s, e, now.price), much = Math.min(all * share, e.health - leaves(s, e, now, share !== WORTH.bumps));
+	if (much > 0) hit(s, e, much / HEAPED, { place: true });
+}
 /** One fewer in the coat. */
 function markdown(s: Sim, part: Shops, now: Shopping, e: Growth): void {
 	const { fight } = s;
-	Object.assign(now, { is: 'marked', left: MARKED, from: e.health, price: now.price + 1, turn: -1, dangers: [], coat: { x: now.x, y: now.y }, on: 0, minds: 1 });
+	Object.assign(now, { is: 'marked', left: MARKED, from: e.health, price: now.price + 1, falls: 0, turn: -1, dangers: [], coat: { x: now.x, y: now.y }, on: 0, minds: 1 });
 	const { behavior: b } = s.content.enemies[e.kind]!;
 	if (fight.boss && b.do === 'boss') fight.boss.stage = b.stages.filter(({ from }) => e.health <= from * e.full + 0.01).length - 1;
 	fight.pause = 0.15;
 	const way = now.x < fight.width / 2 ? 1 : -1;
 	spawn(s, part.leaves, clamp(now.x + way * 70, WALL + 8, fight.width - WALL - 8), clamp(now.y + 6, fight.top + 8, fight.bottom - 4), { stun: 1.1 });
 	now.loose = true;
-	// What she has for the last of them is what she brought to it.
-	if (now.price < LAST) fight.hearts.push({ x: clamp(now.x - way * 30, WALL, fight.width - WALL), y: clamp(now.y + 16, fight.top + 6, fight.bottom - 4), left: 14 });
+	// Each one gives her something back.
+	for (const far of [30, 60]) fight.hearts.push({ x: clamp(now.x - way * far, WALL, fight.width - WALL), y: clamp(now.y + 16, fight.top + 6, fight.bottom - 4), left: 14 });
 	say(s, { type: 'drink', x: e.x, y: e.y });
 	sounds(s, 'marked', now);
 }
 /** It pulls itself together. Anybody standing in the middle of that gets knocked out of it. */
 function rises(now: Shopping, { health }: Growth): void {
-	Object.assign(now, { is: 'rises', left: RISES.warns, from: health, tripped: false });
+	Object.assign(now, { is: 'rises', left: RISES.warns, from: health, tripped: false, turn: now.turn + 1, since: 0, done: 0 });
 	now.dangers = [{ do: 'up', x: now.x, y: now.y, wide: RISES.wide, deep: RISES.deep, left: RISES.warns, of: RISES.warns }];
 }
 /** If she's already standing there wound up when it comes down, that goes off now. */
@@ -197,13 +227,35 @@ function looses({ fight: { player: p } }: Sim): void { if (p.still > 0 && p.char
 /** Its feet go from under it. */
 function topples(s: Sim, now: Shopping, tripped = false): void {
 	Object.assign(now, { is: 'wobbles', left: WOBBLES, dangers: [], tripped, since: 0, done: 0, on: 0, minds: COAT.again });
+	for (const o of now.polishers) o.been = false;
 	s.fight.pause = 0.12;
 	sounds(s, 'trips', now);
 }
 
+/** Each thing in a turn, when it's time for it. */
+function acts(s: Sim, now: Shopping, all: readonly Does[], to: At, dt: number): void {
+	// One run at a time. The next is counted from when that's over.
+	if (!running(now)) now.since += dt;
+	while (now.done < all.length && !running(now) && all[now.done]!.at <= now.since) { const next = all[now.done++]!; starts(s, now, next, to); if (next.do === 'run') now.since = 0; }
+}
+/** It lines up with her, and then it's off to the other end of the room. */
+function charges(s: Sim, now: Shopping, run: Extract<Danger, { do: 'run' }>, to: At, dt: number): void {
+	const { fight } = s, d = PRICES[now.price]!.body.x - 24;
+	if (run.left > 0) {
+		if (!run.sure) { run.way = to.x < now.x ? -1 : 1; if (run.left <= RUN.sure) run.sure = true; }
+		now.way = run.way;
+		if (!run.sure) now.y = clamp(now.y + clamp(to.y - now.y, -110 * dt, 110 * dt), fight.top + 10, fight.bottom - 8);
+		return;
+	}
+	now.x += run.way * RUN.speed * dt;
+	if (now.x >= WALL + d && now.x <= fight.width - WALL - d) return;
+	now.x = clamp(now.x, WALL + d, fight.width - WALL - d);
+	now.dangers = now.dangers.filter((o) => o !== run);
+	say(s, { type: 'land', x: now.x + run.way * 30, y: now.y, size: 20 });
+}
 /** What it's up to between one danger and the next, and where it goes. */
 function moves(s: Sim, now: Shopping, dt: number): void {
-	const { fight } = s, p = fight.player, to = fight.bait ?? p, { pace, rest, keeps } = PRICES[now.price]!, run = running(now);
+	const { fight } = s, p = fight.player, to = fight.bait ?? p, { pace, rest, keeps } = PRICES[now.price]!, run = running(now), was = { y: now.y, coat: now.coat.y }, coming = now.polishers.filter((o) => o.is !== 'dead' && !o.back && meets(now, o) < Infinity);
 	now.minds -= dt;
 	if (now.price === LAST) {
 		now.on = onCoat(now, p) ? now.on + dt : 0;
@@ -217,23 +269,12 @@ function moves(s: Sim, now: Shopping, dt: number): void {
 	const turns = TURNS[now.price]!, turn = turns[((now.turn % turns.length) + turns.length) % turns.length]!;
 	if (now.is === 'walks' && now.left <= 0) { Object.assign(now, { is: 'turns', since: 0, done: close(s, now) ? 99 : 0 }); }
 	if (now.is === 'turns') {
-		// One run at a time. The next is counted from when that's over.
-		if (!run) now.since += dt;
-		while (now.done < turn.length && !running(now) && turn[now.done]!.at <= now.since) { const next = turn[now.done++]!; starts(s, now, next, to); if (next.do === 'run') now.since = 0; }
+		acts(s, now, turn, to, dt);
 		if (now.done >= turn.length && now.dangers.every((d) => d.left <= 0 && d.do !== 'drag' && d.do !== 'whirl' && d.do !== 'run')) { Object.assign(now, { is: 'walks', left: now.stomped ? 0.1 : rest, turn: now.turn + (now.stomped ? 0 : 1) }); }
 	}
 	if (now.dangers.some((d) => d.do === 'yank')) return;
-	if (run) {
-		const d = PRICES[now.price]!.body.x - 24;
-		if (run.left > 0) {
-			if (!run.sure) { run.way = to.x < now.x ? -1 : 1; if (run.left <= RUN.sure) run.sure = true; }
-			now.way = run.way;
-			if (!run.sure) now.y += clamp(to.y - now.y, -110 * dt, 110 * dt);
-		} else {
-			now.x += run.way * RUN.speed * dt;
-			if (now.x < WALL + d || now.x > fight.width - WALL - d) { now.dangers = now.dangers.filter((o) => o !== run); say(s, { type: 'land', x: now.x + run.way * 30, y: now.y, size: 20 }); }
-		}
-	} else {
+	if (run) charges(s, now, run, to, dt);
+	else {
 		// It keeps still to bring the bag down, but for when it's going round and round.
 		const still = now.dangers.some((d) => (d.do === 'slam' || d.do === 'stomp') && d.left > 0 && d.left < 0.55) || now.dangers.some((d) => d.do === 'drag'), x = to.x - now.x, y = to.y - now.y, far = Math.hypot(x, y), near = whirling(now) ? 20 : keeps;
 		const fast = (still ? 0 : whirling(now) ? 56 : pace * (far > BAG.far && now.price < LAST ? 1.7 : 1)) * (now.price === LAST && now.dangers.some((d) => d.left > 0) ? 0.35 : 1);
@@ -248,6 +289,8 @@ function moves(s: Sim, now: Shopping, dt: number): void {
 	const c = now.coat, cx = now.x - c.x, cy = now.y - c.y, off = Math.hypot(cx, cy), pull = Math.max(0, off - (now.price === LAST ? COAT.trails : 0));
 	if (off) { c.x += cx / off * pull; c.y += cy / off * pull; }
 	if (now.price === LAST) c.y = Math.max(c.y, fight.top + COAT.y - 4);
+	// It never steps out of the way of one that was going to get it, up or down the room.
+	if (coming.some((o) => !wide(now, o.y))) { now.y = was.y; c.y = was.coat; }
 }
 /** With her right up against it, it puts its feet down. Never twice running, or she could keep it at that. */
 function close(s: Sim, now: Shopping): boolean {
@@ -285,7 +328,7 @@ function lands(s: Sim, now: Shopping, d: Danger, dt: number): void {
 	} else if (d.do === 'whirl') {
 		if (before > 0) say(s, { type: 'dash', x: now.x, y: now.y });
 		if (here) hurt(s, now, by);
-		if (d.left < -d.lasts) { ends(); Object.assign(now, { is: 'dizzy', left: 1.8, turn: now.turn + 1 }); }
+		if (d.left < -d.lasts) { ends(); Object.assign(now, { is: 'dizzy', left: DIZZY, turn: now.turn + 1 }); looses(s); }
 	} else if (d.do === 'run') {
 		if (before > 0) { say(s, { type: 'dash', x: now.x, y: now.y }); sounds(s, 'runs', now); }
 		if (here) hurt(s, now, by);
@@ -329,32 +372,42 @@ function clears({ fight }: Sim, now: Shopping, dt: number): void {
 	if (near < Infinity) { p.x += (best.x - p.x) * go; p.y += (best.y - p.y) * go; }
 }
 
+/** Whether one that's ready to go would be wasted now. It waits while it's getting up, and for that if it'd be too late for the heap or has been into it. */
+const waits = (now: Shopping, o: Polisher): boolean => now.is === 'marked' || (now.is === 'rises' && !running(now)) || (now.is === 'down' && meets(now, o) < Infinity && (o.been || meets(now, o) > now.left - 0.1));
 /** One polisher, a moment on. */
 function rolls(s: Sim, now: Shopping, o: Polisher, dt: number): void {
-	const { fight, content } = s;
+	const { fight, content } = s, [left, right] = o.ends;
 	if (o.is === 'dead') return;
 	if (o.is === 'starts') {
-		if ((o.left -= dt) <= 0) Object.assign(o, { is: 'runs', hit: [] });
+		if ((o.left -= dt) <= 0 && !waits(now, o)) Object.assign(o, { is: 'runs', hit: [], back: false });
 		// It's only in the way of something that's running.
 		const run = running(now);
 		if (run && run.left <= 0) caught(s, now, o);
 		return;
 	}
+	const was = o.x;
 	o.x += o.way * POLISHER.speed * dt;
 	for (const e of [...fight.growth]) if (e.id !== fight.boss?.id && e.health > 0 && !o.hit.includes(e.id) && !content.enemies[e.kind]!.rooted && Math.abs(e.x - o.x) < POLISHER.wide + 4 && Math.abs(e.y - o.y) < POLISHER.deep + 4) { o.hit.push(e.id); hit(s, e, POLISHER.hurts, { place: true, pushX: o.way * 180 }); }
 	const ring = whirling(now), off = out(now, o);
 	// The bag sends it back where it came from.
 	if (ring && off > ring.near && off < ring.far && (now.x - o.x) * o.way > 0) { o.way = -o.way; sounds(s, 'bats', o); say(s, { type: 'land', x: o.x, y: o.y, size: 12 }); }
-	else caught(s, now, o);
-	if ((o.way > 0 && o.x >= fight.width - ENDS) || (o.way < 0 && o.x <= ENDS)) Object.assign(o, { x: o.way > 0 ? fight.width - ENDS : ENDS, way: -o.way, is: 'dead', left: 0, hit: [] });
+	else if (!o.back && caught(s, now, o)) o.x = was;
+	if (o.way > 0 ? o.x < right : o.x > left) return;
+	// There's always one at each end. If it was the last at the other it goes straight back.
+	const goes = o.way, lone = !now.polishers.some((a) => a !== o && (a.is === 'runs' ? a.way !== goes : a.way === goes));
+	Object.assign(o, { x: goes > 0 ? right : left, way: -goes, hit: [], back: false, ...(!lone && { is: 'dead', left: 0 }) });
+	if (lone) sounds(s, 'bats', o);
 }
-/** Whether it has its feet, or its coat. */
-function caught(s: Sim, now: Shopping, o: Polisher): void {
-	if (!stands(now)) return;
-	const { feet } = PRICES[now.price]!;
-	if (now.price === LAST ? !onCoat(now, o) && !within(now, { x: feet.x + 8, y: feet.y + 6 }, o) : Math.abs(o.x - now.x) > feet.x || Math.abs(o.y - now.y) > feet.y) return;
+/** Whether it's run into it. It takes its feet, or goes into the heap, and then comes back the way it came. Anything else it pushes up against until it can. */
+function caught(s: Sim, now: Shopping, o: Polisher): boolean {
+	const e = boss(s), it = wide(now, o.y);
+	if (!e || now.is === 'asleep' || now.is === 'gone' || !it || Math.abs(o.x - it.x) > it.wide) return false;
+	if (stands(now)) topples(s, now);
+	else if (now.is === 'down' && !o.been) { o.been = true; takes(s, now, e, WORTH.bumps); }
+	else if (now.is !== 'down') return true;
 	sounds(s, 'bumps', o);
-	topples(s, now);
+	if (o.is === 'runs') Object.assign(o, { way: -o.way, back: true });
+	return true;
 }
 
 /** Which polisher she can start from where she is. It's still that one for a moment after she's gone by, or nearer to another, so a press that's late does what it was for. */
@@ -374,10 +427,12 @@ export function pressed(s: Sim, { now }: Doing): void {
 }
 /** Whether starting that one now would bring it down, near enough. */
 function would(now: Shopping, o: Polisher): boolean {
-	if (o.is !== 'dead' || !stands(now)) return false;
+	if (o.is !== 'dead') return false;
+	if (now.is === 'down') return meets(now, o) < Infinity && !waits(now, o);
+	if (!stands(now)) return false;
 	const takes = meets(now, o) + POLISHER.starts, ring = now.dangers.find((d) => d.do === 'whirl'), run = running(now);
 	if (ring) return ring.left <= 0 ? takes > ring.lasts + ring.left && takes < Infinity : takes < ring.left;
-	return run ? takes < Infinity && (now.x - o.x) * run.way < 0 : takes < 2.4;
+	return run ? takes < Infinity && (now.x - o.x) * run.way < 0 : takes < 3.2;
 }
 export const worth = (_: Sim, { now }: Doing): boolean => !!now.polishers[now.by] && would(now, now.polishers[now.by]!);
 /** Beside one that points at it. */
@@ -388,9 +443,11 @@ export function helps({ fight }: Sim, { now }: Doing): Help[] {
 	return all.sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)).slice(0, 1).map((o) => ({ x: clamp(o.x - o.way * 4, WALL + 4, fight.width - WALL - 4), y: o.y, left: 30, must: true, close: 22 }));
 }
 
-/** Nothing gets through the coat, and out of it there's nothing between them and her. */
-export const softens = ({ fight }: Sim, { now }: Doing, e: Growth): number => (now.is === 'asleep' || e.id !== fight.boss?.id ? 1 : now.is === 'down' ? 2 : 0);
+/** How many times over a heap's hurt. */
+const HEAPED = 1.2;
+/** Nothing gets through the coat, but for when it's too dizzy to hold that shut. Out of it there's nothing between them and her. */
+export const softens = ({ fight }: Sim, { now }: Doing, e: Growth): number => (now.is === 'asleep' || e.id !== fight.boss?.id ? 1 : now.is === 'down' ? HEAPED : now.is === 'dizzy' ? 1 : 0);
 /** With nothing out of the coat to shoot at, she holds on to what she's wound up until there is. */
-export const hushed = ({ now }: Doing): boolean => !['asleep', 'down', 'gone'].includes(now.is) && !now.loose;
+export const hushed = ({ now }: Doing): boolean => !['asleep', 'dizzy', 'down', 'gone'].includes(now.is) && !now.loose;
 /** In a heap it's the first thing she aims at, and on its feet it's the last. */
-export const aims = ({ fight }: Sim, { now }: Doing, e: Growth): number => (now.is === 'asleep' || e.id !== fight.boss?.id ? 0 : now.is === 'down' ? 1 : now.loose ? -1 : 0);
+export const aims = ({ fight }: Sim, { now }: Doing, e: Growth): number => (now.is === 'asleep' || e.id !== fight.boss?.id ? 0 : now.is === 'down' || now.is === 'dizzy' ? 1 : now.loose ? -1 : 0);

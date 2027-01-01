@@ -1,7 +1,7 @@
 import { type Frame, note } from '../../art/grids.ts';
 import { body, FLAT } from '../../rules/boss.ts';
 import { clamp } from '../../rules/hits.ts';
-import { BAG, COAT, type Danger, type Doing, ENDS, meets, PRICES, RISES, RUN, type Shopping, upright } from '../../rules/parts/shops.ts';
+import { BAG, COAT, type Danger, type Doing, meets, PRICES, RISES, RUN, type Shopping } from '../../rules/parts/shops.ts';
 import type { Happened, Sim } from '../../rules/state.ts';
 import { block, letter, line, oval, ring, stamp } from '../paint.ts';
 import type { Draw } from '../parts.ts';
@@ -140,18 +140,18 @@ export const draw: Draw<Doing> = ({ g, art, once, calm }) => {
 			g.drawImage(c, Math.round(now.coat.x - c.width / 2), Math.round(now.coat.y - c.height / 2));
 		},
 		floor(s, { now }) {
-			const { time, width } = s.fight;
+			const { time } = s.fight;
 			for (const d of now.dangers) marks(s, now, d);
 			now.polishers.forEach((o, i) => {
 				if (o.is === 'runs' || s.fight.over) return;
-				const on = o.is === 'starts', mine = now.by === i && now.is !== 'asleep', from = o.x + o.way * 26, end = o.way > 0 ? width - ENDS : ENDS;
+				const on = o.is === 'starts', mine = now.by === i && now.is !== 'asleep', from = o.x + o.way * 26, end = o.ends[o.way > 0 ? 1 : 0];
 				if (!on && !mine) { g.globalAlpha = 0.5; chevrons(palette.w!, from, from + o.way * 22, o.y, o.way, 0, 11, 4); g.globalAlpha = 1; return; }
 				g.globalAlpha = on ? 0.3 : 0.16; block(g, palette.w!, Math.min(from, end), o.y - 9, Math.abs(end - from), 18); g.globalAlpha = on ? 1 : 0.7;
 				chevrons(palette.w!, from, end, o.y, o.way, time, 26, 4);
 				g.globalAlpha = 1;
 				// Corners round whatever it'd take the feet of.
-				if (upright(now) && now.is !== 'marked' && now.is !== 'rises' && body(s.fight) && meets(now, o) < Infinity) {
-					const last = now.price === PRICES.length - 1, c = last ? now.coat : now, w = last ? COAT.x - 8 : PRICES[now.price]!.feet.x + 8, h = last ? COAT.y - 6 : 15;
+				if (now.is !== 'asleep' && now.is !== 'gone' && now.is !== 'wobbles' && body(s.fight) && meets(now, o) < Infinity) {
+					const heap = now.is === 'down', last = now.price === PRICES.length - 1 && !heap, c = last ? now.coat : now, w = last ? COAT.x - 8 : heap ? 104 : PRICES[now.price]!.feet.x + 6, h = last ? COAT.y - 6 : 17;
 					for (const i of [-1, 1]) for (const j of [-1, 1]) { const x = Math.round(c.x + i * w), y = Math.round(c.y + 2 + j * h); block(g, '#ffffff', i > 0 ? x - 8 : x, y, 9, 2); block(g, '#ffffff', i > 0 ? x - 1 : x, j > 0 ? y - 6 : y, 2, 8); }
 				}
 			});
@@ -193,9 +193,10 @@ export const draw: Draw<Doing> = ({ g, art, once, calm }) => {
 			else if (whirl) lean = Math.sin(time * (whirl.left > 0 ? 8 : 18)) * 8;
 			else if (hits && hits.left > 0 && hits.left < 0.5) lean = -Math.sign(hits.x - now.x) * 10;
 			else if (yank) lean = Math.sign(now.x - now.coat.x || 1) * 10 * (1 - yank.left / yank.of);
-			const rise = now.is === 'rises' ? mix(0.35, 1, clamp(1 - now.left / RISES.warns, 0, 1) ** 1.6) : 1;
+			// It's bent over until it's steady.
+			const rise = now.is === 'rises' && !run ? mix(0.35, 0.82, clamp(1 - now.left / RISES.warns, 0, 1) ** 1.6) + (calm ? 0 : Math.sin(time * 15) * 0.02) : 1;
 			// The bag: up over its head, down where it lands, along the floor, round and round, or hanging from its hand.
-			const cuff = last ? null : at(here, name, 'cuff', now.x, now.y - bob, lean), high = last ? 0 : held(here);
+			const sleeve = last ? null : at(here, name, 'cuff', now.x, now.y - bob, lean), cuff = sleeve && { x: sleeve.x, y: now.y - (now.y - sleeve.y) * rise }, high = last ? 0 : held(here);
 			if (cuff && !heap && now.is !== 'wobbles') {
 				let to = { x: cuff.x + 22, y: now.y - high + 2 }, snap = false, depth = now.y + 3;
 				if (hits) {
@@ -209,7 +210,7 @@ export const draw: Draw<Doing> = ({ g, art, once, calm }) => {
 				hand = !hand || snap ? to : { x: mix(hand.x, to.x, Math.min(1, dt * 11)), y: mix(hand.y, to.y, Math.min(1, dt * 11)) };
 				const h = hand;
 				all.push([depth, () => {
-					if (rise < 1) return;
+					if (now.is === 'rises' && now.since < 0.6) return;
 					if (whirl && whirl.left <= 0 && !calm) for (let k = 1; k < 5; k++) { const a = time * 11 - k * 0.22; g.globalAlpha = 0.4 - k * 0.08; oval(g, palette.H!, now.x + Math.cos(a) * 122, now.y + Math.sin(a) * 122 * FLAT - 18, 18 - k * 2, 16 - k * 2); g.globalAlpha = 1; }
 					if (hits || drag || whirl) { g.globalAlpha = 0.4; oval(g, palette.k!, h.x, hits && hits.left > 0 ? hits.y : h.y + high, 22, 7); g.globalAlpha = 1; }
 					arm(cuff, { x: h.x, y: h.y - 2 }, 9 - now.price, hits || whirl ? 8 : 16);
@@ -218,12 +219,12 @@ export const draw: Draw<Doing> = ({ g, art, once, calm }) => {
 				}]);
 			} else hand = null;
 			// In a heap it's low enough for her to be in the thick of it, and she's drawn on top.
-			const low = heap ? now.y - 14 : now.y + 2;
-			all.push([low, () => {
+			const low = heap ? now.y - 14 : now.y + 2, wide = heap ? 130 : last ? 62 : 110, tall = heap ? 64 : last ? 76 : 130;
+			// Somebody behind it is drawn on top, as bright as ever, and on its feet it's thin enough then to see the floor through.
+			const behind = [p, ...fight.growth.filter((o) => o !== e)].filter((o) => o.y < low && o.y > now.y - tall && Math.abs(o.x - now.x) < wide).map((o) => o.y - 0.1);
+			all.push([Math.min(low, ...behind), () => {
 				g.globalAlpha = 0.45; oval(g, palette.k!, now.x, now.y + 2, heap ? 130 : last ? 26 : 96, heap ? 14 : last ? 6 : 11);
-				// With her behind it, it's thin enough to see her through.
-				const wide = heap ? 130 : last ? 62 : 110, high = heap ? 64 : last ? 76 : 130;
-				g.globalAlpha = [p, ...fight.growth.filter((o) => o !== e)].some((o) => o.y < low && o.y > now.y - high && Math.abs(o.x - now.x) < wide) ? 0.55 : 1;
+				g.globalAlpha = behind.length && !heap ? 0.55 : 1;
 				if (heap) {
 					const jolt = flash && !calm ? (Math.floor(time * 40) % 2 ? 2 : -2) : now.is === 'down' && now.left < 0.7 && !calm ? Math.floor(time * 24) % 2 : 0, n = now.is === 'marked' ? now.price - 1 : now.price;
 					puts(here, `heap-${n}`, now.x + jolt, now.y + 8);

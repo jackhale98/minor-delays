@@ -5,7 +5,7 @@ import type { Behavior } from '../../src/rules/content.ts';
 import { STEP } from '../../src/rules/fight.ts';
 import { hit } from '../../src/rules/hits.ts';
 import { aimed, hushed, offered } from '../../src/rules/parts.ts';
-import { type Danger, ENDS, onCoat, type Polisher, POLISHER, reached, type Shopping, upright } from '../../src/rules/parts/shops.ts';
+import { type Danger, meets, onCoat, type Polisher, POLISHER, PRICES, reached, type Shopping, upright, WORTH } from '../../src/rules/parts/shops.ts';
 import { Shift } from '../../src/rules/shift.ts';
 import type { Input } from '../../src/rules/state.ts';
 import { WALL } from '../../src/rules/surroundings.ts';
@@ -16,7 +16,7 @@ import { CRAWLER, hereOf, place } from './there.ts';
 // The customer in the bargain basement: nothing gets through the coat, a polisher takes its feet away, and each quarter of its health changes how it goes about things.
 
 // With nobody in there to come out of the rack it's only polishers.
-everywhere((r) => ({ do: 'shops', button: 'Start it up', polishers: [[40, r.top + 12, 1], [r.width - 40, r.bottom - 8, -1]], prices: [0.75, 0.5, 0.25], leaves: CRAWLER }));
+everywhere((r) => ({ do: 'shops', button: 'Start it up', polishers: [[40, r.width - 40, r.top + 12, 1], [40, r.width - 40, r.bottom - 8, -1]], prices: [0.75, 0.5, 0.25], leaves: CRAWLER }));
 
 const ROOM = Object.keys(fightContent.rooms).find((id) => fightContent.rooms[id]!.does?.some((p) => p.do === 'shops'))!, room = fightContent.rooms[ROOM]!;
 const AT = Object.keys(fightContent.beyond).find((id) => fightContent.beyond[id]!.in === ROOM)!, every = Object.fromEntries([...lines].map(([id, folder]) => [id, rails(folder)]));
@@ -38,14 +38,15 @@ function there(price = 0, weapon = RIVET): Shift {
 }
 /** Holds it where it is, with nothing of its own going on. */
 const hold = (s: Shift, x = 300, y = 150): Shopping => Object.assign(shop(s), { is: 'walks', left: 1e6, x, y, dangers: [], coat: { x, y }, minds: 1e6 });
+const all = room.does!.flatMap((p) => (p.do === 'shops' ? p.polishers : []));
+/** All the polishers back where they start. */
+const fresh = (now: Shopping): Polisher[] => (now.polishers = all.map(([left, right, y, way]) => ({ x: way > 0 ? left : right, y, way, ends: [left, right], is: 'dead', left: 0, hit: [], back: false, been: false })));
+/** Starts that one, from beside it. */
+function starts(s: Shift, o: Polisher): void { place(s, o.x, o.y + 3); s.step(STILL); s.press(); }
 /** Beside one and starts it, with it pointing at a customer that's standing still. */
 function startsOne(s: Shift, x = 300): Shopping {
 	const now = hold(s, x, 146);
-	now.polishers = room.does!.flatMap((p) => (p.do === 'shops' ? p.polishers : [])).map(([x, y, way]) => ({ x, y, way, is: 'dead', left: 0, hit: [] }));
-	const o = now.polishers.findIndex((p) => p.way > 0 && p.y === 146);
-	place(s, now.polishers[o]!.x, 150);
-	s.step(STILL);
-	s.press();
+	starts(s, fresh(now).find((p) => p.way > 0 && p.y === 146)!);
 	return now;
 }
 const until = (s: Shift, done: () => boolean, seconds = 6): boolean => { for (let t = 0; t < seconds && !done(); t += STEP) s.step(STILL); return done(); };
@@ -65,15 +66,93 @@ it('comes down in a heap when a polisher takes its feet, and can be hurt then', 
 	const e = body(s), had = e.health;
 	hit(sim(s), e, 5, {});
 	expect(e.health).toBeLessThan(had);
-	expect(until(s, () => now.is === 'walks', 8)).toBe(true);
+	expect(until(s, () => now.is === 'walks', 14)).toBe(true);
+});
+
+it('does most of a price by falling, whatever she has, and never the last of it', () => {
+	for (const price of [0, 1, 2, 3]) {
+		const s = there(price), now = hold(s), e = body(s), had = e.health, { prices } = room.does!.find((p) => p.do === 'shops')! as { prices: number[] }, size = had - (prices[price] ?? 0) * e.full;
+		place(s, 30, 195); f(s).player.covered = true; run(s, 0.8);
+		const lost = [0, 1, 2, 3].map(() => { const was = e.health; Object.assign(now, { is: 'wobbles', left: 0, dangers: [] }); run(s, 0.2); return (was - e.health) / size; });
+		expect(lost[0]).toBeCloseTo(WORTH.falls, 2);
+		expect(lost[0]! + lost[1]!).toBeCloseTo(WORTH.falls * 2, 2);
+		expect(lost.reduce((a, b) => a + b)).toBeCloseTo(1 - WORTH.leaves[2]!, 2);
+		expect(now.price).toBe(price);
+	}
+});
+
+it('gets hit by anything that goes as near as the coat looks to, and only that', () => {
+	for (const price of [0, 1, 2]) for (const [off, hits] of [[PRICES[price]!.feet.y - 1, true], [-PRICES[price]!.feet.y + 1, true], [PRICES[price]!.feet.y + 4, false]] as const) {
+		const s = there(price), now = hold(s, 300, 150), o = fresh(now)[1]!;
+		o.y = 150 + off;
+		expect(meets(now, o) < Infinity).toBe(hits);
+		place(s, o.x, o.y); s.step(STILL); s.press(); place(s, 30, 150);
+		expect(until(s, () => now.is === 'wobbles')).toBe(hits);
+	}
+});
+
+it('never steps out of the way of one that was going to get it', () => {
+	for (const price of [0, 1, 2, 3]) {
+		const s = there(price), now = hold(s, 300, 150), [, o] = fresh(now);
+		starts(s, o!);
+		// She's off to the other side of the room, and it goes after her.
+		expect(until(s, () => { place(s, 120, 200); return now.is === 'wobbles'; })).toBe(true);
+	}
+});
+
+it('comes back to where it was once it has taken its feet', () => {
+	const s = there(), now = startsOne(s), o = now.polishers.find((p) => p.is === 'starts')!, x = o.x;
+	until(s, () => now.is === 'down'); until(s, () => o.is === 'dead');
+	expect([o.x, o.way]).toEqual([x, 1]);
 });
 
 it('goes straight past when it is not in the row, and stops at the far end, pointing back', () => {
-	const s = there(), now = hold(s, 300, 192), o = now.polishers.find((p) => p.way > 0 && p.y === 146)!;
-	place(s, o.x, 150); s.step(STILL); s.press(); place(s, o.x, 192); now.y = 192;
+	const s = there(), now = hold(s, 300, 192), o = fresh(now)[1]!;
+	starts(s, o);
+	place(s, 30, 200);
 	expect(until(s, () => o.is === 'runs')).toBe(true);
 	expect(until(s, () => o.is === 'dead')).toBe(true);
-	expect([now.is, o.way, o.x > room.width - 40]).toEqual(['walks', -1, true]);
+	expect([now.is, o.way, o.x]).toEqual(['walks', -1, o.ends[1]]);
+});
+
+it('always leaves one at each end, however many go past', () => {
+	const s = there(), now = hold(s, 300, 1e3);
+	fresh(now);
+	for (let i = 0; i < 9; i++) {
+		starts(s, now.polishers.find((o) => o.way > 0 && o.is === 'dead')!);
+		until(s, () => now.polishers.every((o) => o.is === 'dead'), 12);
+		for (const way of [1, -1]) expect(now.polishers.some((o) => o.way === way)).toBe(true);
+	}
+});
+
+it('wastes nothing she starts while it is down or getting up', () => {
+	// Into the heap, which costs it something.
+	const s = there(), now = startsOne(s), e = body(s);
+	until(s, () => now.is === 'down');
+	const had = e.health;
+	starts(s, now.polishers.find((o) => o.is === 'dead' && o.way > 0)!); place(s, 30, 195);
+	until(s, () => now.polishers.some((o) => o.been), 4);
+	expect(e.health).toBeLessThan(had);
+	// Too late for that, it waits, and takes its feet once it's on them.
+	until(s, () => now.polishers.every((o) => o.is === 'dead'), 4);
+	Object.assign(now, { left: 0.1 });
+	const o = now.polishers.find((o) => o.way > 0)!;
+	starts(s, o); place(s, 30, 195); f(s).player.covered = true;
+	expect(until(s, () => now.is === 'rises')).toBe(true);
+	while (now.is === 'rises') { expect(o.is).toBe('starts'); place(s, 30, 195); s.step(STILL); }
+	expect(until(s, () => now.is === 'wobbles', 4)).toBe(true);
+});
+
+it('can be hurt while it is dizzy, and not brought to the end of a price that way', () => {
+	const s = there(1), now = hold(s), e = body(s), had = e.health;
+	Object.assign(now, { is: 'dizzy', left: 2 });
+	expect(hushed(sim(s))).toBe(false);
+	hit(sim(s), e, 5, {}); s.step(STILL);
+	expect(e.health).toBe(had - 5);
+	hit(sim(s), e, 1e4, {}); s.step(STILL);
+	expect([now.price, now.is, e.health > 0.56 * e.full]).toEqual([1, 'dizzy', true]);
+	until(s, () => now.is === 'walks');
+	expect(e.health).toBeLessThan(had - 5);
 });
 
 it('aims at the heap before anything else that is about', () => {
@@ -89,7 +168,7 @@ it('offers a polisher for a moment after she has dashed by, and the button alway
 	place(s, o.x, o.y + 2);
 	s.step(STILL);
 	expect(offered(sim(s))).toMatchObject({ at: { x: o.x, y: o.y } });
-	place(s, o.x + POLISHER.near + 30, o.y);
+	place(s, o.x + POLISHER.near + 30, o.y + 24);
 	run(s, POLISHER.grace / 2);
 	expect(offered(sim(s))).toMatchObject({ at: { x: o.x, y: o.y } });
 	s.press();
@@ -97,8 +176,12 @@ it('offers a polisher for a moment after she has dashed by, and the button alway
 });
 
 it('has the stairs well clear of anywhere a polisher can be, so the one button never changes to the other', () => {
-	const { x, y, reach } = room.uses!.find((u) => u.does === 'up')!, all = room.does!.flatMap((p) => (p.do === 'shops' ? p.polishers : []));
-	for (const [px, py] of all) for (const at of [px, ENDS, room.width - ENDS]) expect(Math.hypot(at - x, py - y), `${at}, ${py}`).toBeGreaterThan(POLISHER.near + reach);
+	const { x, y, reach } = room.uses!.find((u) => u.does === 'up')!;
+	for (const [left, right, py] of all) for (const at of [left, right]) expect(Math.hypot(at - x, py - y), `${at}, ${py}`).toBeGreaterThan(POLISHER.near + reach);
+});
+
+it('has no two polishers so close that she could be on both', () => {
+	for (const [i, [left, right, y]] of all.entries()) for (const [l, r, other] of all.slice(i + 1)) for (const [a, b] of [[left, l], [right, r]] as const) expect(Math.hypot(a - b, (y - other) * 1.2)).toBeGreaterThan(POLISHER.near);
 });
 
 it('starts the one the button was for when a press comes a third of a second late, even if another is nearer by then', () => {
@@ -122,20 +205,14 @@ it('keeps what she is loaded with until the heap is down, and lets it go then if
 	expect(f(s).player.charge).toBe(0);
 });
 
-it('gets marked down one price at a time, and takes two falls for each however hard she hits', () => {
+it('gets marked down one price at a time, however hard she hits', () => {
 	const s = there(), now = startsOne(s), e = body(s);
 	until(s, () => now.is === 'down');
 	hit(sim(s), e, 1e4, {}); run(s, 0.1);
-	expect([now.price, now.is]).toEqual([0, 'down']);
-	run(s, 1);
-	expect([now.price, now.is, e.health > e.full * 0.8]).toEqual([0, 'rises', true]);
-	until(s, () => now.is === 'walks', 3);
-	startsOne(s, 300);
-	until(s, () => now.is === 'down');
-	hit(sim(s), e, 1e4, {}); run(s, 0.1);
-	expect([now.price, now.is, e.health > 0]).toEqual([1, 'marked', true]);
+	expect([now.price, now.is]).toEqual([1, 'marked']);
+	expect(e.health / e.full).toBeCloseTo(0.78, 5);
 	// Something to heal with, where she can get to it.
-	expect(f(s).hearts.length).toBe(1);
+	expect(f(s).hearts.length).toBe(2);
 	for (const h of f(s).hearts) expect([h.x >= WALL && h.x <= room.width - WALL, h.y > room.top && h.y < room.bottom]).toEqual([true, true]);
 	expect(f(s).growth.length).toBe(2);
 });
@@ -162,7 +239,7 @@ it('bats a polisher back with the bag while it goes round, and not once it is di
 	const s = there(1), now = startsOne(s, 320), o = now.polishers.find((p) => p.is === 'starts')!;
 	now.dangers = [{ do: 'whirl', near: 100, far: 146, lasts: 20, left: 0, of: 1 }];
 	until(s, () => o.is === 'runs'); until(s, () => o.is === 'dead');
-	expect([now.is, o.x < 60]).toEqual(['walks', true]);
+	expect([now.is, o.x]).toEqual(['walks', o.ends[0]]);
 	now.dangers = []; now.is = 'dizzy';
 	place(s, o.x, o.y); s.step(STILL); s.press();
 	expect(until(s, () => now.is === 'down')).toBe(true);
@@ -203,9 +280,9 @@ it('is never beaten by standing still, by going round in circles, or by a weapon
 		run(s, 40, input);
 		expect(body(s).health).toBe(body(s).full);
 	}
-	// Brought down over and over with nothing done to it, it's still at full price.
+	// Brought down over and over with nothing else done to it, it's still at full price.
 	const s = there(), now = shop(s);
-	for (let i = 0; i < 6; i++) { Object.assign(now, { is: 'wobbles', left: 0 }); place(s, 30, 195); f(s).player.covered = true; until(s, () => now.is === 'down'); until(s, () => now.is === 'walks', 8); }
+	for (let i = 0; i < 6; i++) { Object.assign(now, { is: 'wobbles', left: 0, dangers: [] }); place(s, 30, 195); f(s).player.covered = true; until(s, () => now.is === 'down'); until(s, () => now.is === 'walks', 16); }
 	expect(now.price).toBe(0);
 }, 2e4);
 
