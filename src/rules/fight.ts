@@ -9,11 +9,11 @@ import { pressure } from './hose.ts';
 import { lurch } from './jolt.ts';
 import { turnKey } from './key.ts';
 import { land } from './fling.ts';
-import { always, begin, changed, fills, hushed, jolts, parts, warned } from './parts.ts';
+import { always, begin, changed, fills, hushed, jolts, paces, parts, stills, warned } from './parts.ts';
 import { atDoorway, lastStop, stuck } from './parts/doors.ts';
 import { random } from './random.ts';
 import type { Fight, Input, Outcome, Player, Run, Sim, Trouble } from './state.ts';
-import { clearOf, ends, flash, inWater, keepOut, opening, place, shockAt, surroundings, WALL } from './surroundings.ts';
+import { clearOf, ends, flash, inWater, keepOut, opening, place, shockAt, surroundings, WALL, wornOut } from './surroundings.ts';
 import { fixing } from './finds.ts';
 import { archways, inDoorway, steady, walkThrough } from './home.ts';
 import { trackOf } from './track.ts';
@@ -106,6 +106,27 @@ export function step(s: Sim, input: Input): void {
 	you(s, { ...input, ...pressed }, push, dt);
 	pickUp(s);
 	for (const button of BUTTONS) pressed[button] = false;
+	const goes = paces(s);
+	for (let i = 0; i < goes; i++) moment(s, dt, push);
+	if (!goes) clears(fight);
+	always(s, dt, true);
+	if (fight.braking > 0 && !stuck(fight) && (fight.braking -= dt) <= 0) brake(s);
+	if (fight.lurch > 0) fight.lurch -= dt;
+	if (fight.over) { fight.ending -= dt; if (fight.climbs) Object.assign(fight.player, climbing(fight)); if (fight.steps) Object.assign(fight.player, stepping(fight)); }
+	else ROOMS[fight.kind](s, input, dt);
+	if (!fight.over) walkThrough(s, input, dt);
+	for (let i = 0; i < goes && !fight.over; i++) parts(s, dt);
+	settles(s);
+}
+/** What she's used up, broken or finished off goes, even while nothing else in the room moves. */
+function clears(fight: Fight): void {
+	fight.growth = fight.growth.filter((e) => e.health > 0);
+	fight.hearts = fight.hearts.filter((h) => h.left > 0);
+	wornOut(fight);
+}
+/** A moment for everything but her: the growth, what's in the air, and what's in the room. */
+function moment(s: Sim, dt: number, push: number): void {
+	const { fight } = s;
 	for (const e of [...fight.growth]) if (e.health > 0) live(s, e, dt, push);
 	shots(s, dt);
 	again(s, dt);
@@ -124,13 +145,6 @@ export function step(s: Sim, input: Input): void {
 	const up = frozen(fight) ? [] : fight.coming.filter((m) => (m.left -= dt) <= 0);
 	fight.coming = fight.coming.filter((m) => m.left > 0);
 	for (const m of up) bring(s, m.kind, m.x, m.y, { stun: atDoorway(s, m) ? 0 : 0.25, ...(m.after !== undefined && { after: m.after }), ...(m.got && { got: m.got }) }, m.more);
-	if (fight.braking > 0 && !stuck(fight) && (fight.braking -= dt) <= 0) brake(s);
-	if (fight.lurch > 0) fight.lurch -= dt;
-	if (fight.over) { fight.ending -= dt; if (fight.climbs) Object.assign(fight.player, climbing(fight)); if (fight.steps) Object.assign(fight.player, stepping(fight)); }
-	else ROOMS[fight.kind](s, input, dt);
-	if (!fight.over) walkThrough(s, input, dt);
-	if (!fight.over) parts(s, dt);
-	settles(s);
 }
 
 /** Where trains stop for you: a lit platform, or home with the lights off. */
@@ -144,7 +158,7 @@ export const dashes = (s: Pick<Sim, 'content' | 'run' | 'fight'>): number => Mat
 /** She walks over a cell and it's hers, wherever she is. */
 function pickUp(s: Sim): void {
 	const { fight } = s;
-	if (fight.over !== 'down') for (const h of fight.hearts) if (apart(h, fight.player) < 13) heals(s, h);
+	if (fight.over !== 'down') for (const h of fight.hearts) if (h.left > 0 && apart(h, fight.player) < 13) heals(s, h);
 }
 function heals(s: Sim, h: Fight['hearts'][number]): void {
 	h.left = 0;
@@ -183,9 +197,13 @@ function through(s: Sim): void {
 		if (p.passed.length === back) { p.dashWait = Math.max(0, p.dashWait - 1); say(s, { type: 'full', x: p.x, y: p.y }); }
 	}
 }
+/** What fills up again with time. */
+const WAITS = ['dashWait', 'specialWait', 'baitWait'];
 function you(s: Sim, input: Input, push: number, dt: number): void {
 	const { run, fight } = s, p = fight.player, wants = push > 0.22, armed = !safe(fight);
-	for (const k of ['safe', 'dashWait', 'specialWait', 'baitWait', 'thrown', 'sore'] as const) if (p[k] > 0) p[k] -= dt;
+	// Nothing of hers fills up again while everything's stopped, or she'd do best to stand there.
+	const halted = stills(s);
+	for (const k of ['safe', 'dashWait', 'specialWait', 'baitWait', 'thrown', 'sore'] as const) if (p[k] > 0 && !(halted && WAITS.includes(k))) p[k] -= dt;
 	if (!fight.over && armed) { if (input.special) special(s); if (input.bait) throwBait(s); }
 	if (wants || p.thrown > 0) callsOff(p);
 	// With something heavy over her head there's no changing her mind: it lands where it said it would. Only another dash turns her.

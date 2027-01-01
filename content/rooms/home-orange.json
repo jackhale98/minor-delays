@@ -16,6 +16,7 @@
     { "thing": "painted-arch", "x": 96, "y": 106, "box": [0, 0, 124, 109] },
     { "thing": "column-orange", "x": 340, "y": 82 },
     { "thing": "column-orange", "x": 480, "y": 82 },
+    { "thing": "pins", "x": 154, "y": 106, "has": "pins" },
     { "thing": "piano", "x": 218, "y": 106, "has": "piano" },
     { "thing": "piano-stool", "x": 218, "y": 117, "size": 6, "has": "piano" },
     { "thing": "dummy-playing", "x": 218, "y": 117.5, "has": "dummy" },

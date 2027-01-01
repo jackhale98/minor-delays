@@ -47,7 +47,7 @@ December 30, 2026. The site opens on the front page, and Play starts the real ga
 **This is made, and isn't in the game yet:**
 
 - *Waiting for its line:* the Green Line's curves. The owner has played them and they're fine.
-- *Waiting for the customer at Downtown Crossing:* the Red Line, with real trains to all 22 stations and to both ends, where it splits at JFK/UMass. It has its own plain platform in the tunnels, and its own cars, with a fridge, an office chair and a mattress loose in them. Two of the cars have no seats, as two really did. Its growth got into the boxes, and that's what it wears. You can only get to it on the test page. The stations' own fights are still to come.
+- *Waiting for the customer at Downtown Crossing:* the Red Line, with real trains to all 22 stations and to both ends, where it splits at JFK/UMass. It has its own plain platform in the tunnels, and its own cars, with a fridge, an office chair and a mattress loose in them. Two of the cars have no seats, as two really did. Its growth got into the boxes, and that's what it wears. South Station has a fight of its own, in a room behind the big clock, and you have to keep winding it. You can only get to it on the test page. The stations' own fights are still to come.
 - *Waiting for its turn:* two Green Line streets, which are drawn.
 
 **Next:** [Work under way](WORK.md) has the sections in order, and who's on what.
@@ -679,7 +679,7 @@ The Blue Line's rule holds here too: a fight has to make sense where it is. Abou
 
 ### What you'd recognize at each Red Line station
 
-The owner agreed to all of it on December 29, 2026: the stations, the ride, the bosses and the docks. None are built. Each fact was read on the page it links to.
+The owner agreed to all of it on December 29, 2026: the stations, the ride, the bosses and the docks. South Station and Charles/MGH are built, and the rest aren't. Each fact was read on the page it links to.
 
 Fights that aren't on the platform, because of the rule that a fight has to make sense where it is:
 
@@ -706,7 +706,7 @@ Fights that aren't on the platform, because of the rule that a fight has to make
 | Charles/MGH | [A 14-story tower was proposed for the top of the station. It was never built](https://en.wikipedia.org/wiki/Charles/MGH_station) | It got built. You're in the elevator, and it stops at five of its floors: an office, a pool, a party, a store room full of lamps and the roof. Be charged up and in front when the doors open, because for a moment one hit goes through everybody in the doorway. | A model of the tower. It's in the living room at State until Main street's built |
 | Park Street | [Each Red Line track has a platform on both sides](https://en.wikipedia.org/wiki/Park_Street_station_(MBTA)) | Cut through the train. If you're out the far side before it goes, it leaves with whatever was behind you. | A pool table. In the 1970s a longtime employee said the place looked like a billiard parlor |
 | Downtown Crossing | [The Basement marked things down by the date: 25 percent off, then 50, then 75. After that they went to charity](https://en.wikipedia.org/wiki/Filene's_Basement) | Everything's got a tag on it, growth too. The longer it's been on the floor, the less it takes to finish, and more keeps coming down the stairs. | The coat rack |
-| South Station | [The clock is the biggest in New England that's still wound by hand](https://en.wikipedia.org/wiki/South_Station) | Let it run down and everything stops but you. Your shots hang in the air until you wind it. | Bowling pins |
+| South Station | [The clock is the biggest in New England that's still wound by hand](https://en.wikipedia.org/wiki/South_Station) | Let it run down and everything stops but you. Your shots hang in the air until you wind it, and then it all lands at once. Just wound it races, so whatever you missed comes at you fast. | Bowling pins. They're in the living room at State until Main street's built |
 | Broadway | [In the 1930s they tried growing mushrooms in the empty streetcar tunnel](https://en.wikipedia.org/wiki/Broadway_station_(MBTA)) | Whatever you finish off comes up as a mushroom, taller than you are. Bump one and it puffs, and you can't see a thing. | Mushrooms |
 | Andrew | [Fourteen steel boxes of things collected from riders in 1993 hang over the tracks. They're to be opened in 2068](https://en.wikipedia.org/wiki/Andrew_station) | Growth isn't after you. It wants the lids off. You're paid for every box that's still shut. | One of the boxes. It stays shut |
 | JFK/UMass | [Trains toward Boston come in on two different platforms, and a lit sign in the lobby says which is next](https://en.wikipedia.org/wiki/JFK/UMass_station) | They're all in the lobby watching the sign. When it lights, the whole crowd goes for that platform at once. | Library cart |

@@ -8,7 +8,7 @@ import { body, FLAT, keepOff, walk } from '../rules/boss.ts';
 import { atPlatform, DASH, dashes, SPEED } from '../rules/fight.ts';
 import { aloft, guarded, hookable } from '../rules/habits.ts';
 import { clamp, gift, idle } from '../rules/hits.ts';
-import { helps, offered, raises, shielded, soon, worth } from '../rules/parts.ts';
+import { helps, raises, shielded, soon, stills } from '../rules/parts.ts';
 import { holding } from '../rules/parts/doors.ts';
 import { heads } from '../rules/parts/swings.ts';
 import { random } from '../rules/random.ts';
@@ -16,7 +16,7 @@ import { brakes, drumOf, LANE } from '../rules/runaway.ts';
 import type { Boarding, Shift } from '../rules/shift.ts';
 import { beside, edge, fromWater, inside, nearLine, parted, rim } from '../rules/surroundings.ts';
 import { trackOf } from '../rules/track.ts';
-import { Explorer, press } from './explorer.ts';
+import { Explorer, press, presses } from './explorer.ts';
 import { best, stops, wastes } from './heavy.ts';
 import { heavy } from '../rules/heft.ts';
 
@@ -143,11 +143,13 @@ export class Bot {
 		// Somewhere she'd do well to stay, and whether she's there. Nothing that walks comes in after her, so she needn't step out of its way.
 		// With something heavy that's no use for long, unless a dash from there would get to what everything's coming out of.
 		const nests = awake.filter((e) => content.enemies[e.kind]!.rooted && !above(e) && !fed({ fight: f }, e)), gets = (h: { x: number; y: number }) => !maul || !nests.length || nests.some((e) => apart(e, h) < HEAVY.gets);
-		const help = helps({ content, run, fight: f }).filter((h) => h.must || (this.uses && (h.hits || gets(h)))), stay = help.find((h) => h.about), kept = !!stay && apart(stay, p) < 2;
+		const help = helps({ content, run, fight: f }).filter((h) => (h.must ? !(h.early && this.uses) : this.uses && (h.hits || gets(h)))), stay = help.find((h) => h.about), kept = !!stay && apart(stay, p) < 2;
 		const flee = (from: { x: number; y: number }, by: number) => { const d = apart(from, p) || 1; x += (p.x - from.x) / d * by; y += (p.y - from.y) / d * by; };
 		const sidestep = (o: { x: number; y: number }, vx: number, vy: number, by: number) => { const side = Math.sign((p.x - o.x) * vy - (p.y - o.y) * vx) || 1; x += vy * side * by; y -= vx * side * by; };
 		let dropping = false, stands = false, across = false, past: { x: number; y: number } | null = null;
-		for (const e of awake) {
+		// Nobody has to get out of the way of anything that's stopped.
+		const halts = stills({ content, run, fight: f });
+		if (!halts) for (const e of awake) {
 			const d = apart(e, p), { behavior: b } = content.enemies[e.kind]!;
 			// What's overhead only matters once it has picked a spot, and then she has to be off it.
 			if (above(e)) { if (b.do === 'hang' && e.stage === 1 && Math.hypot(e.ax - p.x, e.ay - p.y) < b.reach + 7) { flee({ x: e.ax, y: e.ay }, 160); dropping = true; } continue; }
@@ -210,7 +212,7 @@ export class Bot {
 			const [clear = middle] = sweeps.flatMap(({ from, to }) => [from, to]).filter((at) => at > highest.y && at < f.bottom - 3 && !on(at).length).sort((a, b) => Math.abs(a - p.y) - Math.abs(b - p.y));
 			if (!nerve || Math.min(...on(p.y).map(({ here }) => here)) < down(p.y, clear)) { dropping = true; y += Math.sign(clear - p.y) * 160; }
 		}
-		for (const o of f.spits) if (apart(o, p) < 40) sidestep(o, o.vx, o.vy, 0.9);
+		if (!halts) for (const o of f.spits) if (apart(o, p) < 40) sidestep(o, o.vx, o.vy, 0.9);
 		for (const spark of f.sparks) if (apart(spark, p) < 34) flee(spark, 60);
 		if (!boots) for (const t of f.things) if (sparks(t) && inside(t, p)) flee(t, 120);
 		// With something about that makes water live, she stays out of it.
@@ -267,7 +269,7 @@ export class Bot {
 			// With something heavy, a dash is how it hits anything.
 			const hits = maul && ready && !help.some((h) => h.must) && !threat && !p.heft && !f.boss?.riding && p.charge >= HEAVY.charge ? best({ content, run, fight: f }, maul, boots, this.uses, (at) => due({ content, run, fight: f }, at) < HEAVY.until) : null;
 			if (hits && hits.does >= Math.min(HEAVY.does, near?.health ?? 0)) return { x: hits.x, y: hits.y, dash: true };
-			act.dash = ((close < 22 && !kept) || across) && ready;
+			act.dash = ((close < 22 && !kept && !halts) || across) && ready;
 			if (charge && !threat && Math.abs(charge.x - p.x) < 16 && p.y - f.top < 46) return { x: (charge.x - p.x) / 46, y: -1, dash: true };
 			// Bait that's drawn a few of them in is worth a dash, if that's what sets it off.
 			const { bait } = f;
@@ -277,7 +279,7 @@ export class Bot {
 			act.bait = (f.growth.length > 4 || !!body(f)) && p.baitWait <= 0;
 		}
 		// Where the room says she'd do well to stand, if it can still get there and nothing's in its way. It shoots from there until it's time.
-		const spot = !threat && close > 20 ? help.find((h) => !h.about && !h.dash && apart(h, p) / SPEED.walk < h.left) : undefined;
+		const spot = !threat && (halts || close > 20) ? help.find((h) => !h.about && !h.dash && apart(h, p) / SPEED.walk < h.left) : undefined;
 		const over = spot && heads({ content, run, fight: f }, spot);
 		if (over) return { ...act, ...over, dash: p.dashing <= 0 && dashes({ content, run, fight: f }) > 0 };
 		if (spot && this.#pushed <= 10 && this.#aside <= 0) {
@@ -323,8 +325,7 @@ export function buttons(shift: Shift, { uses }: Bot): void {
 	const { run, content } = shift, { fight } = run, does = shift.near?.does;
 	if (does === 'lock' && !fight!.key && ends(fight!)) shift.lock();
 	if (does !== 'press') return;
-	const s: Sim = { run, content, fight: fight! }, button = (uses || helps(s).some((h) => h.must)) && offered(s);
-	if (button && worth(s, button.here)) shift.press();
+	if (presses({ run, content, fight: fight! }, uses)) shift.press();
 }
 
 export interface Result { /** Whether it lit the station it was sent to, and whether it then got home. */ won: boolean; home: boolean; stuck: boolean; stops: number; health: number; seconds: number; hurtBy: Record<string, number> }
