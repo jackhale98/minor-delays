@@ -16,12 +16,18 @@ const LEVER = { long: 27, over: 21, up: 6 };
 const SHAKES = 1.1, SHOWS = 0.45;
 /** Whoever's waiting to come across: how far up their eyes are from the edge, and how often they blink. */
 const WAITS = { up: 13, blinks: 2.7 };
+/** A hit on a nest that hums lands twice over: a star in the pipe's color, and another one this long after. How long each one shows, how big it is, and where the two are. One nest has no more than one pair at a time. */
+const TWICE = { after: 0.09, shows: 0.2, size: 10, at: [[-7, -20], [8, -9]] as const };
 const eased = (n: number) => 1 - (1 - n) * (1 - n);
 
 export const draw: Draw<Doing> = ({ g, art, sprites, calm, comes }) => {
 	const { palette } = art, ink = (i: number) => palette[INKS[i % INKS.length]!]!, put = (part: Rings, frame: string, x: number, y: number) => g.drawImage(sprites.still('things', part.draws, frame).image, Math.round(x), Math.round(y)), tall = (part: Rings, frame: string) => art.things[part.draws]!.frames[frame]!.rows.length;
 	/** How much of the swing there is to see. With a train coming in they hang still. */
 	let shown = 1, was = 0;
+	/** The nests that have just been hit while they hummed, and when. */
+	const struck = new Map<number, number>();
+	/** A star with so many points to it, as far out as it's got. */
+	const star = (color: string, x: number, y: number, r: number) => { for (let i = 0; i <= r; i++) { const w = i < r / 2 ? 2 : 1, d = Math.round(i * 0.6); for (const [dx, dy] of [[i, 0], [-i, 0], [0, i], [0, -i], [d, d], [-d, d], [d, -d], [-d, -d]] as const) block(g, i < r / 3 ? palette.w! : color, x + dx, y + dy, w, w); } };
 	const lean = ({ part, now }: Doing) => now.swing * Math.cos(now.at / part.period * Math.PI * 2) * shown;
 	const sounds = (here: Doing) => sounding(here) && shown > 0.5;
 	/** A push that didn't go with it: the lever jars against her hand. */
@@ -38,6 +44,7 @@ export const draw: Draw<Doing> = ({ g, art, sprites, calm, comes }) => {
 	};
 	const middle = (e: Growth, size: number): At => ({ x: e.x, y: e.y - (e.nest ? 15 : size * 0.7) });
 	return {
+		happen(h) { if (h.type === 'hit' && h.weak && was - (struck.get(h.id) ?? -9) > TWICE.after + TWICE.shows) struck.set(h.id, was); },
 		wall(s, here) {
 			const { part, now } = here, { fight } = s, { time } = fight, each = (part.to - part.from) / part.many, to = comes() ? 0 : 1;
 			shown = calm ? to : shown + (to - shown) * Math.min(1, Math.max(0, time - was) * 4);
@@ -80,12 +87,14 @@ export const draw: Draw<Doing> = ({ g, art, sprites, calm, comes }) => {
 		},
 		shut: ({ fight }, here, e) => !!e.nest && !rests(fight) && !hum(here, e),
 		keeps: (_, here, e) => !!hum(here, e),
-		shakes: (_, here, e) => (hum(here, e) ? Math.sin(here.now.at * 70 + e.id) * (e.nest ? 1.2 : 1) : 0),
+		shakes: (_, here, e) => (hum(here, e) ? Math.sin(here.now.at * 70 + e.id) * (!e.nest ? 1 : was - (struck.get(e.id) ?? -9) < TWICE.after * 2 ? 2.6 : 1.2) : 0),
 		glow(s, here) {
 			const { part, now } = here, { fight } = s, { player: p, time } = fight;
 			for (let i = 0; i < part.many; i++) { const ago = now.rang[i]!; if (ago < 0.7) for (const k of [0, 6]) { const r = 7 + (calm ? 8 : eased(ago / 0.7) * 30) + k; g.globalAlpha = 1 - ago / 0.7; ring(g, ink(i), part.from + (i + 0.5) * (part.to - part.from) / part.many, BEAM + 28, r, r); } }
 			g.globalAlpha = 1;
 			if (!rests(fight)) for (const e of fight.growth) { const h = hum(here, e), size = s.content.enemies[e.kind]!.size; if (!h) continue; const at = middle(e, size); waves(ink(h.pipe), at.x, at.y, e.nest ? 19 : size + 5, e.nest ? 15 : 7, time + e.id * 0.13); }
+			// What hits a nest that hums counts twice, and it's there to be seen twice.
+			if (!rests(fight)) for (const e of fight.growth) { const h = e.nest && hum(here, e), since = time - (struck.get(e.id) ?? -9); if (h) for (const [i, [dx, dy]] of TWICE.at.entries()) { const ago = since - i * TWICE.after; if (ago >= 0 && ago < TWICE.shows) star(ink(h.pipe), Math.round(e.x + dx), Math.round(e.y + dy), calm ? TWICE.size : Math.round(TWICE.size * (0.5 + eased(ago / TWICE.shows) / 2))); } }
 			// What came of a push is at the end of the lever: light going out from it, or two bits knocked off.
 			const at = offers(s, here), { last } = now;
 			if (!at || !last || last.ago > SHOWS || Math.abs(p.x - at.x) > 60) return;
