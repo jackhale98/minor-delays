@@ -40,7 +40,7 @@ export function stationsFor(content: FightContent, lines: Lines, home: string, r
 }
 /** Every room there's a way to look at, by what kind it is. */
 export function roomsIn(content: FightContent, lines: Lines, home: string): { kind: string; rooms: { id: string; name: string }[] }[] {
-	const all = Object.keys(content.rooms).filter((id) => { const { kind, hidden } = content.rooms[id]!; return (kind === 'home' && !hidden) || kind === 'platform' || kind === 'passage' || overrun(content, id) || stationsFor(content, lines, home, id).length; });
+	const all = Object.keys(content.rooms).filter((id) => { const { kind } = content.rooms[id]!; return kind === 'home' || kind === 'platform' || kind === 'passage' || overrun(content, id) || stationsFor(content, lines, home, id).length; });
 	return [...new Set(all.map((id) => content.rooms[id]!.kind))].map((kind) => ({ kind: say(kind), rooms: all.filter((id) => content.rooms[id]!.kind === kind).map((id) => ({ id, name: say(id) })) }));
 }
 
@@ -104,11 +104,11 @@ export function lots(fight: Pick<Fight, 'does'>): { id: string; name: string }[]
 
 /** Puts her in a room the way the game would. */
 export function stage(all: FightContent, from: Omit<Start, 'line' | 'home'>, home: { line: string; station: string }, look: Look): Shift {
-	const whole = spare(all, look), { kind } = whole.rooms[look.room]!, content = kind === 'car' ? whole : only(whole, look.room), first = overrun(whole, look.room), its = kind === 'home' ? look.room : later(whole, look.room), start = { ...from, line: (its && whole.rooms[its]!.line) || home.line, home: home.station, won: first ? undefined : its ? [its] : wonFor(whole, home.line, Object.keys(from.lines).find((id) => from.lines[id]!.stations.includes(look.at)) ?? home.line), alerts: [], weapon: look.weapon || from.weapon };
+	const whole = spare(all, look), { kind } = whole.rooms[look.room]!, content = kind === 'car' ? whole : only(whole, look.room), first = overrun(whole, look.room), its = kind === 'home' ? look.room : later(whole, look.room), station = (its && whole.rooms[its]!.at) || home.station, start = { ...from, line: (its && whole.rooms[its]!.line) || home.line, home: station, won: first ? undefined : its ? [its] : wonFor(whole, home.line, Object.keys(from.lines).find((id) => from.lines[id]!.stations.includes(look.at)) ?? home.line), alerts: [], weapon: look.weapon || from.weapon };
 	// If it's another line's room, or on that line, she came through the gate to it.
 	if (its && its !== roomFor(whole, home.line)) start.opened = gatesOf(whole, its);
 	if (look.power === USUAL) start.owns = [...start.owns ?? [], ...owned(content, usualFor(whole, start.lines, home.station, look, start.weapon).bought, start.weapon)];
-	const shift = Shift.start(content, { ...start, lights: kind !== 'platform', lit: first ? [] : [home.station] }), { run } = shift;
+	const shift = Shift.start(content, { ...start, lights: kind !== 'platform', lit: first ? [] : [station] }), { run } = shift;
 	if (first || kind === 'home' || kind === 'platform') return shift;
 	if (kind === 'passage') { enter(content, run, look.room, home.station).fight.player.x = 60; return shift; }
 	const line = whole.rooms[look.room]!.line ?? Object.keys(run.lines).find((id) => run.lines[id]!.platforms[look.at])!;
