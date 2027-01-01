@@ -4,6 +4,8 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Jan 1, 2027 | The switchboard's new rounds go in the game, and everything that goes in one cut counts together | The owner likes the new rules. Some powers took so long over theirs that it started a new count, and that could spoil what somebody was building up to |
+| Jan 1, 2027 | The Reading Express stays, and its middle stage gets an idea of its own | The owner played it. The last stage is fun once you get the rhythm, and the middle one is very like the first |
 | Jan 1, 2027 | The customer's fight is good, so it gets its finished drawings | The owner played it. Two people new to it had before that. The first never got past 25 percent off, because a fall did so little, so now a fall does most of the work and the shooting does the rest |
 | Jan 1, 2027 | The boss that opens the Red Line is a customer in the bargain basement: four growths on each other's shoulders in one long coat and a hat. There's one fewer in it at every markdown | The owner picked it from three, over a stack of televisions and a cash register. Somebody new got the joke at once but found it too small and harmless to fight, so it's drawn much bigger |
 | Dec 31, 2026 | The switchboard asks which way you're going before anything starts, and only your own train puts it away | The owner asked whether a train the other way would kick somebody out of it. It did, unless they'd tapped a row on the sign, and nothing said to |
