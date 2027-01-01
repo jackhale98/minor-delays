@@ -102,6 +102,23 @@ describe('up in the roof', () => {
 			expect(f(s).boss!.roost!.down).toBeTruthy();
 		}
 	});
+	test.each(Object.keys(fightContent.weapons).filter((id) => fightContent.weapons[id]!.lands?.some((part) => part.do === 'slam')))('what the %s does to the floor gets up to the glass over her, whichever way she brings it down, and to no other', (weapon) => {
+		const swing = Math.max(...fightContent.weapons[weapon]!.standing!.flatMap((part) => (part.do === 'swing' ? [part.damage] : [])));
+		for (const act of [STILL, { ...STILL, special: true }, { ...STILL, x: 1, dash: true }]) for (const off of act.x ? [-25, 0] : [-25, 0, 25]) {
+			const s = up([TOOL]), { bay } = f(s).boss!.roost!, { x, y } = lightOf(f(s), roof(s).part, bay), p = f(s).player, glass = () => roof(s).now.bays.map(({ id }) => f(s).growth.find((e) => e.id === id)!.health);
+			s.run.weapon = weapon;
+			calm(s);
+			run(s, 0.1);
+			const was = glass();
+			// All the way wound, and nothing from the short swings. A dash sets off far enough back to end up in the light.
+			stand(s, { x: x + off - (act.x ? 45 : 0), y });
+			Object.assign(p, { charge: 1, wound: true, still: 0, dashWait: 0, specialWait: act.special ? 0 : 9 });
+			for (let i = 0; i < 40; i++) { p.fire = 9; s.step(i ? STILL : act); }
+			const took = glass().map((n, i) => was[i]! - n);
+			expect(took[bay], `${JSON.stringify(act)} from ${off}`).toBeGreaterThan(swing);
+			expect(took.filter((n) => n)).toHaveLength(1);
+		}
+	});
 	test('the first glass she breaks is over it: she\'s in its light when she takes the tool, and it stays there till then', () => {
 		const s = there(), { x, y, reach } = use('tool');
 		for (const off of [-reach / 2, 0, reach / 2]) expect(within({ x: x + off, y }, lightOf(f(s), roof(s).part, f(s).boss!.roost!.bay))).toBe(true);
