@@ -23,7 +23,7 @@
     }
   ],
   "uses": [
-    { "does": "up", "x": 14, "y": 122, "reach": 20 },
+    { "does": "up", "x": 14, "y": 134, "reach": 20 },
     { "does": "read", "x": 160, "y": 98, "reach": 24 },
     { "does": "take", "x": 268, "y": 112, "reach": 18 },
     { "does": "tool", "x": 160, "y": 150, "reach": 24 }
