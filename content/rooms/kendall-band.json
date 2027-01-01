@@ -1,0 +1,105 @@
+{
+  "kind": "station",
+  "at": "place-knncl",
+  "width": 560,
+  "top": 66,
+  "bottom": 174,
+  "dark": 0.52,
+  "start": {
+    "x": 280,
+    "y": 140
+  },
+  "joins": [
+    {
+      "enemy": "small-fry",
+      "share": 0.3
+    }
+  ],
+  "nests": {
+    "enemy": "nest",
+    "from": [
+      0,
+      0,
+      0,
+      3
+    ],
+    "still": true,
+    "perMinute": 3,
+    "at": [
+      {
+        "x": 232,
+        "y": 112
+      },
+      {
+        "x": 470,
+        "y": 120
+      },
+      {
+        "x": 336,
+        "y": 120
+      },
+      {
+        "x": 90,
+        "y": 120
+      }
+    ]
+  },
+  "does": [
+    {
+      "do": "rings",
+      "from": 180,
+      "to": 380,
+      "many": 8,
+      "levers": [
+        {
+          "x": 150,
+          "y": 118
+        },
+        {
+          "x": 410,
+          "y": 118
+        }
+      ],
+      "period": 1.7,
+      "fades": 0.035,
+      "first": 6,
+      "each": 4,
+      "warns": 1.6,
+      "crowd": 4,
+      "hums": 3,
+      "hurts": 5,
+      "nests": 5,
+      "button": "Push",
+      "shut": 0.4,
+      "times": 2,
+      "grows": 2
+    }
+  ],
+  "things": [
+    {
+      "thing": "column",
+      "x": 150,
+      "y": 116
+    },
+    {
+      "thing": "column",
+      "x": 280,
+      "y": 116
+    },
+    {
+      "thing": "column",
+      "x": 410,
+      "y": 116
+    },
+    {
+      "role": "page",
+      "x": 280,
+      "y": 116.5
+    },
+    {
+      "role": "keep",
+      "x": 516,
+      "y": 100
+    }
+  ]
+}
