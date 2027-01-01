@@ -169,6 +169,8 @@ export function cross(content: FightContent, run: Run): void {
 	// Buses are for the line she was on. Whoever has the alerts says what there is on this one.
 	if (to.line !== run.at.line) run.buses = [];
 	run.at = stand(run.lines, to.line!, to.at ?? run.home);
+	// A trip starts from whichever of them she gets on at.
+	run.been = [run.at.station];
 	if (!lit) setAside(content, run);
 	const s = enter(content, run, lit ? arch!.to : to.before!, run.at.station, { ...(!onward(held, way) && { held }), ...(lit && { nextWave: 5 }) });
 	Object.assign(s.fight.player, kept, way ? { x: way === 'right' ? x - OUT : x + OUT, y, face: way === 'right' ? -1 : 1 } : { x, y: y + OUT, face: x < s.fight.width / 2 ? 1 : -1 });
