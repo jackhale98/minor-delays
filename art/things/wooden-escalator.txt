@@ -8,7 +8,7 @@
 foot 1
 rise 1
 bright 1
-hides 80
+hides 110
 climbs 82 -8 7 5
 
 [whole]
