@@ -27,8 +27,10 @@ export interface BoardRow extends Departure {
 	gap: number;
 	/** The usual gap at that hour, going the same way, from the timetable. */
 	usual: number;
-	/** It's the first train after a night, or after a long stretch with no service. */
+	/** It's the first train to where it goes after a night, or after a long stretch with no service. Where a line forks there's one for each branch. */
 	first: boolean;
+	/** It's the first train this way to anywhere since the night, so until it's come nothing's run. */
+	opens: boolean;
 	/** How much growth has boarded: the longer the gap against the usual one, the more. */
 	load: Load;
 }

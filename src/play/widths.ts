@@ -8,6 +8,14 @@ const THUMB = 48, LEAST = 13;
 /** How many stretches from a train it's all as wide as that, and how many more until it's as narrow as the rest. */
 const NEAR = 2.5, FADES = 1;
 
+/** How long it takes to put a thumb where a switch was seen to be, in seconds. */
+const AIMS = 0.25;
+/** How it was a moment ago, for a press that was aimed at that. `seen` is every way it's been and since when, and whatever's older than she could mean is dropped from it. */
+export function aimed<T>(seen: { at: number; is: T }[], now: number): T {
+	while (seen[1] && seen[1].at <= now - AIMS) seen.shift();
+	return seen[0]!.is;
+}
+
 /** How much each stretch is by her trains, from 0 to 1. It goes by where they are and not by which stretch they're on, so it moves as slowly as they do. */
 export function near(line: readonly Stretch[], trains: readonly { on: number; at: number }[]): number[] {
 	const out = line.map(() => 0);
