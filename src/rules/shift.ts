@@ -375,8 +375,8 @@ export class Shift {
 		this.#shown = true;
 		const way = this.#up(fight)?.way, there = !!this.stairs;
 		if (!way || fight.things.some((t) => t.kind === way.thing) === there) return;
-		if (!there) { fight.things = fight.things.filter((t) => t.kind !== way.thing); return; }
-		place(this.#sim, way.thing, way.x, way.y, undefined, null, way.box);
+		if (!there) { fight.things = fight.things.filter((t) => t.kind !== way.thing && t.kind !== way.sign?.thing); return; }
+		for (const { thing, x, y, box } of way.sign ? [way, way.sign] : [way]) place(this.#sim, thing, x, y, undefined, null, box);
 		keepOut(this.#sim, fight.player, 4);
 	}
 	/** Up to the street and onto the bus that's standing there. It leaves as soon as she's on. `seconds` is what the train would take. */

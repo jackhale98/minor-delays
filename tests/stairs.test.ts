@@ -59,8 +59,9 @@ test('walking straight into the stairs up to the buses takes her up', () => {
 	const at = 'place-wondl', { from } = near(at), s = start(RIVET, { ...from, lit: [...from.lit, at], lights: true, buses: [[]] }, fightContent);
 	getOffAt(s, at);
 	quiet(s);
-	const up = stairs(s).find((t) => t.kind === 'street-stairs')!;
-	for (const y of [up.box![1] + 12, up.box![3] - 4]) {
+	const up = stairs(s).find((t) => t.kind === 'street-stairs')!, sign = f(s).things.find((t) => t.kind === 'street-stairs-sign')!;
+	// The way in is under the sign, which she walks in front of.
+	for (const y of [sign.box![3] + 6, up.box![3] - 4]) {
 		walk(s, STILL, 0.1);
 		stand(s, up.box![2] + 50, y);
 		expect([y, walk(s, push(-1)), s.near?.does]).toEqual([y, true, 'bus']);
@@ -74,6 +75,24 @@ test('nothing else claims the floor in front of the stairs at home', () => {
 	for (const { kind, box } of found) {
 		const [left, , right] = box!, x = left > 0 ? left - 20 : right + 4;
 		for (let y = 116; y <= 160; y += 4) for (let dx = 0; dx <= 16; dx += 4) { stand(s, x + dx, y); expect(s.near?.does, `${kind} ${x + dx}, ${y}`).toBeUndefined(); }
+	}
+});
+
+test('nowhere she can get to is behind the sign by the stairs up to the buses', () => {
+	const at = 'place-wondl', { from } = near(at), s = quiet(start(RIVET, { ...from, lit: [...from.lit, at], lights: true, buses: [[]] }, fightContent));
+	getOffAt(s, at);
+	quiet(s);
+	const [left, , right, foot] = f(s).things.find((t) => t.kind === 'street-stairs-sign')!.box!;
+	// From all along the platform beside it, straight and on the slant, then up and along against the back.
+	for (let from = f(s).top + 4; from < f(s).bottom; from += 4) for (const way of [push(-1), push(-1, -1), push(-1, 1)]) {
+		stand(s, right + 60, from);
+		walk(s, STILL, 0.1);
+		for (const then of [way, push(0, -1), push(-1), push(0, 1), push(1), push(0, -1)]) for (let t = 0; t < 50; t++) {
+			quiet(s);
+			s.step(then);
+			const p = f(s).player;
+			if (p.x > left && p.x < right && p.y < foot) expect.fail(`from ${from} she got to ${p.x}, ${p.y}`);
+		}
 	}
 });
 
