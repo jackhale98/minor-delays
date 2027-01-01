@@ -5,6 +5,7 @@ import { addressOf, asked, fits, type Look, Looking, HOME as AT_HOME, NONE, powe
 import { bouts, kitFor } from '../src/bots/fights.ts';
 import { owned } from '../src/play/trial.ts';
 import { STEP } from '../src/rules/fight.ts';
+import { homeRooms, roomFor, unlockable } from '../src/rules/home.ts';
 
 const HOME = home.station, own = { line: home.line, station: HOME };
 const from = { seed: 3, weapon: 'rivet-gun', kind: 'day', lines: Object.fromEntries([...lines].map(([id, folder]) => [id, rails(folder)])), lit: [HOME], tools: Object.keys(content.tools) };
@@ -29,6 +30,15 @@ test('every room can be found from a station, or from home or the way there, and
 	const first = (id: string) => roomsWhere(content, lines, HOME, id)[0]!.id;
 	expect([first('place-forhl'), first('place-welln'), first('place-tumnl'), first('place-sdmnl')]).toEqual(['glass-hall', 'dump', 'half-wired', 'racetrack']);
 	for (const at of stations) expect(go(look({ room: first(at), at }), 2).fight!.lights).not.toBe('on');
+});
+test('a room on the far side of a gate has the gate open behind her', () => {
+	// With the gate still shut she'd be told her key opens it, from the wrong side.
+	for (const room of homeRooms(content).filter((id) => id !== roomFor(content, home.line))) {
+		const run = go(look({ room }), 2);
+		expect([room, unlockable({ content, run, fight: run.fight! })]).toEqual([room, []]);
+	}
+	const run = go(look({ room: 'home' }), 2);
+	expect(unlockable({ content, run, fight: run.fight! })).toEqual(['gallery']);
 });
 test('an address opens what it says, and anything it gets wrong is as it is in the game', () => {
 	const one = look({ room: 'car-beach', at: 'place-rbmnl', hour: 'night', weapon: 'third-rail-coil', growth: 'crawler', power: 'grudge' });
