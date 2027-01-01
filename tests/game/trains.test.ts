@@ -405,7 +405,13 @@ describe.each([...lines.values()].filter(({ line }) => line.runs).map((l) => [l.
 		expect(game.wake()).toBe(true);
 		right(to);
 		Object.assign(peek(game), { at: { ...peek(game).at, station: own }, phase: 'fork' });
-		game.shift!.getOff();
+		await until(() => game.screen === 'fork', 5);
+		// Nothing's been built there yet, and it's still home.
+		const card = await reads('Between', game);
+		expect(card).toContain(' Home ');
+		expect(card).toContain(', home');
+		expect(card).not.toMatch(/dark|fight/);
+		game.getOff();
 		expect(peek(game).end).toBe('home');
 		await until(() => game.screen === 'end', 10);
 		game.quit();
