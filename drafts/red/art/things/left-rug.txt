@@ -1,0 +1,18 @@
+# A rug, rolled and tied and put down by a post on moving day.
+
+foot 1
+
+[whole]
+..............cccc...............................kkk..
+.kkkkkkkkkkkkkkcckkkkkkkkkkkkkkkkkcckkkkkkkkkkkkk&&&k.
+.k!!!!HH!!H!!!!cc!!!!!!!!!!!!!!!!!cc!!!!!H!!HH!k&&&&k.
+.k!!!!HH!!H!!!!cc!!!!!!!!!!!!!!!!!cc!!!!!H!!HH!kHHHH&k
+.k&&&&HH&&H&&&&cc&&&&&&&&&&&&&&&&&cc&&&&&H&&HHkH&&&&Hk
+.k&&&&HH&&H&&&&cc&&&&&&&&&&&&&&&&&cc&&&&&H&&HHkH&HH&Hk
+.k&&&&HH&&H&&&&cc&&&&&&&&&&&&&&&&&cc&&&&&H&&HHkH&Hk&Hk
+.k&&&&HH&&H&&&&cc&&&&&&&&&&&&&&&&&cc&&&&&H&&HHkH&HH&Hk
+.k&&&&HH&&H&&&&cc&&&&&&&&&&&&&&&&&cc&&&&&H&&HHkH&&&&Hk
+.k@@@@HH@@H@@@@cc@@@@@@@@@@@@@@@@@cc@@@@@H@@HH@kHHHH&k
+.k@@@@HH@@H@@@@cc@@@@@@@@@@@@@@@@@cc@@@@@H@@HH@k&&&&k.
+.kkkkkkkkkkkkkkcckkkkkkkkkkkkkkkkkcckkkkkkkkkkkkk&&&k.
+.................................................kkk..

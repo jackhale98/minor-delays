@@ -3,7 +3,7 @@
 Nothing here is in the game. The folders are laid out like the project's own, so a file moves to the same path when it's wanted.
 
 - `colors.txt`: what the line adds to `art/palette.txt` and `art/shades.txt`. The paint leans to orange and growth leans to purple. In the dark it goes brown, and growth doesn't.
-- `art/places/red-plain/`: a plain platform. The game draws every line's plain platform in code, so using this one needs a way for a line to have a folder of its own. The sign is 86 wide, so the longest names need a longer one.
+- `art/places/red-plain/`: a plain platform. The game has this one now, for the stations in the tunnels.
 - `art/places/red-car/`: the car. Its pieces have the Orange car's names and sizes, so `art/places/orange-car/kit.json` fits. `folded` is a bay with the seats taken out. It's drawn from memory and not from a photo.
 - `art/things/`: the post, the seats, and the three things that roll.
 - `art/shells/`: what growth wears. They have every pose the crawler, lamp-eater, door-holder and feeder ask for, and go on with the code that's there now. In `content/lines/red/places.json` they're `"crawler": "box"`, `"lamp-eater": "lampshade"`, `"door-holder": "fridge-door"` and `"feeder": "power-strip"`.
@@ -33,6 +33,29 @@ Nothing here is in the game. The folders are laid out like the project's own, so
   | `in-a-heap` | When it's hurt. They're dazed, not beaten, and one's already feeling for the coat |
 
   The poses are only drawn at full price. The signs on the wall say the same as the ticket: SALE, then 25% OFF, 50% OFF and 75% OFF.
+
+## The plain platform out of doors
+
+`art/places/red-open/` is what the line's ten stations in the open show until they've rooms of their own. Its `kit.json` has a layout for each station, by its id. The things in it are in `art/things/`: the post is `column-red-open`, and what's been left is `left-plant`, `left-cage`, `left-tv` and `left-rug`. `art/places/red-car/windows.json` says what's behind it, and borrows the sky and the town from the Orange Line's car. All of it is on the branch `claude/red-outdoors` too, with the code it needs.
+
+What's across the track comes in pieces 130 wide, one between each two posts, in any order: `railroad`, `across` and `across-bench` (the railroad's own platform), `bridge` (the foot of a footbridge), `bank`, `brick`, `brick-pipe`, `screen` and `railing`. The last two are for up on a viaduct. Over her there's the canopy, `roof`, which can stop, start or have a hole in it, or `slab`, which is the underneath of a garage. The floor's concrete edged with brick, or brick edged with concrete. Don't mix those two on one platform. A sign only goes where there's nothing behind it to cover.
+
+| Station | Across the track | What's been left |
+| --- | --- | --- |
+| Braintree | railroad, footbridge, armchair, railroad | rug, plant |
+| Quincy Adams | railroad, brick, bench, brick, under a garage | birdcage |
+| Quincy Center | brick, armchair, railroad, brick, under a garage | plant, television |
+| Wollaston | bank, railroad, bank, bench | television |
+| North Quincy | railroad, armchair, railroad, footbridge | plant |
+| Ashmont | bank, brick, brick, railroad | birdcage, rug |
+| Savin Hill | footbridge, railroad, railroad, bank | rug |
+| JFK/UMass | bench, railroad, brick, railroad | birdcage, television |
+| Fields Corner | railing, screen, railing, screen | plant, rug |
+| Charles/MGH | screens all along | television |
+
+- **Known, from reading about them:** the railroad's single track runs beside North Quincy, Wollaston and Quincy Center, which all opened in 1971, and there's a railroad platform at Quincy Center. Quincy Adams is under its garage, and Quincy Center was too. Wollaston's on a low bank, and its canopy only covered the middle. Charles/MGH is up in the air at the end of the bridge. Ashmont's below the street. JFK/UMass has patched concrete, brick piers and a roof with a red edge.
+- **Guessed:** the brick floors, the post, the shape of the fences and the walls, the bank at Savin Hill, and that Fields Corner is up on a viaduct with flat roofs beside it.
+- **Something to read:** the shared room has its spot on the floor, so it's a sheet, or a journal on a crate or a drum. `notice-board-small` fits the post as it's drawn, and needs the spot moved to the post.
 
 ## The customer, finished
 

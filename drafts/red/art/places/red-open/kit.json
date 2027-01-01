@@ -1,0 +1,102 @@
+{
+  "place-nqncy": {
+    "width": 560,
+    "floor": ["floor-2", "floor-1", "floor-1"],
+    "past": {"left": ["low-past-left"], "right": ["low-past-right"]},
+    "looks": {"column": "column-red-open"},
+    "bays": [["low-first"], ["railroad", "roof-left"], ["across", "roof", "lamp"], ["railroad", "roof", "lamp"], ["bridge", "roof-right"], ["low-last"]],
+    "also": [{"draw": "sign", "x": 296, "y": 19}],
+    "stands": [{"draw": "left-plant", "x": 108, "y": 123}],
+    "working": []
+  },
+  "place-shmnl": {
+    "width": 560,
+    "floor": ["floor-1", "floor-2"],
+    "past": {"left": ["low-past-left"], "right": ["low-past-right"]},
+    "looks": {"column": "column-red-open"},
+    "bays": [["low-first"], ["bridge", "roof-left"], ["railroad", "roof", "lamp"], ["railroad", "roof", "lamp"], ["bank", "roof-right"], ["low-last"]],
+    "also": [{"draw": "sign", "x": 296, "y": 19}],
+    "stands": [{"draw": "left-rug", "x": 242, "y": 117}],
+    "working": []
+  },
+  "place-jfk": {
+    "width": 560,
+    "floor": ["floor-1", "floor-2", "floor-1"],
+    "past": {"left": ["low-past-left"], "right": ["low-past-right"]},
+    "looks": {"column": "column-red-open"},
+    "bays": [["low-first"], ["across-bench", "roof-left"], ["railroad", "roof", "lamp"], ["brick-pipe", "roof-holed", "lamp"], ["railroad", "roof-right"], ["low-last"]],
+    "also": [{"draw": "sign", "x": 166, "y": 19}],
+    "stands": [{"draw": "left-cage", "x": 89, "y": 123}, {"draw": "left-tv", "x": 176, "y": 117}],
+    "working": []
+  },
+  "place-brntn": {
+    "width": 560,
+    "floor": ["floor-1", "floor-1", "floor-2"],
+    "past": {"left": ["low-past-left"], "right": ["low-past-right"]},
+    "looks": {"column": "column-red-open"},
+    "bays": [["low-first"], ["railroad", "roof-left"], ["bridge", "roof", "lamp"], ["across", "roof", "lamp"], ["railroad", "roof-right"], ["low-last"]],
+    "also": [{"draw": "sign", "x": 36, "y": 19}, {"draw": "sign", "x": 426, "y": 19}],
+    "stands": [{"draw": "left-rug", "x": 242, "y": 117}, {"draw": "left-plant", "x": 108, "y": 123}],
+    "working": []
+  },
+  "place-wlsta": {
+    "width": 560,
+    "floor": ["floor-2", "floor-1"],
+    "past": {"left": ["low-past-left"], "right": ["low-past-right"]},
+    "looks": {"column": "column-red-open"},
+    "bays": [["low-first"], ["bank", "roof-left"], ["railroad", "roof-holed", "lamp"], ["bank", "roof", "lamp"], ["across-bench", "roof-right"], ["low-last"]],
+    "also": [{"draw": "sign", "x": 166, "y": 19}],
+    "stands": [{"draw": "left-tv", "x": 176, "y": 117}],
+    "working": []
+  },
+  "place-asmnl": {
+    "width": 560,
+    "floor": ["floor-3"],
+    "past": {"left": ["low-past-left"], "right": ["low-past-right"]},
+    "looks": {"column": "column-red-open"},
+    "bays": [["low-first"], ["bank", "roof-left"], ["brick", "roof", "lamp"], ["brick-pipe", "roof", "lamp"], ["railroad", "roof-right"], ["low-last"]],
+    "also": [{"draw": "sign", "x": 296, "y": 19}],
+    "stands": [{"draw": "left-cage", "x": 89, "y": 123}, {"draw": "left-rug", "x": 242, "y": 117}],
+    "working": []
+  },
+  "place-qnctr": {
+    "width": 560,
+    "floor": ["floor-3"],
+    "past": {"left": ["low-past-left"], "right": ["low-past-right"]},
+    "looks": {"column": "column-red-open"},
+    "bays": [["low-first"], ["brick-pipe", "slab-left"], ["across", "slab", "lamp-slab"], ["railroad", "slab", "lamp-slab"], ["brick", "slab-right"], ["low-last"]],
+    "also": [{"draw": "sign", "x": 296, "y": 19}],
+    "stands": [{"draw": "left-plant", "x": 108, "y": 123}, {"draw": "left-tv", "x": 176, "y": 117}],
+    "working": []
+  },
+  "place-qamnl": {
+    "width": 560,
+    "floor": ["floor-2", "floor-1"],
+    "past": {"left": ["low-past-left"], "right": ["low-past-right"]},
+    "looks": {"column": "column-red-open"},
+    "bays": [["low-first"], ["railroad", "slab-left"], ["brick", "slab", "lamp-slab"], ["across-bench", "slab", "lamp-slab"], ["brick-pipe", "slab-right"], ["low-last"]],
+    "also": [{"draw": "sign", "x": 36, "y": 19}],
+    "stands": [{"draw": "left-cage", "x": 89, "y": 123}],
+    "working": []
+  },
+  "place-chmnl": {
+    "width": 560,
+    "floor": ["floor-1"],
+    "past": {"left": ["high-past-left"], "right": ["high-past-right"]},
+    "looks": {"column": "column-red-open"},
+    "bays": [["high-first"], ["screen", "roof-left"], ["screen", "roof", "lamp"], ["screen", "roof", "lamp"], ["screen", "roof-right"], ["high-last"]],
+    "also": [{"draw": "sign", "x": 166, "y": 19}, {"draw": "sign", "x": 296, "y": 19}],
+    "stands": [{"draw": "left-tv", "x": 176, "y": 117}],
+    "working": []
+  },
+  "place-fldcr": {
+    "width": 560,
+    "floor": ["floor-1", "floor-2"],
+    "past": {"left": ["high-past-left"], "right": ["high-past-right"]},
+    "looks": {"column": "column-red-open"},
+    "bays": [["high-first"], ["railing", "roof-left"], ["screen", "roof-holed", "lamp"], ["railing", "roof", "lamp"], ["screen", "roof-right"], ["high-last"]],
+    "also": [{"draw": "sign", "x": 36, "y": 19}, {"draw": "sign", "x": 296, "y": 19}],
+    "stands": [{"draw": "left-plant", "x": 108, "y": 123}, {"draw": "left-rug", "x": 242, "y": 117}],
+    "working": []
+  }
+}
