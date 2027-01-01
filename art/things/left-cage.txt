@@ -1,6 +1,8 @@
 # A birdcage on the bench, with its door open. It goes behind the bench, like the plant.
+# hides: how far to each side it covers whoever is behind it, who then shows as an outline.
 
 foot 1
+hides 11
 
 [whole]
 .........kkkk.........

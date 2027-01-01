@@ -161,6 +161,11 @@ describe('a line\'s own plain platform', () => {
 			}
 		}
 	});
+	test('has nothing left about out of doors that hides whoever\'s behind it', () => {
+		const left = [...lines.keys()].flatMap((line) => Object.values(art.rooms[openOf(line)] ?? {})).flatMap((kind) => (kind as Layout).stands ?? []);
+		expect(left.length).toBeGreaterThan(0);
+		for (const { draw } of left) expect(Number(art.things[draw]!.notes.hides?.[0] ?? 0) * 2, draw).toBeGreaterThanOrEqual(art.things[draw]!.frames.whole!.rows[0]!.length - 6);
+	});
 	test('has no two stations out of doors alike', () => {
 		for (const [id, kinds] of Object.entries(art.rooms)) if ([...lines.keys()].some((line) => openOf(line) === id)) expect(new Set(Object.values(kinds).map((k) => JSON.stringify((k as Layout).bays))).size).toBe(Object.keys(kinds).length);
 	});

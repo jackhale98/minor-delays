@@ -1,6 +1,8 @@
 # A plant somebody put down on the bench. It goes behind the bench, so only the top of it shows.
+# hides: how far to each side it covers whoever is behind it, who then shows as an outline.
 
 foot 1
+hides 18
 
 [whole]
 ....................................
