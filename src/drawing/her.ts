@@ -9,7 +9,7 @@ import { fallsShort, jetOf } from './hose.ts';
 import { block, oval } from './paint.ts';
 import type { Picture } from './picture.ts';
 import { pose, type Pose, STEPS, STRIDE } from './pose.ts';
-import { glow } from './sprites.ts';
+import { glow, type Look } from './sprites.ts';
 import { climbing, leftward, shines } from './stairs.ts';
 import { tall } from './things.ts';
 import { NOSE, spurts, type Washer } from './washer.ts';
@@ -46,10 +46,10 @@ export class Her {
 	}
 	/** What she's on her way over, if it stands up off the floor. Right up against it she's still on the floor. */
 	upon(fight: Fight): ThingHere | undefined { const { x, y } = fight.player; return fight.things.find((t) => t.box && this.pic.content.things[t.kind]!.over && !this.pic.art.things[t.kind]!.notes.laid && x > t.box[0] && x < t.box[2] && y > t.box[1] && y < t.box[3]); }
-	you(run: Run, fight: Fight, edge = false): void {
+	you(run: Run, fight: Fight, edge?: Look): void {
 		// A weapon she's just found is up over her head, so it isn't in her other hand too.
 		const p = fight.player, how = this.pose(run, fight), hurt = this.pic.holds ? 9 : this.pic.who.hurt, has = this.pic.holds === run.weapon ? '' : run.weapon;
-		if (edge) return this.pic.put(this.pic.sprites.person(PERSON, run.weapon, how, 'edge'), p.x, p.y);
+		if (edge) return this.pic.put(this.pic.sprites.person(PERSON, run.weapon, how, edge), p.x, p.y);
 		if (hurt > 0.3 && p.safe > 0 && hurt < 1.1 && !fight.over && this.pic.blink(16)) return;
 		// Going up steps, she comes up out of it.
 		const wet = this.water.deep(fight, p), up = (wet?.up ?? 7) - (fight.steps ? Math.max(0, fight.steps.path[1]![1] - p.y) * CLIMBS : 0), deep = up > 0 ? wet : null, over = this.upon(fight), her = () => this.pic.put(this.pic.sprites.person(PERSON, has, how, hurt < 0.07 && !this.pic.calm ? 'white' : 'plain'), p.x, over ? Math.min(p.y, over.y - tall(this.pic, over) + 6) : p.y);

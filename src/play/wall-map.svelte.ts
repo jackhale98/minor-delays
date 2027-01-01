@@ -44,6 +44,8 @@ export class WallMap {
 		if (id) this.picked = id;
 		this.#follow();
 	}
+	/** Goes straight to a line, with nothing picked but the stop it ends at. */
+	near(line: string): void { Object.assign(this, { up: line, picked: this.system.runs.find((r) => r.line.id === line)!.stations.at(-1)!.id, reading: false, over: null, slide: 0 }); this.#follow(); }
 	/** Goes straight to a stop on a line, with its card out. */
 	show(line: string, id: string): void { Object.assign(this, { up: line, picked: id, reading: true, over: null }); this.#follow(); }
 	/** Moves along a line to the next stop that way. */

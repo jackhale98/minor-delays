@@ -13,6 +13,7 @@
 <div class="tests">
 	{#if game.test.passages.length + game.test.tries.length + game.test.visits.length}<div class="row"><b>To try</b>{#each game.test.passages as { id, name } (id)}<button class="try" onclick={() => game.test.goThrough(id)}>{name}</button>{/each}{#each game.test.tries as t (t.name)}<button class="try" onclick={() => game.test.hop(t)}>{t.name}</button>{/each}{#each game.test.visits as v (v.name)}<button class="try" onclick={() => game.test.drop(v)}>{v.name}</button>{/each}</div>{/if}
 	<div class="row"><b>Weapon</b>{#each game.test.arsenal as { id, name } (id)}<button aria-pressed={game.save.weapon === id} onclick={() => game.test.give(id)}>{name}</button>{/each}</div>
+	{#if game.test.uncharted.length}<div class="row"><b>Maps</b>{#each game.test.uncharted as { id, name } (id)}<button onclick={() => game.test.chart(id)}>{name}</button>{/each}</div>{/if}
 	<div class="row"><b>Tests</b><button onclick={() => location.assign(game.test.anyRoom)}>Any station or room</button>{#each GROUPS as g (g)}<button aria-expanded={open === g} onclick={() => (open = open === g ? null : g)}>{g}</button>{/each}</div>
 	<div class="group" hidden={open !== 'Stations'}>
 		<div class="row"><i>With what you'd have by then.</i></div>

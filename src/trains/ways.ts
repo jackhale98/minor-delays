@@ -36,12 +36,20 @@ export function stopsApart(line: Forks, one: number, other: number): number {
 	return far.get(other) ?? Infinity;
 }
 
+/** The two ends of a stretch of a line, by its stations' ids. Where it takes in a fork, one end is a station on each branch, and it comes second. */
+export function endsOf(line: Forks, stretch: readonly string[]): string[][] {
+	const all = runsOf(line).map((run) => run.map((i) => line.stations[i]!.id).filter((id) => stretch.includes(id))), parts = all.filter((a, i) => a.length > 1 && !all.some((b, j) => i !== j && a.every((id) => b.includes(id)) && (b.length > a.length || j < i)));
+	return parts.length ? [parts.map((p) => p[0]!), parts.map((p) => p.at(-1)!)].map((some) => [...new Set(some)]).sort((a, b) => a.length - b.length) : [];
+}
+
 /**
  * Which way a train goes, by the stations it calls at from the next one on. One that's past where the line forks could have come from
- * more than one, and then the timetable says which: `planned` is when it was due at the next. If that doesn't either, it's the first.
+ * more than one. Then it's the one its platform says, which is `own`, or else what the timetable does: `planned` is when it was due at the
+ * next. If neither does, it's the first.
  */
-export function wayOf(line: Forks & Line, timetable: Timetable, direction: Direction, stops: readonly number[], planned: number | null): number {
+export function wayOf(line: Forks & Line, timetable: Timetable, direction: Direction, stops: readonly number[], planned: number | null, own?: number): number {
 	const runs = runsOf(line), could = runs.flatMap((run, r) => (stops.every((i) => run.includes(i)) ? [r] : [])), next = stops[0]!, before = (r: number) => runs[r]![runs[r]!.indexOf(next) - (direction ? 1 : -1)], all = new Set(could.map(before));
+	if (all.size > 1 && own !== undefined && could.includes(own)) return own;
 	if (all.size > 1 && planned !== null) for (const r of could) { const from = before(r); if (from !== undefined && scheduled(line, timetable, from, planned - 30 * 6e4, planned).some((d) => d.direction === direction && Math.abs((d.stops.get(next) ?? 0) - planned) < 3e4)) return r; }
 	return could[0] ?? 0;
 }

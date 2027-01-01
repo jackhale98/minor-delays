@@ -1,0 +1,65 @@
+# A cardboard box, upside down, with its flaps hanging.
+# It says which way up. Must be recognized: a tan box wider than what's under it, a strip of tape, and an arrow pointing at the floor.
+
+[lean]
+pin 7 9
+.cccccccHHccccCC.
+.cccccccHHccccCCC
+.cccbbccHHccccCCC
+.cccbbccccccccCCC
+.cccbbccccccccCCC
+.cbbbbbbccccccCCC
+.ccbbbbcccccccCCC
+.cccbbccccccccCCC
+BBCkkkkkkkkkkkBCC
+B..............BB
+
+[up]
+pin 8 9
+..cccccccHHccccCC.
+..cccccccHHccccCCC
+..cccbbccHHccccCCC
+..cccbbccccccccCCC
+..cccbbccccccccCCC
+..cbbbbbbccccccCCC
+..ccbbbbcccccccCCC
+..cccbbccccccccCCC
+..cccccccccccccCCC
+.CCkkkkkkkkkkkkBCC
+CC..............BB
+
+[slam]
+pin 8 7
+...ccccccccHHcccCC..
+..ccccbbbcccccccCCC.
+..ccccbbbcccccccCCC.
+.ccbbbbbbbbbccccCCC.
+.ccccbbbbbcccccCCCC.
+CccccccbcccccccCCCCB
+CCCkkkkkkkkkkkkBBCBB
+CC................BB
+
+[off]
+pin 7 9
+......HHc........
+....cccHHc.......
+..ccbbccccccc....
+cccccbbcccccCCC..
+.ccbcbbccccCCCC..
+.cccbbbbcccCCCC..
+..ccbbbbccCCCC...
+..ccccbccCCCCC...
+.BBkkkccccCCC....
+BB..kkkkkCCCB....
+......BBkkk.BB...
+.......BB........
+
+[down]
+pin 9 6
+....BBBBB..bbbb.....
+...BCCCCCCCCCBbb....
+.BBCCbbbbbCCHCCBBBb.
+BBBCCCbbbCCCHCCBBBBb
+.BBCCCCbCCCCCCCBBb..
+...bBBBBBBBBBBb.....
+qqqqqqqqqqqqqqqqqq..

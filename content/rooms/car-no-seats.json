@@ -1,0 +1,27 @@
+{
+  "kind": "car",
+  "width": 448,
+  "top": 66,
+  "bottom": 159,
+  "rail": true,
+  "name": "no seats",
+  "dark": 0.22,
+  "things": [
+    { "role": "low-spot", "x": 224, "y": 130, "size": 20 },
+    { "role": "ceiling", "x": 136, "y": 90 },
+    { "role": "ceiling", "x": 312, "y": 90 },
+    { "role": "loose", "x": 150, "y": 78 },
+    { "role": "loose", "x": 300, "y": 148 }
+  ],
+  "changes": {
+    "trundles": {
+      "first": 1.5,
+      "rests": 1.6,
+      "warns": 1.6,
+      "many": 1,
+      "has": [
+        { "thing": "moving-fridge", "long": 30, "wide": 38, "speed": 60, "gathers": 210, "damage": 12, "sounds": { "warns": "fridge-rocks", "comes": "fridge-rolls", "over": "fridge-stops" } }
+      ]
+    }
+  }
+}

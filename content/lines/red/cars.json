@@ -1,9 +1,11 @@
 {
   "numbers": [["1500", "1523"], ["1600", "1651"], ["1700", "1757"], ["1800", "1885"], ["1900", "2151"]],
   "source": "https://en.wikipedia.org/wiki/Red_Line_(MBTA)#Rolling_stock",
-  "ordinary": ["car-benches", "car-blackout", "car-live-floor", "car-poles"],
+  "ordinary": ["car-aisle", "car-blackout", "car-live-floor", "car-poles"],
   "doors": [[101, 224, 347], [101, 224, 347]],
-  "each": 0,
-  "special": {},
+  "each": 2,
+  "special": {
+    "car-no-seats": ["1802", "1803"]
+  },
   "own": {}
 }

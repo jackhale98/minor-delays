@@ -18,7 +18,7 @@ export function dots(line: Line, timetable: Timetable, now: number, live: LiveTr
 		const next = t.stops.find((s) => (s.leaves ?? s.at) >= now);
 		if (!next) return [];
 		// Where it's been is only known for as long as anyone's been looking.
-		const been = t.stops.indexOf(next), on = wayOf(line, timetable, t.direction, t.stops.slice(Math.max(0, been - 1)).map((s) => s.station), t.stops[Math.max(0, been - 1)]!.planned), way = runs[on]!, before = way[way.indexOf(next.station) - (t.direction ? 1 : -1)];
+		const been = t.stops.indexOf(next), on = wayOf(line, timetable, t.direction, t.stops.slice(Math.max(0, been - 1)).map((s) => s.station), t.stops[Math.max(0, been - 1)]!.planned, t.run), way = runs[on]!, before = way[way.indexOf(next.station) - (t.direction ? 1 : -1)];
 		const takes = before === undefined ? 0 : runningTime(line, timetable, before, next.station, now) ?? 120, away = (next.at - now) / 1000;
 		// One that hasn't set out yet isn't on the line.
 		return takes === 0 && away > 60 ? [] : away > takes * 3 ? [] : [dot(t.trip, t.direction, t.stops.map((s) => ({ to: s.station, at: s.at })), on, next.station, takes ? Math.min(1, Math.max(0, away / takes)) : 0)];
