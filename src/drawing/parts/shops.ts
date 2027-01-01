@@ -154,7 +154,7 @@ export const draw: Draw<Doing> = ({ g, art, once, calm }) => {
 		stands(s, here) {
 			const { now } = here, { fight } = s, { time, player: p } = fight, all: [number, () => void][] = [], dt = clamp(time - was, 0, 0.1);
 			was = time;
-			for (const o of now.polishers) all.push([o.y + 4, () => {
+			for (const o of now.polishers) all.push([o.y - 3, () => {
 				const dead = o.is === 'dead', shake = dead || calm ? 0 : Math.floor(time * 30) % 2;
 				g.globalAlpha = 0.4; oval(g, palette.k!, o.x, o.y + 2, 24, 6); g.globalAlpha = 1;
 				puts(here, dead ? 'polisher-dead' : 'polisher-goes', o.x + (o.is === 'starts' ? shake : 0), o.y + 3 - shake, { how: o.way < 0 ? 'left' : '' });
