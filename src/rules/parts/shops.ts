@@ -167,12 +167,12 @@ export function step(s: Sim, { part, now }: Doing, dt: number): void {
 	}
 	if (now.is === 'asleep') Object.assign(now, { is: 'walks', left: 0.9, from: e.health, x: e.x, y: e.y, coat: { x: e.x, y: e.y } });
 	now.loose = fight.growth.some((o) => o !== e && o.health > 0);
-	if (fight.over || frozen(fight)) { if (fight.over) now.dangers = []; return; }
-	// Whatever she left on it only works while something can get at it, and it takes a heap to get to the end of a price.
+	// Whatever she left on it only works while something can get at it, and it takes a heap to get to the end of a price. That's so while everything's stopped as well.
 	const end = floor(s, e, now.price), open = now.is === 'down' || now.is === 'dizzy';
 	if (!open) { e.rusting = 0; delete e.soaked; }
 	e.health = Math.max(e.health, now.is === 'down' ? end : open ? Math.min(now.from, leaves(s, e, now)) : now.from);
 	if (open) now.from = Math.min(now.from, e.health);
+	if (fight.over || frozen(fight)) { if (fight.over) now.dangers = []; return; }
 	const was = { y: now.y, coat: now.coat.y }, coming = now.polishers.filter((o) => o.is !== 'dead' && !o.back && meets(now, o) < Infinity);
 	now.left -= dt;
 	for (const d of [...now.dangers]) lands(s, now, d, dt);
@@ -454,8 +454,8 @@ export function helps({ fight }: Sim, { now }: Doing): Help[] {
 
 /** How many times over a heap's hurt. */
 const HEAPED = 1.2;
-/** Nothing gets through the coat, but for when it's too dizzy to hold that shut. Out of it there's nothing between them and her. */
-export const softens = ({ fight }: Sim, { now }: Doing, e: Growth): number => (now.is === 'asleep' || e.id !== fight.boss?.id ? 1 : now.is === 'down' ? HEAPED : now.is === 'dizzy' ? 1 : 0);
+/** Nothing gets through the coat, but for when it's too dizzy to hold that shut, and then only so much of a price. Out of it there's nothing between them and her. */
+export const softens = (s: Sim, { now }: Doing, e: Growth): number => (now.is === 'asleep' || e.id !== s.fight.boss?.id ? 1 : now.is === 'down' ? HEAPED : now.is === 'dizzy' && e.health > leaves(s, e, now) ? 1 : 0);
 /** With nothing out of the coat to shoot at, she holds on to what she's wound up until there is. */
 export const hushed = ({ now }: Doing): boolean => !['asleep', 'dizzy', 'down', 'gone'].includes(now.is) && !now.loose;
 /** In a heap it's the first thing she aims at, and on its feet it's the last. */

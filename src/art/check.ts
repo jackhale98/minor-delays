@@ -1,4 +1,4 @@
-import { inSight, tucked } from '../rules/beyond.ts';
+import { beyondAt, inSight, tucked } from '../rules/beyond.ts';
 import { isBoss } from '../rules/boss.ts';
 import { pieces as homes } from '../rules/builds.ts';
 import type { Behavior, FightContent, Place, Room } from '../rules/content.ts';
@@ -133,7 +133,7 @@ export function checkArt(art: Art, content: FightContent, notes: readonly string
 	for (const [id, names] of Object.entries(TOOLS)) need('tools', id, names);
 	// What's for home has been part of its room all along, and she has to spot it, so there's nothing on it at all.
 	const looksOf = (ids: string[]) => Object.values(rooms).flatMap((kinds) => Object.values(kinds)).flatMap((r) => ('kinds' in r ? [] : ids.flatMap((id) => r.looks?.[id] ?? [])));
-	const found = Object.values(content.keeps).flatMap((k) => { const there = content.beyond[k.at ?? '']; return k.thing && Object.entries(content.rooms).some(([id, r]) => (there ? Object.hasOwn(there.rooms, id) : r.at === k.at) && inSight(r)) ? [k.thing] : []; }), spotted = new Set([...found, ...looksOf(found)]);
+	const found = Object.values(content.keeps).flatMap((k) => { const there = beyondAt(content, k.at ?? ''); return k.thing && Object.entries(content.rooms).some(([id, r]) => (there ? Object.hasOwn(there.rooms, id) : r.at === k.at) && inSight(r)) ? [k.thing] : []; }), spotted = new Set([...found, ...looksOf(found)]);
 	for (const id of spotted) if (folders.things[id] && (folders.things[id].frames.glint || ['light', 'bright'].some((note) => folders.things[id]!.notes[note]))) say(`art/things/${id}: she has to spot it for herself, so it can't have a light or a glint.`);
 	const [wide = 0, tall = 0] = (folders.tools.case?.notes.inside ?? []).map(Number);
 	for (const { thing, from } of Object.values(content.tools)) {

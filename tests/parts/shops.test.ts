@@ -6,7 +6,7 @@ import { STEP } from '../../src/rules/fight.ts';
 import { hit } from '../../src/rules/hits.ts';
 import { aimed, hushed, offered } from '../../src/rules/parts.ts';
 import { type Danger, meets, onCoat, type Polisher, POLISHER, PRICES, reached, type Shopping, upright, WORTH, would } from '../../src/rules/parts/shops.ts';
-import { Shift } from '../../src/rules/shift.ts';
+import { MEANS, Shift } from '../../src/rules/shift.ts';
 import type { Input } from '../../src/rules/state.ts';
 import { WALL } from '../../src/rules/surroundings.ts';
 import { f, put, RIVET, run, STILL } from '../rules.ts';
@@ -221,9 +221,40 @@ it('offers a polisher for a moment after she has dashed by, and the button alway
 	expect(o.is).toBe('starts');
 });
 
-it('has the stairs well clear of anywhere a polisher can be, so the one button never changes to the other', () => {
-	const { x, y, reach } = room.uses!.find((u) => u.does === 'up')!;
-	for (const [left, right, py] of all) for (const at of [left, right]) expect(Math.hypot(at - x, py - y), `${at}, ${py}`).toBeGreaterThan(POLISHER.near + reach);
+it('has the way out right along the foot of the stairs, and never where the button is for a polisher', () => {
+	const s = there(), now = hold(s, 430, 190), stairs = [24, 110] as const, near = (x: number, y: number) => { for (let t = 0; t < MEANS + 0.1; t += STEP) { now.x = 430; s.step(STILL); place(s, x, y); } return s.near?.does; };
+	fresh(now);
+	// With nothing by them, from one side of them to the other, and straight up from where she starts.
+	for (const x of [...stairs, 44, 67, room.start!.x]) expect(near(x, room.top + 4), `${x}`).toBe('up');
+	expect([near(100, 124), near(stairs[1]! + 14, room.top + 4)]).toEqual([undefined, undefined]);
+	// One that's stopped right in front of them comes first.
+	for (const o of now.polishers) for (const end of o.ends) {
+		fresh(now).find((a) => a.y === o.y)!.x = end;
+		for (const [dx, dy] of [[0, 3], [10, -12], [-10, 0], [20, -8]] as const) expect(near(Math.max(WALL, end + dx), Math.max(room.top + 4, o.y + dy)), `${end}, ${o.y}`).toBe('press');
+	}
+});
+
+it('gets to the end of a price and no further while everything is stopped, however hard she hits', () => {
+	for (const price of [0, 1, 2]) for (const is of ['down', 'dizzy'] as const) {
+		const s = there(price), now = hold(s), e = body(s), { prices } = room.does!.find((p) => p.do === 'shops')! as { prices: number[] };
+		Object.assign(now, { is, left: 4 });
+		f(s).froze = f(s).time + 2;
+		for (let i = 0; i < 20; i++) { hit(sim(s), e, 0.1 * e.full, {}); s.step(STILL); }
+		expect(e.health / e.full).toBeGreaterThanOrEqual(prices[price]! - 1e-6);
+		expect(now.price).toBe(price);
+		until(s, () => f(s).time > f(s).froze! + 0.2);
+		expect([now.price, now.is]).toEqual(is === 'down' ? [price + 1, 'marked'] : [price, 'dizzy']);
+	}
+});
+
+it('shows a shot getting through only while it can take something off', () => {
+	const s = there(1), now = hold(s), e = body(s), shot = () => { f(s).happened = []; const had = e.health; hit(sim(s), e, 3, {}); const said = f(s).happened.map((h) => h.type); s.step(STILL); return [e.health < had, said.includes('hit'), said.includes('block')]; };
+	Object.assign(now, { is: 'dizzy', left: 5 });
+	expect(shot()).toEqual([true, true, false]);
+	hit(sim(s), e, 1e4, {}); s.step(STILL);
+	expect(shot()).toEqual([false, false, true]);
+	now.is = 'down';
+	expect(shot()).toEqual([true, true, false]);
 });
 
 it('has no two polishers so close that she could be on both', () => {
