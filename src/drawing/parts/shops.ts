@@ -289,7 +289,8 @@ export const draw: Draw<Doing> = ({ g, art, once, calm, top, behind }) => {
 					how = { ...how, bow: 6, left: quarter === 2 }; snap = true; depth = quarter === 3 ? now.y : Math.max(now.y + 3, floor);
 				} else if (run) { bag = 'bag-drags'; to = { x: now.x - 76 * run.way, y: now.y - 24 }; how = { thick: 6, bow: 4, left }; snap = true; }
 				else if (now.is === 'dizzy') { to = { x: now.x + 92 * s2, y: now.y + 2 - high(here, 'bag-lies') }; bag = 'bag-lies'; how.bow = -6; }
-				hand = !hand || snap ? to : { x: mix(hand.x, to.x, Math.min(1, dt * 11)), y: mix(hand.y, to.y, Math.min(1, dt * 11)) };
+				// It's never on its way across its own face.
+				hand = !hand || snap || (hand.x - now.x) * s2 < 0 ? to : { x: mix(hand.x, to.x, Math.min(1, dt * 11)), y: mix(hand.y, to.y, Math.min(1, dt * 11)) };
 				const h = hand, from = cuff();
 				all.push([depth, () => {
 					if (now.is === 'rises' && now.since < 0.6 && !hits) return;
