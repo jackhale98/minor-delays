@@ -9,7 +9,7 @@
   "without": ["eel"],
   "joins": [{ "enemy": "door-holder", "share": 0.1 }],
   "start": { "x": 114, "y": 184 },
-  "nests": { "enemy": "nest", "from": [0, 0, 0], "every": 1.4, "perMinute": 15, "at": [{ "x": 225, "y": 104 }, { "x": 300, "y": 180 }, { "x": 374, "y": 110 }] },
+  "nests": { "enemy": "nest", "from": [0, 0, 0], "every": 1.7, "perMinute": 15, "at": [{ "x": 225, "y": 104 }, { "x": 300, "y": 180 }, { "x": 374, "y": 110 }] },
   "does": [
     { "do": "coasts", "thing": "runaway-car", "at": [60, 124], "long": 56, "wide": 32, "turns": 16, "first": 1.5, "rests": 0.8, "warns": 3.7, "speed": 70, "gathers": 230, "damage": 8, "harm": 0.6 }
   ],
