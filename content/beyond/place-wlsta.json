@@ -1,0 +1,1 @@
+{ "door": "stairs-below", "box": [488, 60, 568, 127], "goes": { "in": "Go down", "out": "Go up" }, "lights": true, "in": "old-lobby", "rooms": { "old-lobby": {} } }

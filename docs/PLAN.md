@@ -679,7 +679,7 @@ The Blue Line's rule holds here too: a fight has to make sense where it is. Abou
 
 ### What you'd recognize at each Red Line station
 
-The owner agreed to all of it on December 29, 2026: the stations, the ride, the bosses and the docks. South Station and Charles/MGH are built, and the rest aren't. Each fact was read on the page it links to.
+The owner agreed to all of it on December 29, 2026: the stations, the ride, the bosses and the docks. South Station, Charles/MGH, Kendall/MIT, Broadway and Wollaston are built, and the rest aren't. Each fact was read on the page it links to.
 
 Fights that aren't on the platform, because of the rule that a fight has to make sense where it is:
 
@@ -715,7 +715,7 @@ Fights that aren't on the platform, because of the rule that a fight has to make
 | Shawmut | [It was built in 1928 with room for six-car trains. The first one came in 1988](https://en.wikipedia.org/wiki/Shawmut_station) | The longest room on the line. They start at the far end, and you've got all of it for a run-up. | Lanterns |
 | Ashmont | [Rebuilding it was going to cost $44 million. It cost $83 million](https://en.wikipedia.org/wiki/Ashmont_station) | A sign says 44 seconds until the work's done. If anything's still standing when it gets to zero, it says 83. | The estimate, framed |
 | North Quincy | [The old railroad stop near here was called Atlantic, and by 1891 its name was growing on the lawn](https://en.wikipedia.org/wiki/North_Quincy_station) | Vines are spelling ATLANTIC along the platform, and nobody can stand on a letter. Be done by the C. | Vines |
-| Wollaston | [The platform's up on a bank and the lobby was below the street. It flooded in heavy rain until it was rebuilt](https://en.wikipedia.org/wiki/Wollaston_station) | It's raining in. The benches float, so what you're hiding behind won't stay put. | Umbrella stand |
+| Wollaston | [The platform's up on a bank and the lobby was below the street. It flooded in heavy rain until it was rebuilt](https://en.wikipedia.org/wiki/Wollaston_station) | It's raining in, and the nests are sitting over the drainpipes. When one lets go, the only dry floor is behind a bench, and the benches float. Stand where the dry floor's going to be, and you can hit that nest all the way through. Built, in the old lobby. | Umbrella stand. It's in the living room at State until Main street's built |
 | Quincy Center | [The garage over the tracks shut in July 2012. They started taking it down in 2018](https://en.wikipedia.org/wiki/Quincy_Center_station) | A few cars never got out. The brakes have gone, and they're coming down the ramp. | Two presidents |
 | Quincy Adams | [The back gate was shut for about 30 years, and some of the neighbors climbed it](https://en.wikipedia.org/wiki/Quincy_Adams_station) | Shut it. You can climb over, and growth has to go the long way round. | The gate |
 | Braintree | [Until 2007 you had to pay to get out](https://en.wikipedia.org/wiki/Braintree_station_(MBTA)) | Growth drops change. It's ten to leave, and more of it keeps coming until you've put ten in the gate. | Track bumper |

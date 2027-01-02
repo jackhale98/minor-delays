@@ -30,13 +30,13 @@ export function fitted<P extends Part>(room: Room, make: (left: number, top: num
 /** Pacing back and forth, so she's neither standing still nor getting anywhere. */
 const paces = (t: number): Input => ({ x: Math.sin(t * 4), y: 0 });
 
-/** What has to be true of any part, in every room there is. Each part's tests ask this of theirs, as `part` has it for a room, with whatever `more` the room needs for it. */
-export function everywhere(part: (room: Room) => Part, more: (room: Room) => Partial<Room> = () => ({})): void {
+/** What has to be true of any part, in every room there is. Each part's tests ask this of theirs, as `part` has it for a room, with whatever `more` the room needs for it, and whoever it `brings` in, which is asked every step because a boss clears the room on its way in. */
+export function everywhere(part: (room: Room) => Part, more: (room: Room) => Partial<Room> = () => ({}), brings: (s: Shift, room: Room) => void = () => {}): void {
 	/** The game with it in these rooms. */
 	const having = (...ids: string[]): FightContent => ({ ...rough(fightContent), rooms: { ...fightContent.rooms, ...Object.fromEntries(ids.map((id) => [id, { ...fightContent.rooms[id]!, ...more(fightContent.rooms[id]!), does: [part(fightContent.rooms[id]!)] }])) } });
 	const go = (room: string, content = having(room)) => { const s = stage(content, from, { line: home.line, station: home.station }, fits(content, lines, home.station, { room, at: '', hour: '', weapon: '', growth: '' })); s.run.health = s.run.full = 1e3; return s; };
 	/** Whoever's in there, for some seconds or until it's over. She paces where there's nothing to fight. */
-	const live = (s: Shift, seconds: number, each: (t: number) => void = () => {}, bot = new Bot(5)) => { const fight = f(s); for (let t = 0; t < seconds && s.run.fight === fight && !fight.over; t += STEP) { s.step(atPlatform(fight) ? paces(t) : bot.input(s)); each(t); } };
+	const live = (s: Shift, seconds: number, each: (t: number) => void = () => {}, bot = new Bot(5)) => { const fight = f(s); for (let t = 0; t < seconds && s.run.fight === fight && !fight.over; t += STEP) { brings(s, fightContent.rooms[fight.room]!); s.step(atPlatform(fight) ? paces(t) : bot.input(s)); each(t); } };
 
 	describe('in every room there is', () => {
 		/** Whoever only comes with what the room did before isn't anywhere now, and nor is what was put in one half of a pair of rooms. What the room ran itself is only a thing that's in the way now. That's all right. */

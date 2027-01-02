@@ -1,0 +1,27 @@
+{
+  "old-lobby": {
+    "width": 540,
+    "floor": [
+      "floor"
+    ],
+    "bays": [
+      [
+        "wall"
+      ]
+    ],
+    "also": [
+      {
+        "draw": "market/creeps",
+        "x": 122,
+        "y": 2,
+        "only": "nests"
+      },
+      {
+        "draw": "market/creeps-two",
+        "x": 330,
+        "y": 2,
+        "only": "nests"
+      }
+    ]
+  }
+}
