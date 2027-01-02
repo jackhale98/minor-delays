@@ -1,0 +1,6 @@
+{
+	"tries": 24,
+	"fights": {
+		"place-jfk": {"fire-hose, middling":[100,0.6,62],"fire-hose, practiced":[100,0.5,59],"rivet-gun, middling":[92,5.1,104],"rivet-gun, practiced":[100,2.3,71],"third-rail-coil, middling":[92,3.8,107],"third-rail-coil, practiced":[100,2,80],"track-hammer, middling":[100,2.3,51],"track-hammer, practiced":[100,1.8,43]}
+	}
+}

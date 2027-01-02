@@ -192,7 +192,7 @@ const BEHAVE: { [K in Exclude<Behavior['do'], keyof typeof HABITS>]: (s: Sim, e:
 		if (e.timer < 0 && !(e.nest && s.content.rooms[s.fight.room]!.nests?.still)) {
 			e.timer = (s.content.rooms[s.fight.room]!.nests?.every ?? b.every) / SHIFT(s).growth;
 			// The rest of a line that's still coming up has its place already.
-			const kind = crowd(s, [...s.fight.growth, ...s.fight.coming.filter((c) => c.after !== undefined)]) < b.crowd + farOut(s) * s.content.shifts.far.breed ? pick(s.run, mix(s)) : undefined, a = random(s.run) * Math.PI * 2;
+			const kind = crowd(s, [...s.fight.growth, ...s.fight.coming.filter((c) => c.after !== undefined)]) < (s.content.rooms[s.fight.room]!.nests?.most ?? b.crowd) + farOut(s) * s.content.shifts.far.breed ? pick(s.run, mix(s)) : undefined, a = random(s.run) * Math.PI * 2;
 			// In front of it or beside it, where they can be seen coming out.
 			if (kind) bring(s, kind, e.x + Math.cos(a) * 18, e.y + Math.abs(Math.sin(a)) * 12, { stun: 0.4 });
 		}

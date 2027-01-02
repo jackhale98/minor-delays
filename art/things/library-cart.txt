@@ -1,0 +1,37 @@
+# A library's book cart, full of what's been brought back, at home. Somebody was meant to put them all away.
+
+foot 2
+
+[whole]
+....................................
+....................................
+kkkkk..........................kkkkk
+BBBBBkkkkkkkkkkkkkkkkkkkkkkkkkkBBBBB
+BBBBBKKKKKKKKKKKKKKKKYYYKKKKKKKBBBBB
+kkgGKuuuKKKKKHHKKKKKKYYYkUUKKKKKGGkk
+.kgGKuuuk!!!KHHkKKKKKwwwkUUkcccKGGk.
+.kgGKwwwk!!!kBBkEEEEKYYYkwwkccckGGk.
+.kgGKuuukwwwkHHkEEEEkYYYkUUkBBBkGGk.
+.kgGKuuuk!!!kHHkwwwwkYYYkUUkccckGGk.
+.kgGKuuuk!!!kHHkEEEEkYYYkUUkccckGGk.
+.kgGKuuuk!!!kHHkEEEEkYYYkUUkccckGGk.
+.kgGKuuuk!!!kHHkEEEEkYYYkUUkccckGGk.
+kcccccccccccccccccccccccccccccccccck
+kCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCk
+.kgGKKKKKKKKKKKKKKKKKKKKKKKKKKKKGGk.
+.kgGKKKKKKwwKiiiKKKKKKLLLKKKKFfKGGk.
+.kgGKOOOOKwwkiiikKKKKKLLLknnFfKKGGk.
+.kgGKOOOOkBBkwwwkBBBBKwwwknnFfKKGGk.
+.kgGKwwwwkwwkiiikBBBBkLLLkwFfkKKGGk.
+.kgGKOOOOkwwkiiikwwwwkLLLknFfkKKGGk.
+.kgGKOOOOkwwkiiikBBBBkLLLknnnkKKGGk.
+.kgGKOOOOkwwkiiikBBBBkLLLknnnkKKGGk.
+.kgGKOOOOkwwkiiikBBBBkLLLknnnkKKGGk.
+kcccccccccccccccccccccccccccccccccck
+kCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCk
+.kgGkkkkkkkkkkkkkkkkkkkkkkkkkkkkGGk.
+..kk.kkkk...................kkkkkk..
+.....kggk...................kggk....
+.....kkkk...................kkkk....
+....................................
+

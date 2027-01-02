@@ -690,7 +690,7 @@ Fights that aren't on the platform, because of the rule that a fight has to make
 - **Downtown Crossing:** the bargain basement, through a door off the concourse. The Orange Line's fight is here too, and this one's [the boss that opens the Red Line](#the-bosses).
 - **South Station:** upstairs, behind the clock.
 - **Broadway:** the empty streetcar tunnel, one level up.
-- **JFK/UMass:** the lobby.
+- **JFK/UMass:** the lobby, over the tracks.
 - **Wollaston:** the old lobby, below the street.
 - **Quincy Center:** the garage ramp.
 - **Quincy Adams:** the path to the back gate.
@@ -709,7 +709,7 @@ Fights that aren't on the platform, because of the rule that a fight has to make
 | South Station | [The clock is the biggest in New England that's still wound by hand](https://en.wikipedia.org/wiki/South_Station) | Let it run down and everything stops but you. Your shots hang in the air until you wind it, and then it all lands at once. Just wound it races, so whatever you missed comes at you fast. | Bowling pins. They're in the living room at State until Main street's built |
 | Broadway | [In the 1930s they tried growing mushrooms in the empty streetcar tunnel](https://en.wikipedia.org/wiki/Broadway_station_(MBTA)) | Whatever you finish off comes up as a mushroom, taller than you are. Bump one and it puffs, and you can't see past your lamp. Nothing can see you either, so bump the one beside a nest. Built, in the empty tunnel. | Mushrooms. They're in the living room at State until Main street's built |
 | Andrew | [Fourteen steel boxes of things collected from riders in 1993 hang over the tracks. They're to be opened in 2068](https://en.wikipedia.org/wiki/Andrew_station) | Growth isn't after you. It wants the lids off. You're paid for every box that's still shut. | One of the boxes. It stays shut |
-| JFK/UMass | [Trains toward Boston come in on two different platforms, and a lit sign in the lobby says which is next](https://en.wikipedia.org/wiki/JFK/UMass_station) | They're all in the lobby watching the sign. When it lights, the whole crowd goes for that platform at once. | Library cart |
+| JFK/UMass | [Trains toward Boston come in on two different platforms, and a lit sign in the lobby says which is next](https://en.wikipedia.org/wiki/JFK/UMass_station) | They're all in the lobby watching the sign, and they stand right in front of the nests. It only lights once the train's in, so they all run for it and miss it. They'd run for one she ran for, too. Built, in the lobby. | Library cart. It's in the living room at State until Main street's built |
 | Savin Hill | [Five tracks go through here, and three of them don't have a platform](https://en.wikipedia.org/wiki/Savin_Hill_station) | They're all asleep. Every train that doesn't stop wakes a couple more. | A bench |
 | Fields Corner | [People come here for the pho](https://en.wikipedia.org/wiki/Fields_Corner) | There's a pot of it on, and a bowl puts you right. It'll do the same for anything that gets there before you. | The pot |
 | Shawmut | [It was built in 1928 with room for six-car trains. The first one came in 1988](https://en.wikipedia.org/wiki/Shawmut_station) | The longest room on the line. They start at the far end, and you've got all of it for a run-up. | Lanterns |

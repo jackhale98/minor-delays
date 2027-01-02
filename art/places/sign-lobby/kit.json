@@ -1,0 +1,9 @@
+{
+  "station-lobby": {
+    "width": 480, "floor": ["floor"], "bays": [["wall"]],
+    "also": [
+      { "draw": "market/creeps", "x": 214, "y": 36, "only": "nests" },
+      { "draw": "market/creeps-two", "x": 404, "y": 36, "only": "nests" }
+    ]
+  }
+}
