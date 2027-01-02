@@ -33,7 +33,7 @@ export const spares = true;
 export const soon = (): number => Infinity;
 
 /** How far past the last box the post is, how fast they walk along the tops, and how far down the platform they get up and down. */
-const OUT = 13, WALKS = 44, FOOT = 10;
+const OUT = 13, WALKS = 44, FOOT = 24;
 /** Where they land: how far past the end, and how far down the platform. */
 export const LANDS = { out: 12, down: 42 };
 /** How long after the lights come on she has them. */
@@ -54,7 +54,8 @@ export function step(s: Sim, here: Doing, dt: number): void {
 	if (rests(fight) || fight.over) { for (const u of now.up) { const e = growth.find((g) => g.id === u.id); if (e) e.under = false; } now.up = []; now.lids = now.lids.map((lid) => (lid < 1 ? 0 : 1)); if (fight.over === 'lit' && !now.paid) pays(s, here, dt); return; }
 	if (!now.came) {
 		now.came = true;
-		const { enemy, up, floor } = part.first;
+		// A platform with nobody living on it is left alone.
+		const { enemy } = part.first, [up, floor] = fight.nests ? [part.first.up, part.first.floor] : [0, 0];
 		for (let i = 0; i < up; i++) { const box = i % 2 ? part.many - 1 - (i >> 1) : i >> 1, e = bring(s, enemy, middle(part, box), fight.top + FOOT); e.under = true; now.up.push({ id: e.id, box, x: e.x, climb: 0 }); now.lids[box] = 0.45 - i * 0.15; }
 		for (let i = 0; i < floor; i++) bring(s, enemy, fight.width * (i + 1) / (floor + 1), fight.top + 22 + (i % 2) * 18);
 	}
@@ -140,7 +141,7 @@ export const aims = (_: Sim, { now }: Doing, e: Growth): number => (e.nest || no
 
 /** Which way a push from there goes. */
 export const way = ({ x, many, wide }: Clacks, at: number): -1 | 1 => (at < x + many * wide / 2 ? -1 : 1);
-export const offers = (s: Sim, { part, now }: Doing): At | null => { const { x, y } = s.fight.player; return !rests(s.fight) && !s.fight.over && now.left <= 0 && y < s.fight.top + REACH && x > part.x - 4 && x < part.x + part.many * part.wide + 4 ? { x, y: s.fight.top } : null; };
+export const offers = (s: Sim, { part, now }: Doing): At | null => { const { x, y } = s.fight.player; return !rests(s.fight) && !s.fight.over && s.fight.growth.length > 0 && now.left <= 0 && y < s.fight.top + REACH && x > part.x - 4 && x < part.x + part.many * part.wide + 4 ? { x, y: s.fight.top } : null; };
 export function pressed(s: Sim, here: Doing): void {
 	if (!offers(s, here)) return;
 	const { part, now } = here, to = way(part, s.fight.player.x), last = to > 0 ? part.many - 1 : 0;
@@ -170,5 +171,5 @@ export function helps(s: Sim, here: Doing): Help[] {
 	const { part, now } = here;
 	if (rests(s.fight) || !useful(here)) return [];
 	const shut = now.nests.some((n) => n.left > 0);
-	return ([-1, 1] as const).map((to) => ({ to, ...due(here, to) })).filter(({ left }) => shut || left < 4).map(({ to, left }) => ({ x: middle(part, to > 0 ? part.many - 2 : 1), y: s.fight.top + FOOT + 4, left: Math.max(left, now.left), close: 14 }));
+	return ([-1, 1] as const).map((to) => ({ to, ...due(here, to) })).filter(({ left }) => shut || left < 4).map(({ to, left }) => ({ x: middle(part, to > 0 ? part.many - 2 : 1), y: s.fight.top + REACH - 8, left: Math.max(left, now.left), close: 14 }));
 }

@@ -124,10 +124,10 @@ export const draw: Draw<Doing> = ({ g, art: { palette }, sprites, calm, worn }) 
 			for (const i of (leans || now.way) > 0 ? all : all.reverse()) box(here, fight, i);
 		},
 		stands({ fight }, here) {
-			const { part, now } = here, { time, growth, player, top } = fight, high = top + 10;
+			const { part, now } = here, { time, growth, player, top } = fight, high = top + 24;
 			return [
 				// Rungs up the posts, and whoever's on the way up.
-				...posts(part).map((x): [number, () => void] => [high + 0.2, () => { for (let y = 8; y < high - 4; y += 7) { block(g, palette.k!, x - 9, y, 18, 3); block(g, palette.g!, x - 8, y, 16, 1); } }]),
+				...posts(part).map((x): [number, () => void] => [high + 0.2, () => { for (let y = 8; y < high - 14; y += 7) { block(g, palette.k!, x - 9, y, 18, 3); block(g, palette.g!, x - 8, y, 16, 1); } }]),
 				...now.up.flatMap((u): [number, () => void][] => { const e = growth.find((o) => o.id === u.id), left = u.x < part.x; return !e || u.climb <= 0 ? [] : [[high + 0.5, () => grown(e, steps(time, e.id), u.x, high + (TOP - high) * (1 - u.climb / part.climbs), left, time, left ? Math.PI / 2 : -Math.PI / 2)]]; }),
 				...now.dazed.flatMap((d): [number, () => void][] => { const e = growth.find((o) => o.id === d.id); return e ? [[e.y, () => down(here, e, d.left, time)]] : []; }),
 				...now.turned.flatMap((d): [number, () => void][] => { const e = growth.find((o) => o.id === d.id); return e && !now.dazed.some((o) => o.id === d.id) ? [[e.y, () => looks(here, e, d.left, player, time)]] : []; }),
