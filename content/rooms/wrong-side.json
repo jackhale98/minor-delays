@@ -1,0 +1,72 @@
+{
+  "kind": "station",
+  "at": "place-cntsq",
+  "width": 480,
+  "top": 44,
+  "bottom": 174,
+  "dark": 0.52,
+  "start": {
+    "x": 240,
+    "y": 150
+  },
+  "joins": [
+    {
+      "enemy": "small-fry",
+      "share": 0.3
+    }
+  ],
+  "nests": {
+    "enemy": "nest",
+    "from": [
+      0,
+      0,
+      0,
+      3
+    ],
+    "every": 1.4,
+    "perMinute": 3,
+    "at": [
+      {
+        "x": 176,
+        "y": 64
+      },
+      {
+        "x": 304,
+        "y": 64
+      },
+      {
+        "x": 58,
+        "y": 66
+      },
+      {
+        "x": 422,
+        "y": 66
+      }
+    ]
+  },
+  "does": [
+    {
+      "do": "crosses",
+      "rails": [
+        84,
+        124
+      ],
+      "stairs": [
+        115,
+        240,
+        365
+      ],
+      "takes": 1.8,
+      "lasts": 7,
+      "thing": "going-through",
+      "button": "Go around",
+      "starts": 10,
+      "gap": 10,
+      "seen": 4,
+      "times": 1,
+      "starves": true,
+      "held": 0
+    }
+  ],
+  "things": []
+}
