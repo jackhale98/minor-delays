@@ -1,0 +1,34 @@
+# One of the fourteen from over the tracks at Andrew. It stays shut.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+
+foot 1
+hides 17
+
+[whole]
+....kGk......................kGk....
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmk
+kMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+.kggGGGGGGGGGGGkMMMMkGGGGGGGGGGGQQk.
+.kgggGGGGGGGGGGkMkkMkGGGGGGGGgGGQQk.
+.kggGkGGGGGGGGGkMkkMkGGGGGGGGGkGQQk.
+.kggGGGGGGGGgMMkMMMMkGGGGGGGGGGGQQk.
+.kggGGGGGGGGgMMkkkkkkGGGGGGGGGGGQQk.
+.kggGGGGGGGGgMMgGGGGGGGGGGGGGGGGQQk.
+.kggGGGGGGGgMMgGGGGGGGGGGGGGGGGGQQk.
+.kggGGGGGGGgMMgGGGGGGGGGGGGGGGGGQQk.
+.kggGGGGGGGgMMgGGGGGGGGGGGGGGGGGQQk.
+.kggGGGGGGgMMgGGGGGGGGGGGGGGGGGGQQk.
+.kggGGGGGGgMMgGGGGGGGGGGGGGGGGGGQQk.
+.kggGGGGGGgMMgGGGGGGGGGGGGGGGGGGQQk.
+.kggGGGGGgMMgGGGGGGGGGGGGGGGGGGGQQk.
+.kggGGGGGgMMgGGGGGGGGGGGGGGGGGGGQQk.
+.kggGGGGGgMMgGGGGGGGGGGGGGGGGGGGQQk.
+.kggGGGGgMMgGGGGGGGGGGGGGGGGGGGGQQk.
+.kgggGGGgMMgGGGGGGGGGGGGGGGGGgGGQQk.
+.kggGkGGGGGGGGGGGGGGGGGGGGGGGGkGQQk.
+.kggGGGGGGGGGGGGGGGGGGGGGGGGGGGGQQk.
+.kQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQk.
+.kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.
+....................................

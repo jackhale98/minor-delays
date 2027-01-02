@@ -1,0 +1,22 @@
+{
+  "platform": {
+    "width": 560,
+    "across": 36,
+    "floor": ["red-plain/floor"],
+    "past": { "left": ["red-plain/past-left"], "right": ["red-plain/past-right"] },
+    "looks": { "column": "column-red" },
+    "bays": [["red-plain/bay-1"], ["red-plain/bay-2", "red-plain/lamp"], ["red-plain/bay-3", "red-plain/lamp"], ["red-plain/bay-4", "red-plain/lamp"], ["red-plain/bay-5", "red-plain/lamp"], ["red-plain/bay-6"]],
+    "also": [{ "draw": "red-plain/sign", "x": 44, "y": 9 }, { "draw": "red-plain/sign", "x": 430, "y": 9 }],
+    "working": []
+  },
+  "station": {
+    "width": 560,
+    "across": 36,
+    "floor": ["red-plain/floor"],
+    "past": { "left": ["red-plain/past-left"], "right": ["red-plain/past-right"] },
+    "looks": { "column": "column-red" },
+    "bays": [["red-plain/bay-1"], ["red-plain/bay-2", "red-plain/lamp"], ["red-plain/bay-3", "red-plain/lamp"], ["red-plain/bay-4", "red-plain/lamp"], ["red-plain/bay-5", "red-plain/lamp"], ["red-plain/bay-6"]],
+    "also": [{ "draw": "red-plain/sign", "x": 44, "y": 9 }, { "draw": "red-plain/sign", "x": 430, "y": 9 }],
+    "working": []
+  }
+}
