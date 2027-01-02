@@ -30,7 +30,8 @@ export class Growths {
 		// A rush shows where it's going, and turns white when it can't be changed any more.
 		if (behavior.do === 'lunge' && poised && !edge) { const set = e.timer < 0.3; for (let i = 8; i < 120; i += set ? 5 : 8) block(g, set ? '#ffffff' : palette.P!, e.x + e.ax * i, e.y - 3 + e.ay * i, 2, 2); }
 		const how = this.pic.parts.looks({ content: this.pic.content, fight }, e), held = typeof how === 'object' ? how : null, look = typeof how === 'object' ? how?.look : how;
-		const name = held && sheet.frames[held.as] ? held.as : this.pic.growing.frame(e, sheet, this.pic.parts.shut({ content: this.pic.content, fight }, e)), s = this.pic.sprites.growth(worn, name, this.pic.growing.left(e), edge ? edge : this.pic.effects.flash.has(e.id) ? 'struck' : look ?? 'plain'), usual = this.pic.sprites.growth(worn, 'move1').image;
+		// With its door shut there's nothing to hurt, so it's not still white from what shut it.
+		const shut = this.pic.parts.shut({ content: this.pic.content, fight }, e), name = held && sheet.frames[held.as] ? held.as : this.pic.growing.frame(e, sheet, shut), s = this.pic.sprites.growth(worn, name, this.pic.growing.left(e), edge ? edge : this.pic.effects.flash.has(e.id) && !shut ? 'struck' : look ?? 'plain'), usual = this.pic.sprites.growth(worn, 'move1').image;
 		const owes = this.pic.parts.owes({ content: this.pic.content, fight }, e);
 		// Stopped dead, all at once, and pale with it.
 		const froze = !e.asleep && e.stun > 0 && frozen(fight);
