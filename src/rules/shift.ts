@@ -34,7 +34,7 @@ export const MEANS = 1;
 /** How long a push into some stairs takes to count, the same as walking off the end of a platform. */
 const WALKS_IN = 0.2;
 /** What she can do from where she's standing. */
-type Near = Use & { /** What's on the button, for something the room does. */ says?: string; /** It's nothing that has to be done now. */ quiet?: boolean; /** It's the way out, with something over it that has to come off first. */ out?: true; /** It's the way out, and there's still something to fight. */ early?: true };
+type Near = Use & { /** What's on the button, for something the room does. */ says?: string; /** It's nothing that has to be done now. */ quiet?: boolean; /** What it works is up where the board hangs. */ high?: boolean; /** It's the way out, with something over it that has to come off first. */ out?: true; /** It's the way out, and there's still something to fight. */ early?: true };
 const leaves = ({ does, out }: Near): boolean => does === 'up' || !!out;
 /** A train as the rules need to know it. */
 export interface Boarding { trip: string; /** What it's known by on the feed and the timetable alike. */ service: string; direction: 0 | 1; /** The id of the last station it goes to. Not every train runs to the end of the line. */ to: string; load: string; /** The numbers of its cars, or an empty list if the feed doesn't say. */ cars: string[]; /** How full each car is, where the feed says. */ loads?: (string | null)[]; /** How much of the growth on it she got off at the switchboard, from 0 to 1. */ cleared?: number }
@@ -187,7 +187,7 @@ export class Shift {
 		const button = fight && this.run.phase === 'fight' ? offered(this.#sim) : undefined;
 		// Of something to lock and something the room does, it's for the nearer. The end of a car can be locked from so far off that anything else comes first.
 		if (takes && takes.key.on !== 'end' && !(button && apart(button.at, fight!.player) < apart(takes, fight!.player))) return lock;
-		if (button) return { does: 'press', ...button.at, reach: 0, says: button.button, ...(button.quiet && { quiet: true }) };
+		if (button) return { does: 'press', ...button.at, reach: 0, says: button.button, ...(button.quiet && { quiet: true }), ...(button.high && { high: true }) };
 		if (fight?.kind === 'beyond') return this.#nearBeyond ?? lock;
 		if (!fight || !(atPlatform(fight) || (fight.kind === 'station' && !overrun(fight))) || fight.over || fight.raising || this.run.phase !== 'fight') return lock;
 		// Whatever else is there can wait until it's open.

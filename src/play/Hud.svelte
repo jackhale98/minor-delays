@@ -39,6 +39,8 @@
 		<div class="board"><p class="wide aloud" aria-live="polite">{game.aloud}</p></div>
 	{:else if game.closed}
 		<div class="board"><p class="wide">Last train gone.{game.first ? ` First train ${game.first}` : ''}</p></div>
+	{:else if game.high && game.safe}
+		<!-- There's something to see where the board would be. -->
 	{:else if game.trains.board.length || game.alerts.shuttle}
 		<div class="board" bind:offsetHeight={board} bind:offsetWidth={wide}><p class={['wide source', prizes.length && 'two']}><span>{#if prizes.length}<b class="won">{#each prizes as p (p.mark)}<b role="img" aria-label={p.says}>{#if p.growth}<i></i>{/if}{p.mark}</b>{/each}</b>{/if}{game.trains.source}</span><Strip {game} /></p>{#each game.trains.board as row (row.trip)}<p class={{ later: !row.here }}><b class="to"><b class={['track', row.right ? 'below' : 'above']}><i class={{ way: true, right: row.right }}></i></b>{row.to}{#if row.homeward}<Dots rows={KETTLE} label="Toward home" />{/if}</b><span>{row.when}</span><span>{row.here ? (row.number ? `Train ${row.number}` : '') : row.load}</span><span>{row.cargo}</span></p>{#if row.trip === game.trains.beside}<p class="wide cars">{#each game.trains.cars as car (car.at)}<span><b>{car.name}</b> {car.load}</span>{/each}</p>{/if}{/each}{#if game.alerts.shuttle}<p class="wide trouble">{game.alerts.shuttle}</p>{/if}{#if game.safe && game.alerts.warning}<p class="wide trouble">{game.alerts.warning}</p>{/if}</div>
 	{:else if game.title || game.voice}

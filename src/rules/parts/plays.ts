@@ -10,7 +10,7 @@ type At = { x: number; y: number };
  * Something she can play a note on, from in front of it: any of the room's own things that's a `thing`. The note goes out as far as `reach`
  * and throws growth back with this much of a push. Whatever has a nest behind it goes into that instead. It takes `slams` off them both, and
  * then the nest's jammed for `jams` seconds: nothing comes out of it and it doesn't spit. So it's worth waiting until a few of them are in between. It dies away over `rests` seconds, and then she can play it again.
- * Once the lights are on it's only a piano, and she can play it whenever she likes.
+ * Once the lights are on it's only a piano, and she can play it whenever she likes. So is anything at home, if she's brought it back.
  */
 export interface Plays { do: 'plays'; thing: string; reach: number; pushes: number; slams: number; jams: number; rests: number; /** What's on the button that plays it. */ button: string; /** What she's told the first time she does. */ hint?: string; sounds?: Noises }
 /** Each note that's still going: where it's from, for how long, who it's thrown already, which of those are on the way into a nest, and the nests that's jammed. */
@@ -94,7 +94,7 @@ export function step(s: Sim, { part, now }: Doing, dt: number): void {
 export const leads = (e: Growth, { now }: Doing): boolean => now.notes.some((n) => n.flies.some(({ id }) => id === e.id));
 
 /** She can play one that isn't still going, from anywhere along the front of it. */
-export const offers = (s: Sim, here: Doing): At | null => { const { x, y } = s.fight.player, lit = s.fight.lights === 'on'; return (rests(s.fight) && !lit) || s.fight.over ? null : played(s, here.part).find((t) => (lit ? (going(here, t)?.age ?? AGAIN) >= AGAIN : !going(here, t)) && Math.abs(x - t.x) < t.size + NEAR.wide && y > t.y - NEAR.up && y < t.y + NEAR.deep) ?? null; };
+export const offers = (s: Sim, here: Doing): At | null => { const { x, y } = s.fight.player, lit = s.fight.lights === 'on' || s.fight.kind === 'home'; return (rests(s.fight) && !lit) || s.fight.over ? null : played(s, here.part).find((t) => (lit ? (going(here, t)?.age ?? AGAIN) >= AGAIN : !going(here, t)) && Math.abs(x - t.x) < t.size + NEAR.wide && y > t.y - NEAR.up && y < t.y + NEAR.deep) ?? null; };
 export function pressed(s: Sim, here: Doing): void {
 	const t = offers(s, here);
 	if (!t) return;

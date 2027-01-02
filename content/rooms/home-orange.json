@@ -12,6 +12,7 @@
   "sides": { "left": 160, "right": 119 },
   "toTheTracks": true,
   "start": { "x": 410, "y": 160 },
+  "does": [{ "do": "plays", "thing": "chimes", "reach": 48, "pushes": 1, "slams": 1, "jams": 1, "rests": 4, "button": "Play", "sounds": { "comes": "chimes-ring" } }],
   "things": [
     { "thing": "painted-arch", "x": 96, "y": 106, "box": [0, 0, 124, 109] },
     { "thing": "column-orange", "x": 340, "y": 82 },
@@ -42,6 +43,7 @@
     { "thing": "long-planter-tree", "x": 738, "y": 134, "box": [694, 124, 782, 136], "has": "orange-tree", "up": "planter" },
     { "thing": "orange-tree", "x": 761, "y": 133, "has": "orange-tree", "up": "planter" },
     { "thing": "escalator-steps", "x": 704, "y": 104, "has": "escalator-steps" },
+    { "thing": "chimes", "x": 604, "y": 150, "has": "chimes" },
     { "thing": "tower-model", "x": 626, "y": 112, "has": "tower-model" },
     { "thing": "fan", "x": 658, "y": 118, "has": "fan" },
     { "thing": "frog-tub", "x": 668, "y": 151, "has": "frog" },

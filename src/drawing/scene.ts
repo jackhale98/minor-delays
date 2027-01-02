@@ -86,6 +86,8 @@ export class Scene {
 	#speed = 0; #gone = 0; #top = 0;
 	/** Whether the picture's to stay at the top for the sign, and how far it's got, from 0 to 1. It's there already in a place she's just come to. */
 	#sign = false; #stays: number | null = null;
+	/** Whether there's a train on the track along the top. */
+	#train = false;
 	/** The same place as it was in the dark, and how much of it still shows. */
 	#was: HTMLCanvasElement | null = null; #fades = 0;
 	/** What the sky was like when the room was painted. */
@@ -103,7 +105,7 @@ export class Scene {
 	}
 	get view(): View { return this.#pic.view; }
 	set view(v: View) { this.#pic.view = v; }
-	#does(): Parts { return new Parts({ g: this.#pic.g, art: this.art, sprites: this.sprites, calm: this.calm, once: this.#once, hour: () => this.#pic.sky, top: () => this.#top, behind: ({ run, fight }, at, image, thin) => this.#behind(run, fight, at, { image, x: -image.width / 2, y: -image.height }, image.width / 2, thin) }); }
+	#does(): Parts { return new Parts({ g: this.#pic.g, art: this.art, sprites: this.sprites, calm: this.calm, once: this.#once, hour: () => this.#pic.sky, top: () => this.#top, comes: () => this.#train, behind: ({ run, fight }, at, image, thin) => this.#behind(run, fight, at, { image, x: -image.width / 2, y: -image.height }, image.width / 2, thin) }); }
 
 	/** The size of the screen in its own pixels, and what's over the edges of it. */
 	resize(width: number, height: number, clear: Clear = { left: 0, right: 0, top: 0, buttons: 0 }): View {
@@ -242,6 +244,7 @@ export class Scene {
 		pic.holds = extras.holds ?? null;
 		pic.climbs = extras.climbs ?? null;
 		this.#sign = !!extras.sign;
+		this.#train = !!extras.train;
 		pic.sky = here.sky ?? 'night';
 		const { fight } = run, g = pic.g, { view } = this, { columns, rows, drop } = view;
 		if (!fight) return;

@@ -194,6 +194,7 @@ Before a room goes in, play it with every damage in the rivet gun patched to 0. 
 
 Going out and coming back several times leaves the same growth as staying. `tests/coming-back.test.ts` tries it in every dark room off a platform that has a part, a new one included.
 
+- **The mark is Kendall/MIT.** The owner played it, found it pretty difficult if you don't realize the trick, and said that's good. With the rivet gun, the bot that ignores the chimes wins 85% and loses 6 cells, and the one that uses them wins 100% and loses 1.5. Bots are kinder than people.
 - Run it before and after. If something moved that you didn't mean to move, fix that or say why in the pull request.
 - `npm run fights -- save` once the new numbers are the ones we want, and put the files in the same pull request. It only writes the ones that are new or that it says have changed. For one station it's `npm run fights -- save fights=place-aport`, and that writes its file whatever's changed. If `main` has a newer one of the same file, take that and save again.
 - `npm run fights -- powers` says what each power does by itself. One that's far ahead of the rest is the only one worth taking, and one that does nothing for either weapon isn't worth a card.
@@ -223,10 +224,11 @@ Tidying that makes the next section quicker comes between sections, when few bra
 | --- | --- | --- |
 | `claude/push-wheel` | At Schedule Adjustment you push the drum into it, and it shoves the drum back at you | The owner's trying it. It wants somebody to play it blind before it goes in |
 | `claude/reading-express` | The boss at Oak Grove, in rough shapes. It has the jumper cables, so the flood door at Aquarium and the Red Line both wait for it | The middle stage has its own idea now: the train stops, and the passengers line up at the door that'll really open. The owner has the link. If they like it, it gets drawn, and then the cables are wired up |
-| The Red Line, in `main` and shut | How hard it is, both branches, its cars, what its growth wears, its platforms, and the room at South Station | Distances count from the nearest platform of home she's won. Main street goes in `content/rooms/home-red.json`, and wants its own way in and a fight. When it's built, check the camp at Downtown Crossing: it won't open once that platform's hers. To find the next stop use `onward` and `ahead` in `src/rules/track.ts`, because a line can split. A room at a station on two lines says which `line` it's for. Still to come in the cars: Fragile, the wind on the bridge and the train going by |
-| `claude/broadway` | The mushroom tunnel. Its builder has Andrew next, then JFK/UMass | Drawn. Somebody new is playing it. Once `main` is in it: 19 in `tests/stairs.test.ts`, and save South Station's and Broadway's fights again |
-| `claude/charles-mgh` | The elevator of the tower that was never built. Its builder has Kendall/MIT next (`claude/kendall-mit`) | Somebody new has played it. Being fixed: the last nest went on for ever, and one could hit her as it got in with no warning |
-| `claude/wollaston` | The old lobby, with the rain coming in. Then Quincy Center | Just started |
+| The Red Line, in `main` and shut | How hard it is, both branches, its cars, what its growth wears, its platforms, and the rooms at South Station, Charles/MGH, Broadway and Kendall/MIT | Distances count from the nearest platform of home she's won. Main street goes in `content/rooms/home-red.json`, and wants its own way in and a fight. When it's built, check the camp at Downtown Crossing: it won't open once that platform's hers. To find the next stop use `onward` and `ahead` in `src/rules/track.ts`, because a line can split. A room at a station on two lines says which `line` it's for. Still to come in the cars: Fragile, the wind on the bridge and the train going by |
+| `claude/andrew` | The row of steel boxes over the track. Its builder has JFK/UMass next | Drawn. Somebody new is playing it |
+| `claude/central` | Both platforms, with the trains going through between them. Its builder has Harvard next, then Porter, Davis and Alewife | Drawn. Somebody new is playing it. Then bring `main` in: `content/tries.json` and `docs/PLAN.md` want both sides |
+| `claude/wollaston` | The old lobby, with the rain coming in. Then Quincy Center | Being drawn |
+| Nobody's yet | Park Street, Savin Hill, Fields Corner, Shawmut, Ashmont, North Quincy, Quincy Adams and Braintree, Main street at home, and Red's tools, weapons and other bosses | Goes to whoever's free, three builders at most |
 | The switchboard | Its better rounds are live, with everything its reader found | [The next part](DECISIONS.md) is powers to find, and a rule of its own for each line. The builder would do the lines' rules first, starting with Orange's third track, and the owner's been asked |
 | The customer | The boss at Downtown Crossing that opens the Red Line. It's drawn, and in on the test page only, with `hidden` | It opens once the Reading Express has the jumper cables and the Red Line's stations are done. It still wants sounds of its own and the basement's door |
 | `claude/red-drafts` | The drawings the Red Line's were made from | Keep it until the line's open |
@@ -237,7 +239,6 @@ Tidying that makes the next section quicker comes between sections, when few bra
 Do these between bigger ones. Take a line out when it's done.
 
 - The notice boards on the Red Line's outdoor posts have nothing to read on them, because the spot can't be moved yet. Do it when those stations get rooms of their own.
-- Adding a station changes the numbers `npm run record` starts from for the stations after it, so it shows differences that aren't real. Start each from its station's name. Before South Station it never went into stations' rooms at all, so an older "nothing changed" says nothing about those.
 - The tests in `tests/parts/everywhere.ts` go over every room there is, and take longer with each one. If a part of the checks goes over five minutes, split it again in `scripts/checks.sh`.
 - The old escalator at Downtown Crossing was easy for the bots and hard for a clumsier script, most of all on a small phone. See how the owner gets on.
 - Whole trips came out about 4 points harder for the bots once there were ten more powers to be offered. Look again when the owner's played with them.
@@ -253,6 +254,7 @@ Do these between bigger ones. Take a line out when it's done.
 
 Nothing waits on these. Whoever's building makes the call that's marked, and the owner can change it.
 
+- Should Corrode and Arc weld stop working on nests? With both at level 2 and the rivet gun, a practiced bot wins 88% of six of the harder fights, against 72% with four other powers, and a middling one 65% against 45%. Without nests it's 75% and 47%. Jumps that don't corrode barely help (84%), and smaller steps for Corrode (83%) only spoil it by itself. If yes, play the far stations again afterward: Stony Brook's hard for a middling one. *Until they say:* no change.
 - Is Last Stop a good name for Wonderland's boss? *Until they say:* yes.
 - Should packed cars bring growth in at both ends, so the crew key is worth wanting? *Until they say:* yes, on the Blue Line's far half.
 - Are the bosses marked *Suggested* in the plan's table right? *Until they say:* yes, and each one gets an outline before it's drawn.
