@@ -145,6 +145,13 @@ describe('a nest', () => {
 		wait(all, 0.5);
 		expect(nest.health).toBe(health);
 	});
+	test('its door flies open the first time, and not again while it hums', () => {
+		const { all, nest, heard } = brushed(), flies = (h: Happened[]) => h.filter((w) => w.type === 'slam' && w.on === nest.id).length;
+		expect([flies(heard), rang(heard, PART.sounds!.opens!)]).toEqual([1, 1]);
+		const again = put(all.s, CRAWLER, nest.x - 14, nest.y, still);
+		all.here.now.hums.push({ id: again.id, left: PART.hums, pipe: 4, gave: [] });
+		expect([flies(wait(all, STEP)), hum(all.here, nest)!.pipe]).toEqual([0, 4]);
+	});
 	test('a hit on one that hums says it counted for more, so it can look it', () => {
 		const { all, nest } = brushed(), said = () => { f(all.s).happened = []; hurts(all, nest); return f(all.s).happened.find((h) => h.type === 'hit')!; };
 		expect(said()).toMatchObject({ weak: true });
@@ -197,6 +204,18 @@ describe('once it\'s lit', () => {
 		expect([here.now.hums, here.now.lane, f(s).growth.filter((e) => !e.nest)]).toEqual([[], null, []]);
 		expect(worth(sim(s), here) || !!offered(sim(s))).toBe(true);
 	});
+	test('once they\'re hit they all ring, half of them each way, and hanging still they don\'t', () => {
+		const { s, nest } = alone(), notes = (h: Happened[]) => PART.notes.map((n) => rang(h, n));
+		light(s);
+		wait({ s, nest, here: hereOf(s, 'rings') }, 1);
+		const here = hereOf(s, 'rings'), all = { s, nest, here };
+		expect(notes(wait(all, PART.period)).every((n) => n === 0)).toBe(true);
+		Object.assign(here.now, { swing: 1, at: PART.period / 2 - 0.05 });
+		expect(notes(wait(all, 0.6))).toEqual(PART.notes.map((_, i) => (i % 2 ? 0 : 1)));
+		until(all, PART.period - 0.05);
+		expect(notes(wait(all, 0.6))).toEqual(PART.notes.map((_, i) => (i % 2 ? 1 : 0)));
+	});
+	test('the chimes can be taken from as far off as most things', () => expect(lit.uses!.find((u) => u.does === 'take')!.reach).toBe(18));
 });
 
 describe('on the platform', () => {

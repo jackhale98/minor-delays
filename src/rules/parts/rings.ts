@@ -1,7 +1,7 @@
 import { fields, list, maybe, more, number, share, whole, word } from '../../content/shape.ts';
 import type { FightContent, Found, Room } from '../content.ts';
 import { bring, mix, roomy } from '../growth.ts';
-import { clamp, frozen, hit, noise } from '../hits.ts';
+import { clamp, frozen, hit, noise, say } from '../hits.ts';
 import { type Always, type Help, type Noises, rests } from '../parts.ts';
 import { pick } from '../random.ts';
 import type { Growth, Sim } from '../state.ts';
@@ -14,8 +14,8 @@ export type At = { x: number; y: number };
  * Every `each` seconds `crowd` growth comes over the track, and one more of them every `grows` times, straight across from wherever she is. Whatever goes by a pipe that's being hit is rung by it: it hums for `hums` seconds, which does it `hurts` damage a second. Each one that
  * brushes against a nest rings that as well, for `nests` damage, and it hums for `holds` seconds. So all of them walking into it is worth a lot more than one going by. There's no harm in touching one that hums. A nest keeps its door shut, and what hits it then does only this `shut` share of what it would. One that hums has it shaken open: it lets nothing out, then or for `quiets` seconds after, and hits count `times` over. So she wants one in between her and the pipes.
  */
-export interface Rings { do: 'rings'; /** What the pipes, hammers and levers are drawn with. */ draws: string; from: number; to: number; many: number; levers: At[]; period: number; fades: number; first: number; each: number; warns: number; crowd: number; grows: number; hums: number; hurts: number; nests: number; holds: number; quiets: number; shut: number; times: number; joins?: ({ enemy: string } & Found)[]; button: string; hint?: string; /** What each pipe sounds like, from the longest. */ notes: string[]; sounds?: Noises & { knocks?: string } }
-/** How far they swing, out of 1, and how long since the lever was last at her end. Whether she's pushed it this time, what came of the last push and how long ago. The seconds until the next lot are over, how many lots there have been, and where they cross, once that's settled. Who hums, for how long and which pipe it got it from, and the nests it's rung already, and how long ago each pipe rang somebody. */
+export interface Rings { do: 'rings'; /** What the pipes, hammers and levers are drawn with. */ draws: string; from: number; to: number; many: number; levers: At[]; period: number; fades: number; first: number; each: number; warns: number; crowd: number; grows: number; hums: number; hurts: number; nests: number; holds: number; quiets: number; shut: number; times: number; joins?: ({ enemy: string } & Found)[]; button: string; hint?: string; /** What each pipe sounds like, from the longest. */ notes: string[]; sounds?: Noises & { knocks?: string; opens?: string } }
+/** How far they swing, out of 1, and how long since the lever was last at her end. Whether she's pushed it this time, what came of the last push and how long ago. The seconds until the next lot are over, how many lots there have been, and where they cross, once that's settled. Who hums, for how long and which pipe it got it from, and the nests it's rung already, and how long ago each pipe rang, which is less than nothing if it's about to. */
 export interface Ringing { swing: number; at: number; pushed: boolean; last: { good: boolean; ago: number } | null; wait: number; turn: number; lane: number | null; hums: { id: number; left: number; pipe: number; gave: number[] }[]; rang: number[] }
 export type Doing = Always<Rings, Ringing>;
 
@@ -23,7 +23,7 @@ const spot = fields<At>({ x: number, y: number });
 export const shape = {
 	draws: word, from: number, to: number, many: whole, levers: list(spot, 1), period: more, fades: more, first: more, each: more, warns: more, crowd: whole, grows: more, hums: more, hurts: more, nests: more, holds: more, quiets: more, shut: share, times: more,
 	joins: maybe(list(fields<{ enemy: string } & Found>({ enemy: word, share: more, perMinute: maybe(more), minutes: maybe(more), orRide: maybe(more), wait: maybe(more) }))), button: word, hint: maybe(word), notes: list(word, 1),
-	sounds: maybe(fields<NonNullable<Rings['sounds']>>({ warns: maybe(word), comes: maybe(word), over: maybe(word), knocks: maybe(word) }))
+	sounds: maybe(fields<NonNullable<Rings['sounds']>>({ warns: maybe(word), comes: maybe(word), over: maybe(word), knocks: maybe(word), opens: maybe(word) }))
 };
 export const wrong = (c: FightContent, { from, to, levers, joins = [] }: Rings, r: Room | null): string[] => (!r ? ['its pipes are in a room, and not along a stretch of line.'] : [
 	...(from < 12 || to > r.width - 12 || to - from < 60 ? ['its pipes don\'t fit along the track.'] : []),
@@ -42,6 +42,8 @@ export const SWING = { rings: 0.5, first: 0.36, good: 0.28, bad: 0.14, still: 0.
 export const GOOD = 0.3;
 /** How close is brushing against something, past the two of them touching. How far apart they come across. */
 const BRUSH = 6, APART = 11;
+/** With the lights on they ring for her: every other pipe one way and the rest on the way back, this long after each other. */
+const RUNS = 0.09;
 /** Where so many of them come over, if that's the middle of it. */
 export const spread = (lane: number, many: number): number[] => Array.from({ length: many }, (_, i) => lane + (i - (many - 1) / 2) * APART);
 /** How near she has to be for her to shoot at somebody that's humming, which she'd rather leave to it. */
@@ -67,14 +69,18 @@ function wears(s: Sim, e: Growth, damage: number): void { if (e.health > damage)
 export function step(s: Sim, here: Doing, dt: number): void {
 	const { part, now } = here, { fight, content } = s;
 	if (now.last) now.last.ago += dt;
-	now.rang = now.rang.map((ago) => ago + dt);
+	now.rang = now.rang.map((ago, i) => { if (ago < 0 && ago + dt >= 0) noise(s, part.notes[i], { x: part.from + (i + 0.5) * (part.to - part.from) / part.many, y: fight.top }); return ago + dt; });
 	const was = now.at;
 	now.at = (now.at + dt) % part.period;
 	// Halfway round is when one swing's over and the next begins.
 	if (was < part.period / 2 && now.at >= part.period / 2) now.pushed = false;
 	now.swing = Math.max(0, now.swing - part.fades * dt);
 	// Every time the hammers land, all of it sounds.
-	if (sounding(here) && (was > now.at || (was < part.period / 2 && now.at >= part.period / 2))) noise(s, part.sounds?.comes, { x: (part.from + part.to) / 2, y: fight.top });
+	const lands = was > now.at ? 1 : was < part.period / 2 && now.at >= part.period / 2 ? 0 : null;
+	if (sounding(here) && lands !== null) {
+		noise(s, part.sounds?.comes, { x: (part.from + part.to) / 2, y: fight.top });
+		if (rests(fight)) now.rang = now.rang.map((ago, i) => (i % 2 === lands ? -0.001 - Math.floor((lands ? i : part.many - 1 - i) / 2) * RUNS : ago));
+	}
 	if (rests(fight)) { Object.assign(now, { hums: [], lane: null }); return; }
 	if (frozen(fight)) return;
 	const size = (e: Growth) => content.enemies[e.kind]!.size;
@@ -85,7 +91,13 @@ export function step(s: Sim, here: Doing, dt: number): void {
 		for (const o of fight.growth) if (o.nest && o.health > 0 && !h.gave.includes(o.id) && Math.hypot(o.x - e.x, o.y - e.y) < size(o) + size(e) + BRUSH) {
 			const on = hum(here, o);
 			h.gave.push(o.id);
-			if (on) Object.assign(on, { left: part.holds, pipe: h.pipe }); else now.hums.push({ id: o.id, left: part.holds, pipe: h.pipe, gave: [] });
+			if (on) Object.assign(on, { left: part.holds, pipe: h.pipe });
+			else {
+				// Its door's shaken open, all at once.
+				now.hums.push({ id: o.id, left: part.holds, pipe: h.pipe, gave: [] });
+				say(s, { type: 'slam', id: o.id, kind: o.kind, x: o.x, y: o.y, on: o.id, took: Math.min(part.nests, o.health) / o.full });
+				noise(s, part.sounds?.opens, o);
+			}
 			wears(s, o, part.nests);
 			noise(s, part.notes[h.pipe], o);
 		}

@@ -7,7 +7,7 @@ import type { Draw } from '../parts.ts';
 // A note she plays: how it goes out over the floor, who it'd throw into a nest, and how long until she can play another.
 
 /** Two notes with a bar across them. */
-const NOTES = ['..#####', '..#####', '..#...#', '..#...#', '.##..##', '###.###', '##..##.'];
+export const NOTES = ['..#####', '..#####', '..#...#', '..#...#', '.##..##', '###.###', '##..##.'];
 /** How long its keys stay down. */
 const DOWN = 0.7;
 /** The note on the floor: how far behind its edge each ring after the first is, and how long the last of it takes to go. */
