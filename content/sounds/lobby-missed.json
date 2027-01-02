@@ -1,0 +1,7 @@
+[
+  {"from": 900, "to": 200, "lasts": 0.16, "type": "hiss", "loud": 0.04},
+  {"from": 110, "to": 60, "lasts": 0.12, "type": "square", "loud": 0.026, "after": 0.13},
+  {"from": 60, "to": 130, "lasts": 1, "type": "triangle", "loud": 0.04, "after": 0.3},
+  {"from": 330, "to": 210, "lasts": 0.3, "type": "sine", "loud": 0.03, "after": 0.75},
+  {"from": 300, "to": 180, "lasts": 0.36, "type": "sine", "loud": 0.024, "after": 0.95}
+]

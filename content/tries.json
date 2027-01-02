@@ -9,6 +9,7 @@
   { "name": "Blue Line car, packed, with the crew key", "line": "Blue", "from": "place-wimnl", "way": 1, "load": "packed", "tool": "crew-key" },
   { "name": "Red Line, Downtown Crossing", "line": "Red", "at": "place-dwnxg", "as": "lit" },
   { "name": "Red Line, Broadway, in the dark", "line": "Red", "at": "place-brdwy", "as": "dark" },
+  { "name": "Red Line, JFK/UMass, in the dark", "line": "Red", "at": "place-jfk", "as": "dark" },
   { "name": "Red Line, JFK/UMass, where it forks", "line": "Red", "at": "place-jfk", "as": "lit" },
   { "name": "Red Line, Charles/MGH in the dark", "line": "Red", "at": "place-chmnl", "as": "dark" },
   { "name": "Red Line, Kendall/MIT in the dark", "line": "Red", "at": "place-knncl", "as": "dark" },

@@ -23,7 +23,7 @@ export const roomShape = fields<Room>({
 	things: list(fields<{ x: number; y: number; size?: number; box?: number[]; fills?: number[]; has?: string; thing?: string; role?: string } & Standing>({ x: amount, y: amount, size: maybe(more), box: maybe(list(amount, 4)), fills: maybe(list(amount, 2)), has: maybe(word), up: maybe(word), until: maybe(words), thing: maybe(word), role: maybe(word) })),
 	roams: maybe(list(fields<NonNullable<Room['roams']>[number]>({ has: list(word), up: maybe(word), until: maybe(words), thing: maybe(word), x: maybe(amount), y: maybe(amount) }))),
 	joins: maybe(list(fields<{ enemy: string } & Found>({ enemy: word, ...found }))), without: maybe(list(word, 1)),
-	does, changes: maybe(each(braces, Object.keys(shapes()))), nests: maybe(fields<NonNullable<Room['nests']>>({ enemy: word, from: list(amount, 1), perMinute: amount, near: maybe(more), every: maybe(more), still: maybe(flag), at: maybe(list(fields<{ x: number; y: number }>({ x: amount, y: amount }), 1)), or: maybe(fields<{ x: number; y: number }>({ x: amount, y: amount })) }))
+	does, changes: maybe(each(braces, Object.keys(shapes()))), nests: maybe(fields<NonNullable<Room['nests']>>({ enemy: word, from: list(amount, 1), perMinute: amount, near: maybe(more), every: maybe(more), most: maybe(whole), still: maybe(flag), at: maybe(list(fields<{ x: number; y: number }>({ x: amount, y: amount }), 1)), or: maybe(fields<{ x: number; y: number }>({ x: amount, y: amount })) }))
 });
 
 /** Whether it's beside the tracks. */

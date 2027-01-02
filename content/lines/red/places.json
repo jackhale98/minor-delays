@@ -58,7 +58,7 @@
     "to": "place-jfk",
     "open": true,
     "madeOf": { "seats": "seat-red", "loose": "suitcase", "page": "plaque" },
-    "but": { "place-fldcr": { "page": "loose-sheet-trodden" }, "place-shmnl": { "page": "journal-drum" }, "place-jfk": { "page": "loose-sheet-held" } },
+    "but": { "place-fldcr": { "page": "loose-sheet-trodden" }, "place-shmnl": { "page": "journal-drum" }, "place-jfk": { "page": "window-sheet" } },
     "does": [
       { "do": "trundles", "first": 3, "rests": 3, "warns": 1.7, "many": 2, "has": [
         { "thing": "moving-fridge", "long": 30, "wide": 38, "speed": 50, "gathers": 190, "damage": 9, "sounds": { "warns": "fridge-rocks", "comes": "fridge-rolls", "over": "fridge-stops" } },
