@@ -32,7 +32,7 @@ import { CLIMB } from './stairs.ts';
 import { HEAD, Street } from './street.ts';
 import { Things } from './things.ts';
 import { type TrainId, Trains } from './trains.ts';
-import { camera, type Clear, fit, ROOM, tilt, type View } from './view.ts';
+import { camera, type Clear, fit, middle, ROOM, tilt, type View } from './view.ts';
 import { waking } from './waking.ts';
 import { Water } from './water.ts';
 import { padlock, platform, wayIn, wayUp } from './ways.ts';
@@ -258,6 +258,7 @@ export class Scene {
 		const s = { content: this.content, run, fight }, p = fight.player, room = pic.room!, shake = this.calm || extras.still ? 0 : pic.effects.shake, now = fight.time;
 		const rumble = fight.kind === 'car' && this.#speed > 40 && !this.calm ? Math.round(Math.sin(now * 23) * 0.5) : 0;
 		pic.camera = this.#street ? this.#street.camera(p.x, fight.width, room, columns, pic.clear) : camera(p.x, fight.width + (pic.dressed?.layout.shows ?? 0), columns, Math.max(pic.clear.left, pic.dressed?.layout.before ?? 0), pic.clear.right, Math.max(pic.clear.buttons, fight.things.some((t) => t.x > fight.width) ? PAST : 0));
+		if (pic.dressed?.layout.still) pic.camera = middle(fight.width, columns, pic.clear.left, pic.clear.right, pic.clear.buttons);
 		if (pic.shut) pic.camera = this.#opens(p.x, fight, columns);
 		pic.camera = pic.boss?.leans?.(pic.camera, p.x, columns, pic.clear.left) ?? pic.camera;
 		const cx = pic.camera + Math.round((Math.random() - 0.5) * shake), tall = room.tall ?? room.image.height, lean = this.#street?.lean ?? 0, high = pic.parts.reads(s) ?? Infinity, cy = Math.min(pic.boss?.lowest ?? Infinity, tall > ROOM ? Math.min(tilt(p.y, fight.bottom, rows, tall, ease(this.#stays ??= +this.#sign)), high) : -(this.#street ? Math.max(drop, HEAD) : drop)) + Math.round((Math.random() - 0.5) * shake) + rumble - lean;

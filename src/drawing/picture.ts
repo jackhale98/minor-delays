@@ -8,7 +8,7 @@ import { Growing } from './growing.ts';
 import { Hose } from './hose.ts';
 import { Monsters } from './monsters.ts';
 import { oval } from './paint.ts';
-import type { Parts } from './parts.ts';
+import type { Parts, Stance } from './parts.ts';
 import { type Memory, remember } from './pose.ts';
 import type { Dress, Painted, Where } from './rooms.ts';
 import { Screens } from './screens.ts';
@@ -84,6 +84,8 @@ export class Picture {
 	put(s: Sprite, x: number, y: number): void { this.g.drawImage(s.image, Math.round(x) + s.x, Math.round(y) + s.y); }
 	shadow(x: number, y: number, width: number): void { const g = this.g; g.globalAlpha = 0.4; oval(g, '#04161b', x, y, width / 2, 1.5); g.globalAlpha = 1; }
 	blink(times: number, now = this.fight!.time): boolean { return !this.calm && Math.floor(now * times) % 2 === 1; }
+	/** What a nest's drawn as because of the room, and from which side. */
+	stance({ kind, x = 0, y = 0 }: { kind: string; x?: number; y?: number }): Stance | null { return this.content.enemies[kind]!.rooted && this.fight ? this.parts.stance({ content: this.content, fight: this.fight }, { x, y }) : null; }
 	/** Growth in what this stretch of the line gives it to wear. A nest that's back at a lit station is in whatever's broken there. */
-	worn(e: { kind: string; twist?: string; pried?: true }) { const into = this.content.enemies[e.kind]!.rooted && this.fight?.back?.thing; return into ? this.wardrobe.into(into, this.art.things[into]!) : this.wardrobe.of(e.kind, e.pried ? undefined : this.fight?.wears[e.kind], e.twist); }
+	worn(e: { kind: string; twist?: string; pried?: true; x?: number; y?: number }) { const stance = this.stance(e); if (stance) return { id: `in/${stance.thing}`, sheet: this.art.things[stance.thing]! }; const into = this.content.enemies[e.kind]!.rooted && this.fight?.back?.thing; return into ? this.wardrobe.into(into, this.art.things[into]!) : this.wardrobe.of(e.kind, e.pried ? undefined : this.fight?.wears[e.kind], e.twist); }
 }

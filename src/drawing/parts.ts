@@ -35,6 +35,8 @@ export interface Drawing<D extends Doing = Doing> {
 	shows?(s: Sim, here: D): Shown | null;
 	/** How a growth looks because of it, if it isn't as usual. */
 	looks?(s: Pick<Sim, 'fight' | 'content'>, here: D, e: Growth): Look | Held | null;
+	/** What a nest's drawn as instead, and which side of it shows from here, by where it is. */
+	stance?(s: Pick<Sim, 'fight' | 'content'>, here: D, at: { x: number; y: number }): Stance | null;
 	/** How much of somebody's down in the floor because of it, as a share of how tall they are. */
 	sunk?(s: Pick<Sim, 'fight' | 'content'>, here: D, who: Growth | Player): number;
 	/** How much of how tall it is a growth still has, because something's been over it. */
@@ -68,6 +70,8 @@ export interface Drawing<D extends Doing = Doing> {
 }
 /** How it looks, and the frame it's stopped in, if it has one like that. */
 export interface Held { look: Look; as: string }
+/** The thing in art/things with the drawings, what goes in front of a frame's name for that side of it, and whether it's turned over. `away` is a side with no light in it. */
+export interface Stance { thing: string; side: string; left: boolean; away: boolean }
 export interface Wet { up: number; letters: string[] }
 export interface Shown { frame?: string; paint?: (left: number, top: number) => void }
 export type Draw<D extends Doing> = (pen: Pen) => Drawing<D>;
@@ -85,6 +89,7 @@ export class Parts {
 	beside(s: Pick<Sim, 'fight'>): number | null { for (const here of this.#going(s)) { const at = this.#of(here).beside?.(here); if (at !== undefined && at !== null) return at; } return null; }
 	shows(s: Sim): Shown | null { for (const here of this.#going(s)) { const on = this.#of(here).shows?.(s, here); if (on) return on; } return null; }
 	looks(s: Pick<Sim, 'fight' | 'content'>, e: Growth): Look | Held | null { for (const here of this.#going(s)) { const how = this.#of(here).looks?.(s, here, e); if (how) return how; } return null; }
+	stance(s: Pick<Sim, 'fight' | 'content'>, at: { x: number; y: number }): Stance | null { for (const here of this.#going(s)) { const how = this.#of(here).stance?.(s, here, at); if (how) return how; } return null; }
 	sunk(s: Pick<Sim, 'fight' | 'content'>, who: Growth | Player): number { return Math.max(0, ...this.#going(s).map((here) => this.#of(here).sunk?.(s, here, who) ?? 0)); }
 	flat(s: Pick<Sim, 'fight' | 'content'>, e: Growth): number { return Math.min(1, ...this.#going(s).map((here) => this.#of(here).flat?.(s, here, e) ?? 1)); }
 	shut(s: Pick<Sim, 'fight' | 'content'>, e: Growth): boolean { return this.#going(s).some((here) => !!this.#of(here).shut?.(s, here, e)); }

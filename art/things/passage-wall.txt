@@ -1,0 +1,6 @@
+# The foot of the wall in the middle of the old passages. The rest of it's drawn with the room, in art/places/passages/, since nobody's ever behind it.
+
+foot 1
+
+[whole]
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk

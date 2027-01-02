@@ -29,8 +29,8 @@ export class Growths {
 		const { g } = this.pic, { palette } = this.pic.art, worn = this.pic.worn(e), { sheet } = worn, { behavior, rooted, size } = this.pic.content.enemies[e.kind]!, poised = e.stage === 1 && !e.asleep;
 		// A rush shows where it's going, and turns white when it can't be changed any more.
 		if (behavior.do === 'lunge' && poised && !edge) { const set = e.timer < 0.3; for (let i = 8; i < 120; i += set ? 5 : 8) block(g, set ? '#ffffff' : palette.P!, e.x + e.ax * i, e.y - 3 + e.ay * i, 2, 2); }
-		const how = this.pic.parts.looks({ content: this.pic.content, fight }, e), held = typeof how === 'object' ? how : null, look = typeof how === 'object' ? how?.look : how;
-		const name = held && sheet.frames[held.as] ? held.as : this.pic.growing.frame(e, sheet, this.pic.parts.shut({ content: this.pic.content, fight }, e)), s = this.pic.sprites.growth(worn, name, this.pic.growing.left(e), edge ? edge : this.pic.effects.flash.has(e.id) && !this.pic.parts.keeps({ fight }, e) ? 'struck' : look ?? 'plain'), usual = this.pic.sprites.growth(worn, 'move1').image;
+		const stance = this.pic.stance(e), left = stance?.left ?? this.pic.growing.left(e), how = this.pic.parts.looks({ content: this.pic.content, fight }, e), held = typeof how === 'object' ? how : null, look = typeof how === 'object' ? how?.look : how;
+		const name = held && sheet.frames[held.as] ? held.as : this.pic.growing.frame(e, sheet, this.pic.parts.shut({ content: this.pic.content, fight }, e), stance?.side), s = this.pic.sprites.growth(worn, name, left, edge ? edge : this.pic.effects.flash.has(e.id) && !this.pic.parts.keeps({ fight }, e) ? 'struck' : look ?? 'plain'), usual = this.pic.sprites.growth(worn, 'move1').image;
 		const owes = this.pic.parts.owes({ content: this.pic.content, fight }, e);
 		// Stopped dead, all at once, and pale with it.
 		const froze = !e.asleep && e.stun > 0 && frozen(fight);
@@ -42,19 +42,19 @@ export class Growths {
 		const deep = this.water.deep(fight, { x, y, nest: !!e.nest }), it = () => {
 			if (e.asleep) g.globalAlpha *= 0.6;
 			this.pic.put(s, x + jitter, y - hop + (rooted ? 2 : 0));
-			if (froze) { g.globalAlpha *= 0.6; this.pic.put(this.pic.sprites.growth(worn, name, this.pic.growing.left(e), 'struck'), x, y - hop + (rooted ? 2 : 0)); g.globalAlpha /= 0.6; }
-			if (owes > 0) this.pic.put(this.pic.sprites.growth(worn, name, this.pic.growing.left(e), 'rim'), x + jitter, y - hop + (rooted ? 2 : 0));
+			if (froze) { g.globalAlpha *= 0.6; this.pic.put(this.pic.sprites.growth(worn, name, left, 'struck'), x, y - hop + (rooted ? 2 : 0)); g.globalAlpha /= 0.6; }
+			if (owes > 0) this.pic.put(this.pic.sprites.growth(worn, name, left, 'rim'), x + jitter, y - hop + (rooted ? 2 : 0));
 			// One that's had its fill still has some of the light in it.
-			if (e.fed) this.pic.put(this.pic.sprites.growth(worn, name, this.pic.growing.left(e), 'lit'), x + jitter, y - hop);
-			if (this.pic.monsters.fed(fight, e)) this.pic.put(this.pic.sprites.growth(worn, name, this.pic.growing.left(e), 'fed'), x + jitter, y - hop);
+			if (e.fed) this.pic.put(this.pic.sprites.growth(worn, name, left, 'lit'), x + jitter, y - hop);
+			if (this.pic.monsters.fed(fight, e)) this.pic.put(this.pic.sprites.growth(worn, name, left, 'fed'), x + jitter, y - hop);
 			if (!e.asleep) return;
 			// Its shell is dull, so the soft part of it has to say what it is.
 			g.globalAlpha /= 0.6;
-			this.pic.put(this.pic.sprites.growth(worn, name, this.pic.growing.left(e), 'soft'), x, y);
+			this.pic.put(this.pic.sprites.growth(worn, name, left, 'soft'), x, y);
 		};
 		if (down) bogged(g, x, y, down, s.image.width - 4, palette, it);
 		else if (deep) wading(g, x, y, deep.up ?? (rooted ? 6 : Math.round(s.image.height * (e.asleep ? 0.25 : 0.4)) + 3), s.image.width - 4, deep.letters, palette, fight.time, this.pic.calm, it);
-		else { this.pic.shadow(x, y, rooted ? size * 2.6 : usual.width - 3); const left = this.pic.parts.flat({ content: this.pic.content, fight }, e); if (left < 1) { g.save(); g.translate(Math.round(x), Math.round(y) + 2); g.scale(1 + (1 - left) * 0.25, left); g.translate(-Math.round(x), -Math.round(y) - 2); it(); g.restore(); } else this.#rocking(e, x, y, it); }
+		else { this.pic.shadow(x, y, rooted ? size * 2.6 : usual.width - 3); const flat = this.pic.parts.flat({ content: this.pic.content, fight }, e); if (flat < 1) { g.save(); g.translate(Math.round(x), Math.round(y) + 2); g.scale(1 + (1 - flat) * 0.25, flat); g.translate(-Math.round(x), -Math.round(y) - 2); it(); g.restore(); } else this.#rocking(e, x, y, it); }
 		g.globalAlpha = 1;
 		this.pic.hose.soaked(e, x, y, size, s.image.height, fight.time);
 		if (e.asleep) { const z = (fight.time + e.phase) % 2; if (z < 1.3) block(g, '#cfe0d8', x + 4 + z * 2, y - s.image.height - 2 - z * 5, 2, 1); }
@@ -112,10 +112,10 @@ export class Growths {
 	}
 	/** Growth that has just died, fading at the end. */
 	remains(d: Dying): void {
-		const worn = this.pic.worn(d), { sheet } = worn, name = this.pic.growing.last(d);
+		const worn = this.pic.worn(d), stance = this.pic.stance(d), { sheet } = worn, name = this.pic.growing.last(d, stance?.side);
 		if (!sheet.frames[name]) return;
 		this.pic.g.globalAlpha = clamp((gone(sheet.notes) - d.age) / 0.15, 0, 1);
-		this.pic.put(this.pic.sprites.growth(worn, name, d.left), d.x, d.y + (this.pic.content.enemies[d.kind]!.rooted ? 2 : 0));
+		this.pic.put(this.pic.sprites.growth(worn, name, stance?.left ?? d.left), d.x, d.y + (this.pic.content.enemies[d.kind]!.rooted ? 2 : 0));
 		this.pic.g.globalAlpha = 1;
 	}
 	/** Growth that's out on the street. The ones that are only waiting are the smallest there are around here. */

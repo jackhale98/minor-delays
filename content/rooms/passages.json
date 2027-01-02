@@ -1,0 +1,26 @@
+{
+  "kind": "beyond",
+  "theme": "passages",
+  "fits": "in",
+  "width": 300,
+  "top": 48,
+  "bottom": 174,
+  "dark": 0.42,
+  "joins": [{"enemy": "small-fry", "share": 0.3}],
+  "start": {"x": 252, "y": 62},
+  "nests": {"enemy": "nest", "from": [0, 0, 0], "every": 1.4, "perMinute": 3, "at": [{"x": 38, "y": 106}, {"x": 70, "y": 144}, {"x": 140, "y": 144}]},
+  "does": [
+    {"do": "rounds", "draws": "news-cart", "around": [38, 70, 262, 144], "pace": 12, "apart": 70, "starts": 560, "sees": 130, "hurries": 1.7, "front": 0.15, "lighter": 1, "draft": {"x": 108, "y": 48}, "sounds": {"comes": "cart-squeaks"}}
+  ],
+  "uses": [
+    {"does": "up", "x": 252, "y": 56, "reach": 18},
+    {"does": "read", "x": 150, "y": 60, "reach": 18},
+    {"does": "take", "x": 198, "y": 60, "reach": 18},
+    {"does": "tool", "x": 108, "y": 58, "reach": 18}
+  ],
+  "things": [
+    {"role": "page", "x": 150, "y": 50},
+    {"role": "keep", "x": 198, "y": 50},
+    {"thing": "passage-wall", "x": 150, "y": 104, "box": [60, 84, 240, 104]}
+  ]
+}

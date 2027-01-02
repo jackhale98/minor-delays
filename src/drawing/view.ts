@@ -36,3 +36,5 @@ export function camera(x: number, width: number, columns: number, left = 0, righ
 	const least = width + left + right <= columns ? (width - columns + right - left) / 2 : -left;
 	return Math.round(clamp(x - (columns + left - right) / 2, least, Math.max(least, width - columns + right + buttons))) || 0;
 }
+/** The same in a room that's all there at once: wherever she is, it's in the middle of what a notch and the buttons leave. */
+export function middle(width: number, columns: number, left = 0, right = 0, buttons = 0): number { return Math.round((width - columns + right + buttons - left) / 2) || 0; }
