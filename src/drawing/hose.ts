@@ -70,7 +70,7 @@ export class Hose {
 	}
 	#fly({ x, y }: At, way: number, fast: number, up: number): void { if (this.#drops.length < MOST) this.#drops.push({ x, y, vx: Math.cos(way) * fast, vy: Math.sin(way) * fast * 0.6, up, left: 0.25 + Math.random() * 0.25, big: Math.random() < 0.4, white: Math.random() < 0.4 }); }
 
-	step(s: Sim, dt: number, tip: () => At | null, /** Where her hand is on it, from the spot she stands on. */ grip: () => At | null): void {
+	step(s: Sim, dt: number, tip: () => At | null, /** Where her hand is on it, from the spot she stands on. */ grip: () => At | null, /** Somewhere it can't go, or null if she's off somewhere with it. */ keeps: ((at: At) => void) | null = () => {}): void {
 		const { fight } = s, p = fight.player, part = jetOf(s);
 		for (const d of this.#drops) { d.x += d.vx * dt; d.y += d.vy * dt; d.vx *= 0.94; d.vy *= 0.94; d.up = Math.max(0, d.up - 34 * dt); d.left -= dt; }
 		this.#drops = this.#drops.filter((d) => d.left > 0);
@@ -79,9 +79,9 @@ export class Hose {
 		for (const d of this.#dribs) { d.age += dt; if (d.age >= DRIB.lasts) for (let i = 0; i < 4; i++) this.#fly(d.to, Math.random() * Math.PI * 2, 40, 3); }
 		this.#dribs = this.#dribs.filter((d) => d.age < DRIB.lasts);
 		this.#jet = null;
-		if (!part) { this.#line = []; this.washer = null; return; }
+		if (!part || !keeps) { this.#line = []; this.washer = null; return; }
 		this.washer ??= new Washer();
-		this.#tow(s, this.washer, { x: p.x + (grip()?.x ?? 0), y: p.y - 1 }, dt);
+		this.#tow(s, this.washer, { x: p.x + (grip()?.x ?? 0), y: p.y - 1 }, dt, keeps);
 		const wet = spraying(fight), short = wet ? null : fallsShort(s);
 		if (!wet && short === null) return;
 		const angle = short ?? p.jet!.angle, far = Math.max(LANDS, reaches(s, p, angle, part.range)), from = tip() ?? { x: p.x, y: p.y - 14 }, to = { x: p.x + Math.cos(angle) * far, y: p.y + Math.sin(angle) * far };
@@ -91,9 +91,10 @@ export class Hose {
 		if (wet) for (const e of fight.growth) if (e.soaked === part.soaks && Math.random() < 0.35) this.#fly({ x: e.x, y: e.y }, angle + (Math.random() - 0.5) * 2.6, 60 + Math.random() * 80, 4 + Math.random() * 10);
 	}
 	/** The washer goes where the hose pulls it, and each length of the hose goes where the ones beside it do. Both its ends are held. */
-	#tow(s: Sim, washer: Washer, hand: At, dt: number): void {
+	#tow(s: Sim, washer: Washer, hand: At, dt: number, keeps: (at: At) => void): void {
 		const { many, each: long, slack } = HOSE, all = this.#line, last = many - 1;
 		washer.step(s, long * last, dt);
+		keeps(washer.at!);
 		const { nose } = washer, each = Math.max(2, Math.hypot(nose.x - hand.x, nose.y - hand.y) / last * slack);
 		if (!all[0] || Math.hypot(all[0].x - hand.x, all[0].y - hand.y) > 60) { this.#line = Array.from({ length: many }, (_, i) => ({ x: hand.x + (nose.x - hand.x) * i / last, y: hand.y + (nose.y - hand.y) * i / last })); return; }
 		const pulls = (a: At, b: At) => { const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy); if (d > each) { b.x = a.x + dx / d * each; b.y = a.y + dy / d * each; } };

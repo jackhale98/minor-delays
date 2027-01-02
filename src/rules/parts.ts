@@ -10,6 +10,7 @@ import * as charges from './parts/charges.ts';
 import * as circles from './parts/circles.ts';
 import * as commutes from './parts/commutes.ts';
 import * as copies from './parts/copies.ts';
+import * as crosses from './parts/crosses.ts';
 import * as dips from './parts/dips.ts';
 import * as doors from './parts/doors.ts';
 import * as drops from './parts/drops.ts';
@@ -91,6 +92,7 @@ export type Doing =
 	| circles.Doing
 	| commutes.Doing
 	| copies.Doing
+	| crosses.Doing
 	| dips.Doing
 	| doors.Doing
 	| drops.Doing
@@ -143,6 +145,7 @@ const list = (): List => ({
 	circles,
 	commutes,
 	copies,
+	crosses,
 	dips,
 	doors,
 	drops,
@@ -253,6 +256,8 @@ interface Any<D extends Doing> {
 	pressed?: (s: Sim, here: D) => void;
 	/** Whether that'd do her any good now. Only the bots go by this. */
 	worth?: (s: Sim, here: D) => boolean;
+	/** Where she has to go and press it first, to get to a spot she can't walk to. Only the bots go by this. */
+	past?: (s: Sim, here: D, to: At) => At | null;
 	/** How long it'd take her to have something over her that stops whatever's coming down, from a spot on the floor: hold up what she has, or go and get it. Forever if there's nothing. */
 	covers?: (s: Sim, here: D, at?: At) => number;
 	/** Whether now's the time to be holding that up. Only the bots go by this. */
@@ -347,6 +352,8 @@ export const shielded = (s: Sim): boolean => s.fight.does.some((h) => !!h.now &&
 /** Whether she'd do well to be holding that up now. */
 export const raises = (s: Sim): boolean => s.fight.does.some((h) => !!h.now && !!rules(h.part).raises?.(s, h));
 export const worth = (s: Sim, here: Doing): boolean => !!rules(here.part).worth?.(s, here);
+/** Where she has to press something before she can get to that spot, or null if she can just walk there. */
+export const past = (s: Sim, to: At): At | null => { for (const h of s.fight.does) { const at = rules(h.part).past?.(s, h, to); if (at) return at; } return null; };
 
 /** Where growth is off to because of what the room does. */
 export const wants = (s: Sim, e: Growth): At | null => { for (const h of s.fight.does) { const to = rules(h.part).wants?.(s, h, e); if (to) return to; } return null; };

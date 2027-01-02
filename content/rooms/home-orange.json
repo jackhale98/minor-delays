@@ -37,6 +37,7 @@
     { "thing": "supper-one", "x": 371, "y": 134.1, "up": "table" },
     { "thing": "supper-two", "x": 449, "y": 134.1, "has": "banquet-chairs", "up": "table" },
     { "thing": "floor-lamp", "x": 546, "y": 116, "size": 7, "has": "floor-lamp" },
+    { "thing": "relief-tiles", "x": 532, "y": 150, "has": "relief-tiles" },
     { "thing": "pushcart", "x": 588, "y": 112, "size": 12, "has": "pushcart" },
     { "thing": "long-planter", "x": 738, "y": 134, "box": [694, 124, 782, 136], "up": "planter", "until": "orange-tree" },
     { "thing": "long-planter-tree", "x": 738, "y": 134, "box": [694, 124, 782, 136], "has": "orange-tree", "up": "planter" },

@@ -222,7 +222,7 @@ export class Scene {
 		pic.monsters.step(fight, STEP, this.#street ? 0 : run.direction ? -1 : 1);
 		this.#street?.step(fight, STEP);
 		pic.screens.step(STEP);
-		pic.hose.step(s, STEP, tip, () => this.sprites.grip(PERSON, this.#her.pose(run, fight)));
+		pic.hose.step(s, STEP, tip, () => this.sprites.grip(PERSON, this.#her.pose(run, fight)), pic.parts.steps(s) ? null : (at) => pic.parts.drags(s, at));
 		pic.tanks.step(STEP);
 		pic.boss?.step(fight, STEP);
 		for (const c of pic.shut?.step(STEP, fight.over === 'lit' && !pic.boss?.dying) ?? []) pic.effects.clears(c.x, c.y);

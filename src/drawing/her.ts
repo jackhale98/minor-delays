@@ -7,6 +7,7 @@ import type { Fight, Run, ThingHere } from '../rules/state.ts';
 import { bogged, wading } from './beyond.ts';
 import { fallsShort, jetOf } from './hose.ts';
 import { block, oval } from './paint.ts';
+import type { Steps } from './parts.ts';
 import type { Picture } from './picture.ts';
 import { pose, type Pose, STEPS, STRIDE } from './pose.ts';
 import { glow, type Look } from './sprites.ts';
@@ -46,9 +47,12 @@ export class Her {
 	}
 	/** What she's on her way over, if it stands up off the floor. Right up against it she's still on the floor. */
 	upon(fight: Fight): ThingHere | undefined { const { x, y } = fight.player; return fight.things.find((t) => t.box && this.pic.content.things[t.kind]!.over && !this.pic.art.things[t.kind]!.notes.laid && x > t.box[0] && x < t.box[2] && y > t.box[1] && y < t.box[3]); }
+	#steps(fight: Fight): Steps | null { return this.pic.parts.steps({ content: this.pic.content, fight }); }
 	you(run: Run, fight: Fight, edge?: Look): void {
 		// A weapon she's just found is up over her head, so it isn't in her other hand too.
 		const p = fight.player, how = this.pose(run, fight), hurt = this.pic.holds ? 9 : this.pic.who.hurt, has = this.pic.holds === run.weapon ? '' : run.weapon;
+		const on = this.#steps(fight);
+		if (on) { if (edge || on.much <= 0) return; const { g } = this.pic; g.globalAlpha = on.much; this.pic.put(this.pic.sprites.person(PERSON, has, { ...how, frames: [`walk${1 + Math.floor(Math.abs(on.up) / 2) % STEPS}`, 'walk1'], flash: false }, 'plain'), p.x, p.y - on.up); g.globalAlpha = 1; return; }
 		if (edge) return this.pic.put(this.pic.sprites.person(PERSON, run.weapon, how, edge), p.x, p.y);
 		if (hurt > 0.3 && p.safe > 0 && hurt < 1.1 && !fight.over && this.pic.blink(16)) return;
 		// Going up steps, she comes up out of it.
@@ -75,6 +79,7 @@ export class Her {
 	/** The ring at her feet, and where something heavy would come down. */
 	rings(run: Run, fight: Fight): void {
 		const { g } = this.pic, { palette } = this.pic.art, p = fight.player;
+		if (this.#steps(fight)) return;
 		this.#heavy(run, fight);
 		// It's red while she's angry, and fills again as she stands if that's worth something.
 		const stood = p.still > 0 && gift({ run, content: this.pic.content }, 'settle') ? Math.min(1, p.still / SETTLES) : 0, has = pressure(p), water = !!jetOf({ content: this.pic.content, run }), weighs = !!heavy({ content: this.pic.content, run });
@@ -166,6 +171,6 @@ export class Her {
 	angry(fight: Fight): void {
 		const { g } = this.pic;
 		const { player: p } = fight;
-		if (p.sore > 0 && !fight.over && (p.sore > 1 || this.pic.blink(8))) for (const [x, y, w, h] of CROSS) block(g, SORE.on, Math.round(p.x) + 4 + x, Math.round(p.y) - 33 + y, w, h);
+		if (p.sore > 0 && !fight.over && !this.#steps(fight) && (p.sore > 1 || this.pic.blink(8))) for (const [x, y, w, h] of CROSS) block(g, SORE.on, Math.round(p.x) + 4 + x, Math.round(p.y) - 33 + y, w, h);
 	}
 }

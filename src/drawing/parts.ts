@@ -35,6 +35,10 @@ export interface Drawing<D extends Doing = Doing> {
 	looks?(s: Pick<Sim, 'fight' | 'content'>, here: D, e: Growth): Look | Held | null;
 	/** How much of somebody's down in the floor because of it, as a share of how tall they are. */
 	sunk?(s: Pick<Sim, 'fight' | 'content'>, here: D, who: Growth | Player): number;
+	/** Where she is on some steps the part has her on: how many rows off the floor they've taken her, and how much of her there is to see. Nothing else is drawn at her feet, and what she pulls along is out of sight. */
+	steps?(s: Pick<Sim, 'fight' | 'content'>, here: D): Steps | null;
+	/** Keeps what she pulls along behind her off anywhere it can't go. */
+	drags?(s: Pick<Sim, 'fight' | 'content'>, here: D, at: { x: number; y: number }): void;
 	/** How much of how tall it is a growth still has, because something's been over it. */
 	flat?(s: Pick<Sim, 'fight' | 'content'>, here: D, e: Growth): number;
 	/** Whether a nest has its door shut because of it. */
@@ -64,6 +68,7 @@ export interface Drawing<D extends Doing = Doing> {
 }
 /** How it looks, and the frame it's stopped in, if it has one like that. */
 export interface Held { look: Look; as: string }
+export interface Steps { up: number; much: number }
 export interface Wet { up: number; letters: string[] }
 export interface Shown { frame?: string; paint?: (left: number, top: number) => void }
 export type Draw<D extends Doing> = (pen: Pen) => Drawing<D>;
@@ -82,6 +87,8 @@ export class Parts {
 	shows(s: Sim): Shown | null { for (const here of this.#going(s)) { const on = this.#of(here).shows?.(s, here); if (on) return on; } return null; }
 	looks(s: Pick<Sim, 'fight' | 'content'>, e: Growth): Look | Held | null { for (const here of this.#going(s)) { const how = this.#of(here).looks?.(s, here, e); if (how) return how; } return null; }
 	sunk(s: Pick<Sim, 'fight' | 'content'>, who: Growth | Player): number { return Math.max(0, ...this.#going(s).map((here) => this.#of(here).sunk?.(s, here, who) ?? 0)); }
+	steps(s: Pick<Sim, 'fight' | 'content'>): Steps | null { for (const here of this.#going(s)) { const on = this.#of(here).steps?.(s, here); if (on) return on; } return null; }
+	drags(s: Pick<Sim, 'fight' | 'content'>, at: { x: number; y: number }): void { for (const here of this.#going(s)) this.#of(here).drags?.(s, here, at); }
 	flat(s: Pick<Sim, 'fight' | 'content'>, e: Growth): number { return Math.min(1, ...this.#going(s).map((here) => this.#of(here).flat?.(s, here, e) ?? 1)); }
 	shut(s: Pick<Sim, 'fight' | 'content'>, e: Growth): boolean { return this.#going(s).some((here) => !!this.#of(here).shut?.(s, here, e)); }
 	away(s: Pick<Sim, 'fight' | 'content'>, e: Growth): boolean { return this.#going(s).some((here) => !!this.#of(here).away?.(s, here, e)); }
