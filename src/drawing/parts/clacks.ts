@@ -66,7 +66,7 @@ export const draw: Draw<Doing> = ({ g, art: { palette }, sprites, calm, worn }) 
 			if (lid < 1) {
 				const side = hinge(here, i), up = lid * 0.62 + (lid > 0.7 && !calm && Math.floor(time * 14) % 2 ? 0.05 : 0);
 				turned(x + side * LID / 2, TOP, side * up, () => put('lid', x, TOP + 1));
-				if (!now.paid && now.lit === undefined) card(x, TOP + TALL, calm ? 0 : Math.round(Math.sin(time * 2 + i) * 0.8));
+				if (!rests(fight)) card(x, TOP + TALL, calm ? 0 : Math.round(Math.sin(time * 2 + i) * 0.8));
 			}
 			riders(here, fight, i);
 		});
