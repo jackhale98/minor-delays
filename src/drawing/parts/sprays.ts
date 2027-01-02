@@ -38,7 +38,8 @@ export const draw: Draw<Doing> = ({ g, art: { palette }, calm }) => {
 	return {
 		happen(h) { if (h.type === 'hit' && h.weak && h.id === who) { struck = last; at = { x: h.x, y: h.y }; } },
 		shakes: ({ fight }, here, e) => (e.id === here.now!.id && here.left > 0 && !calm ? Math.round(Math.sin(fight.time * (34 + 26 * (1 - here.left / here.part.warns)))) : 0),
-		looks: ({ fight }, here, e) => (e.id === here.now!.id && here.left <= 0 && e.health > 0 ? { look: 'plain', rims: true, as: `${e.health < e.full / 2 ? 'worn-' : ''}burst${calm || Math.floor(fight.time * 9) % 2 ? 1 : 2}` } : null),
+		keeps: (_, here, e) => e.id === here.now!.id && here.left <= 0,
+		looks: ({ fight }, here, e) => (e.id === here.now!.id && here.left <= 0 && e.health > 0 ? { look: 'plain', as: `${e.health < e.full / 2 ? 'worn-' : ''}burst${calm || Math.floor(fight.time * 9) % 2 ? 1 : 2}` } : null),
 		wall({ fight }, here) {
 			const e = its(fight.growth, here);
 			if (!e) return;

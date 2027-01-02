@@ -11,6 +11,7 @@
   { "name": "Red Line, Broadway, in the dark", "line": "Red", "at": "place-brdwy", "as": "dark" },
   { "name": "Red Line, JFK/UMass, where it forks", "line": "Red", "at": "place-jfk", "as": "lit" },
   { "name": "Red Line, Charles/MGH in the dark", "line": "Red", "at": "place-chmnl", "as": "dark" },
+  { "name": "Red Line, Kendall/MIT in the dark", "line": "Red", "at": "place-knncl", "as": "dark" },
   { "name": "Red Line, Park Street in the dark", "line": "Red", "at": "place-pktrm", "as": "dark" },
   { "name": "Red Line, South Station, in the dark", "line": "Red", "at": "place-sstat", "as": "dark" },
   { "name": "Red Line, Wollaston, in the dark", "line": "Red", "at": "place-wlsta", "as": "dark" },

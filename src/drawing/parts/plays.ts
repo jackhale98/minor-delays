@@ -7,7 +7,7 @@ import type { Draw } from '../parts.ts';
 // A note she plays: how it goes out over the floor, who it'd throw into a nest, and how long until she can play another.
 
 /** Two notes with a bar across them. */
-const NOTES = ['..#####', '..#####', '..#...#', '..#...#', '.##..##', '###.###', '##..##.'];
+export const NOTES = ['..#####', '..#####', '..#...#', '..#...#', '.##..##', '###.###', '##..##.'];
 /** How long its keys stay down. */
 const DOWN = 0.7;
 /** The note on the floor: how far behind its edge each ring after the first is, and how long the last of it takes to go. */
@@ -37,6 +37,8 @@ export const draw: Draw<Doing> = ({ g, art, sprites, calm }) => {
 	return {
 		floor(s, here) {
 			const { fight } = s;
+			// At home it isn't there until she's brought it back.
+			if (!played(s, here.part).length) return;
 			// Where they'd go, once she's near enough to play it.
 			if (offers(s, here)) {
 				g.globalAlpha = 0.8;

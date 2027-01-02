@@ -13,6 +13,8 @@ export interface Pen {
 	calm: boolean;
 	/** What the sky's like now, for whatever comes in through a window: day, dusk or night. */
 	hour: () => string;
+	/** Whether there's a train on the track along the top of a platform, stopped or on its way in. */
+	comes: () => boolean;
 	/** The top row of what the screen shows. */
 	top: () => number;
 	/** Outlines whoever's behind a drawing whose foot is there. `thin` is its note for that, if it's something pale. */
@@ -47,6 +49,8 @@ export interface Drawing<D extends Doing = Doing> {
 	bare?(s: Pick<Sim, 'fight' | 'content'>, here: D, e: Growth): boolean;
 	/** How far up somebody the water comes that the room has running over its floor, and its letters: the water, the light on it and the dark. */
 	wades?(s: Pick<Sim, 'fight' | 'content'>, here: D, who: { x: number; y: number; nest?: boolean }): Wet | null;
+	/** Whether it keeps its own colors when it's hit, because something else about it is what she has to see. */
+	keeps?(s: Pick<Sim, 'fight'>, here: D, e: Growth): boolean;
 	/** How far to one side a growth's shaken, this moment. */
 	shakes?(s: Pick<Sim, 'fight'>, here: D, e: Growth): number;
 	/** Flat on the wall behind everybody. Then what's set in the floor, with any water on top of it, and what's flat on the floor. */
@@ -62,8 +66,8 @@ export interface Drawing<D extends Doing = Doing> {
 	/** Over everything. */
 	glow?(s: Sim, here: D): void;
 }
-/** How it looks, and the frame it's stopped in, if it has one like that. With `rims`, a hit only goes round the edge of it, for a drawing she has to be able to see all through being hit. */
-export interface Held { look: Look; as: string; rims?: true }
+/** How it looks, and the frame it's stopped in, if it has one like that. */
+export interface Held { look: Look; as: string }
 export interface Wet { up: number; letters: string[] }
 export interface Shown { frame?: string; paint?: (left: number, top: number) => void }
 export type Draw<D extends Doing> = (pen: Pen) => Drawing<D>;
@@ -88,6 +92,7 @@ export class Parts {
 	owes(s: Pick<Sim, 'fight' | 'content'>, e: Growth): number { return this.#going(s).reduce((sum, here) => sum + (this.#of(here).owes?.(s, here, e) ?? 0), 0); }
 	bare(s: Pick<Sim, 'fight' | 'content'>, e: Growth): boolean { return this.#going(s).some((here) => !!this.#of(here).bare?.(s, here, e)); }
 	wades(s: Pick<Sim, 'fight' | 'content'>, who: { x: number; y: number; nest?: boolean }): Wet | null { for (const here of this.#going(s)) { const wet = this.#of(here).wades?.(s, here, who); if (wet) return wet; } return null; }
+	keeps(s: Pick<Sim, 'fight'>, e: Growth): boolean { return this.#going(s).some((here) => !!this.#of(here).keeps?.(s, here, e)); }
 	shakes(s: Pick<Sim, 'fight'>, e: Growth): number { return this.#going(s).reduce((sum, here) => sum + (this.#of(here).shakes?.(s, here, e) ?? 0), 0); }
 	/** Whether any of them draws on the floor, which is where they say what's about to land. */
 	marks(s: Pick<Sim, 'fight'>): boolean { return this.#going(s).some((here) => !!this.#of(here).floor); }

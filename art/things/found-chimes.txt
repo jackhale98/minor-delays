@@ -1,0 +1,48 @@
+# Chimes somebody's made from five old pipes, left at the end of the platform at Kendall/MIT.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+
+foot 2
+hides 14
+
+[whole]
+.....................................
+.....................................
+.....................................
+.....................................
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kkCBkCCCCCCCCCCCCCCCCCCCCCCCCCCCkCBkk
+kkCBkBBBBBBBBBBBBBBBBBBBBBBBBBBBkCBkk
+kkCBkBBBBBBBBBBBBBBBBBBBBBBBBBBBkCBkk
+kkCBkkkkkkkkkkkkkkkkkkkkkkkkkkkkkCBkk
+.kCBk...g....g....g....g....g...kCBk.
+.kCBk...g....g....g....g....g...kCBk.
+.kCBk.kkkkkkkkkkkkkkkkkkkkkkkkk.kCBk.
+.kCBk.kMlGkkMlGkkMlGkkMlGkkMlGk.kCBk.
+.kCBk.kMlGkkMlGkkMlGkkMlGkkMlGk.kCBk.
+.kCBk.kMlGkkMlGkkMlGkkMlGkkMlGk.kCBk.
+.kCBk.kMlGkkMlGkkMlGkkMlGkkMlGk.kCBk.
+.kCBk.kMlGkkMlGkkMlGkkMlGkkMlGk.kCBk.
+.kCBk.kMlGkkMlGkkMlGkkMlGkkMlGk.kCBk.
+.kCBk.kMlGkkMlGkkMlGkkMlGkkMlGk.kCBk.
+.kCBk.kMlGkkMlGkkMlGkkMlGkkMlGk.kCBk.
+.kCBk.kMlGkkMlGkkMlGkkMlGkkMlGk.kCBk.
+.kCBk.kMlGkkMlGkkMlGkkMlGkkMlGk.kCBk.
+.kCBk.kMlGkkMlGkkMlGkkMlGkkkkkk.kCBk.
+.kCBk.kMlGkkMlGkkMlGkkMlGk......kCBk.
+.kCBk.kMlGkkMlGkkMlGkkMlGk......kCBk.
+.kCBk.kMlGkkMlGkkMlGkkkkkk......kCBk.
+.kCBk.kMlGkkMlGkkMlGk...........kCBk.
+.kCBk.kMlGkkMlGkkMlGk...........kCBk.
+.kCBk.kMlGkkMlGkkkkkk...........kCBk.
+.kCBk.kMlGkkMlGk................kCBk.
+.kCBk.kMlGkkMlGk................kCBk.
+.kCBk.kMlGkkkkkk................kCBk.
+.kCBk.kMlGk.....................kCBk.
+.kCBk.kMlGk.....................kCBk.
+.kCBk.kkkkk.....................kCBk.
+.kCBk...........................kCBk.
+kkkkkk.........................kkkkkk
+kBBBBk.........................kBBBBk
+kBBBBk.........................kBBBBk
+kkkkkk.........................kkkkkk
+
