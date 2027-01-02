@@ -1,0 +1,7 @@
+{
+  "door": "stairs-up", "box": [485, 60, 568, 117],
+  "sign": { "thing": "stairs-sign", "x": 480, "y": 92, "box": [471, 60, 489, 95] },
+  "goes": { "in": "Go up", "out": "Go up" }, "lights": true,
+  "platform": [{ "kind": "crawler", "x": 404, "y": 126 }, { "kind": "small-fry", "x": 438, "y": 150 }, { "kind": "small-fry", "x": 426, "y": 138 }, { "kind": "small-fry", "x": 420, "y": 162 }],
+  "in": "both-platforms", "rooms": { "both-platforms": {} }
+}

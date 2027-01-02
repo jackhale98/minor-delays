@@ -1,0 +1,6 @@
+{
+  "both-platforms": {
+    "width": 560, "ends": { "wall-left": "end-left", "wall-right": "end-right" },
+    "floor": ["floor"], "bays": [["wall"]]
+  }
+}

@@ -1,0 +1,9 @@
+[
+  {"from": 190, "to": 90, "lasts": 0.05, "type": "triangle", "loud": 0.05},
+  {"from": 204, "to": 90, "lasts": 0.05, "type": "triangle", "loud": 0.05, "after": 0.13},
+  {"from": 218, "to": 90, "lasts": 0.05, "type": "triangle", "loud": 0.05, "after": 0.26},
+  {"from": 232, "to": 90, "lasts": 0.05, "type": "triangle", "loud": 0.05, "after": 0.39},
+  {"from": 202, "to": 90, "lasts": 0.05, "type": "triangle", "loud": 0.05, "after": 1.42},
+  {"from": 190, "to": 90, "lasts": 0.05, "type": "triangle", "loud": 0.05, "after": 1.55},
+  {"from": 178, "to": 90, "lasts": 0.05, "type": "triangle", "loud": 0.05, "after": 1.68}
+]

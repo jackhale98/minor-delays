@@ -1,7 +1,7 @@
 import { beaten, doors, openable, owed, passable, spot, waysFrom } from '../rules/beyond.ts';
 import { underway } from '../rules/boss.ts';
 import { dashes } from '../rules/fight.ts';
-import { helps, offered, worth } from '../rules/parts.ts';
+import { helps, offered, past, worth } from '../rules/parts.ts';
 import { heads } from '../rules/parts/swings.ts';
 import type { Door, Way } from '../rules/content.ts';
 import type { Input, Sim } from '../rules/state.ts';
@@ -30,8 +30,10 @@ export class Explorer {
 	constructor(readonly bot: Bot, readonly thorough = false) {}
 
 	/** Straight there, or over whatever gap there is in between. */
-	#walk(shift: Shift, to: { x: number; y: number }): Input {
-		const { run, content } = shift, s: Sim = { run, content, fight: run.fight! }, way = heads(s, to);
+	#walk(shift: Shift, to: { x: number; y: number }): Input & { use?: boolean } {
+		const { run, content } = shift, s: Sim = { run, content, fight: run.fight! }, way = heads(s, to), round = past(s, to);
+		// What she wants is somewhere she can't walk to, so first it's whatever takes her there.
+		if (round) return shift.near?.does === 'press' && apart(round, s.fight.player) < 16 ? { x: 0, y: 0, use: true } : this.#on(shift, round);
 		if (way) return { ...way, dash: s.fight.player.dashing <= 0 && dashes(s) > 0 };
 		return this.#on(shift, to);
 	}
