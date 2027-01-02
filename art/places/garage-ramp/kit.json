@@ -1,0 +1,14 @@
+{
+  "garage-ramp": {
+    "width": 560,
+    "looks": {},
+    "floor": [
+      "floor"
+    ],
+    "bays": [
+      [
+        "wall"
+      ]
+    ]
+  }
+}

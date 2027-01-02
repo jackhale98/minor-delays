@@ -1,0 +1,22 @@
+# The two presidents from Quincy Center. In plain shapes.
+
+foot 1
+hides 6
+
+[whole]
+kkkkkkkkkkkkkkkkkkkkkkkkkk
+kccccccccccckkccccccccccck
+kccccccccccckkccccccccccck
+kccccccccccckkccccccccccck
+kccccwwwwccckkcccmmmmcccck
+kccccwwwwccckkcccmmmmcccck
+kccccwwwwccckkcccmmmmcccck
+kccccwwwwccckkcccmmmmcccck
+kccccwwwwccckkcccmmmmcccck
+kcccNNNNNNcckkccnnnnnnccck
+kcccNNNNNNcckkccnnnnnnccck
+kcccNNNNNNcckkccnnnnnnccck
+kcccNNNNNNcckkccnnnnnnccck
+kcccNNNNNNcckkccnnnnnnccck
+kcccNNNNNNcckkccnnnnnnccck
+kkkkkkkkkkkkkkkkkkkkkkkkkk

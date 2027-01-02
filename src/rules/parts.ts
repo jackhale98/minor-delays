@@ -8,6 +8,7 @@ import * as calls from './parts/calls.ts';
 import * as carries from './parts/carries.ts';
 import * as charges from './parts/charges.ts';
 import * as circles from './parts/circles.ts';
+import * as coasts from './parts/coasts.ts';
 import * as commutes from './parts/commutes.ts';
 import * as copies from './parts/copies.ts';
 import * as dips from './parts/dips.ts';
@@ -90,6 +91,7 @@ export type Doing =
 	| carries.Doing
 	| charges.Doing
 	| circles.Doing
+	| coasts.Doing
 	| commutes.Doing
 	| copies.Doing
 	| dips.Doing
@@ -143,6 +145,7 @@ const list = (): List => ({
 	carries,
 	charges,
 	circles,
+	coasts,
 	commutes,
 	copies,
 	dips,
