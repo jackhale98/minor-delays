@@ -109,7 +109,7 @@ describe('a nest over a pipe', () => {
 	});
 	test('only the floor in front of it gets wet, as far as its file says', () => {
 		const e = { x: 200, y: 100 };
-		expect([wets(PART, e, { x: 200, y: 95 }), wets(PART, e, { x: 200, y: 150 }), wets(PART, e, { x: 200, y: 102 + PART.reach }), wets(PART, e, { x: 310, y: 150 })]).toEqual([false, true, false, false]);
+		expect([wets(PART, e, { x: 200, y: 95 }), wets(PART, e, { x: 200, y: 150 }), wets(PART, e, { x: 200, y: 102 + PART.reach }), wets(PART, e, { x: 212 + 17 * PART.wide, y: 115 })]).toEqual([false, true, false, false]);
 	});
 	test('only something rooted can, in a room', () => {
 		expect(wrong(fightContent, { ...PART, who: CRAWLER }, ROOM)).toHaveLength(1);

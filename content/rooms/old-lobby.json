@@ -8,10 +8,10 @@
   "dark": 0.42,
   "without": ["lamp-eater", "eel"],
   "start": { "x": 112, "y": 184 },
-  "nests": { "enemy": "nest", "from": [0, 0, 0], "every": 2.4, "perMinute": 9, "at": [{ "x": 158, "y": 100 }, { "x": 268, "y": 100 }, { "x": 378, "y": 100 }] },
+  "nests": { "enemy": "nest", "from": [0, 0, 0], "every": 2.8, "perMinute": 9, "at": [{ "x": 158, "y": 100 }, { "x": 268, "y": 100 }, { "x": 378, "y": 100 }] },
   "does": [
-    { "do": "floats", "water": "deep-water", "rows": [119, 143], "from": 64, "thing": "floating-bench", "at": [[110, 131], [220, 131], [330, 131]], "long": 56, "deep": 14, "speed": 6, "turns": 13, "way": 1, "pours": [[84, 37], [500, 37]] },
-    { "do": "sprays", "who": "nest", "first": 4, "every": 1, "warns": 2.2, "lasts": 2.4, "reach": 130, "wide": 1.6, "damage": 4, "softens": 4, "sounds": { "warns": "pipe-shakes", "comes": "pipe-gushes", "over": "pumps-settle" } }
+    { "do": "floats", "water": "deep-water", "rows": [119, 143], "from": 64, "thing": "floating-bench", "at": [[110, 131], [220, 131], [330, 131]], "long": 56, "deep": 14, "speed": 4, "turns": 13, "way": 1, "pours": [[84, 37], [500, 37]] },
+    { "do": "sprays", "who": "nest", "first": 4, "every": 1.2, "warns": 2.2, "lasts": 2, "reach": 130, "wide": 2, "damage": 4, "softens": 4, "sounds": { "warns": "pipe-shakes", "comes": "pipe-gushes", "over": "pumps-settle" } }
   ],
   "uses": [
     { "does": "up", "x": 72, "y": 195, "reach": 22 },

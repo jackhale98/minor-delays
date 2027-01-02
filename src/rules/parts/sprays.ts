@@ -6,7 +6,7 @@ import { apart, hit, hurt } from '../hits.ts';
 import { shutIn } from '../key.ts';
 import type { Beat, Help, On } from '../parts.ts';
 import type { Growth, Sim } from '../state.ts';
-import { crosses, thing } from '../surroundings.ts';
+import { crosses, inWater, thing } from '../surroundings.ts';
 import { drifts } from './floats.ts';
 
 type At = { x: number; y: number };
@@ -57,6 +57,8 @@ function spots(s: Sim, part: Sprays, e: Growth, until: number): (At & { spare: n
 	for (let y = Math.ceil(e.y + LOOKS.from); y < Math.min(fight.bottom - 4, e.y + part.reach); y += LOOKS.step) for (let x = Math.max(20, e.x - part.reach); x < Math.min(fight.width - 20, e.x + part.reach); x += LOOKS.step) {
 		const at = { x, y };
 		if (!wets(part, e, at, HER) || when[0]!.some(([l, t, r, b]) => x > l - HER && x < r + HER && y > t - HER && y < b + HER)) continue;
+		// Some of what she fires goes through water, and gets her if she's in it.
+		if (inWater(s, { x, y: y - HER })) continue;
 		let spare = 0;
 		while (spare < 30 && when.every((all) => dry(all, e, at, HER + spare))) spare += 5;
 		if (spare) found.push({ ...at, spare });
