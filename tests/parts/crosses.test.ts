@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest';
-import { fightContent } from '../../src/content/index.ts';
+import { art } from '../../src/art/index.ts';
+import { fightContent, lines } from '../../src/content/index.ts';
+import { Trains } from '../../src/drawing/trains.ts';
 import { Explorer, press } from '../../src/bots/explorer.ts';
 import { Bot } from '../../src/bots/bot.ts';
 import { STEP } from '../../src/rules/fight.ts';
@@ -56,6 +58,10 @@ describe('the trains that go through', () => {
 		expect(rang(clacks, PART.sounds!.clacks!)).toBeGreaterThanOrEqual(PART.cars - 1);
 		expect(now.in).toBe(false);
 		expect(now.left).toBeGreaterThan(PART.gap - 1);
+	});
+	test('it\'s as long as the line\'s own cars are, so it\'s drawn where it is', () => {
+		const line = [...lines].find(([, { line: { stations } }]) => stations.some(({ id }) => fightContent.beyond[id] && fightContent.rooms[fightContent.beyond[id]!.in] === ROOM))![0], trains = new Trains(art, fightContent, line, '#000000', ROOM.width, [0, ROOM.width]);
+		expect(PART.cars * trains.pitch).toBe(PART.long);
 	});
 	test('they take turns which way they go', () => {
 		const all = alone(), ways = [0, 1, 2].map(() => { all.here.now.left = PART.seen + STEP / 2; wait(all, PART.seen + PART.lasts + 0.2); return all.here.now.way; });

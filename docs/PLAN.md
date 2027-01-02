@@ -701,7 +701,7 @@ Fights that aren't on the platform, because of the rule that a fight has to make
 | Davis | [One of the first track circuits was tried out here in January 1876. Pedro II of Brazil came to see it that June](https://en.wikipedia.org/wiki/Davis_station_(MBTA)) | Shove something onto the rails and the signal goes red. On red, whatever moves gets a jolt, you included. | The signal |
 | Porter | [The deepest station on the T, 105 feet down. The stairs come to 199 steps](https://en.wikipedia.org/wiki/Porter_station) | They start above you, and when one falls it takes out everybody below it. Get past them and it's your turn. | Lost gloves |
 | Harvard | [In the 1912 station you changed trains by one-way passages, all of them level or downhill](https://en.wikipedia.org/wiki/Harvard_station) | They still only go one way. Miss something and you have to run all the way around, which is how you get behind it. | Out-of-town papers |
-| Central | [There's no way across from one platform to the other](https://subwaynut.com/mbta/red_line/central/index.php) | You came down on the wrong side. They're all on the other platform, and they can spit that far. Nobody can hit anybody while there's a train in. | Tiles |
+| Central | [There's no way across from one platform to the other](https://subwaynut.com/mbta/red_line/central/index.php) | The nests are all on the other platform, and what comes out of them climbs over the tracks to get to you. Go around by the street. Trains come through without stopping, and a nest's only open while there's one going by. Built, in a room with both platforms in it. | Tiles. They're in the living room at State until there's somewhere else to hang them |
 | Kendall/MIT | [Levers on the platforms swing hammers at a row of pipes between the tracks. You have to find the rhythm before they'll play](https://en.wikipedia.org/wiki/Kendall_Band) | Get the hammers going and anything that crosses the tracks is rung. Each one's a different note. | Chimes |
 | Charles/MGH | [A 14-story tower was proposed for the top of the station. It was never built](https://en.wikipedia.org/wiki/Charles/MGH_station) | It got built. You're in the elevator, and it stops at five of its floors: an office, a pool, a party, a store room full of lamps and the roof. Be charged up and in front when the doors open, because for a moment one hit goes through everybody in the doorway. | A model of the tower. It's in the living room at State until Main street's built |
 | Park Street | [Each Red Line track has a platform on both sides](https://en.wikipedia.org/wiki/Park_Street_station_(MBTA)) | Cut through the train. If you're out the far side before it goes, it leaves with whatever was behind you. | A pool table. In the 1970s a longtime employee said the place looked like a billiard parlor |
@@ -732,13 +732,12 @@ Fights that aren't on the platform, because of the rule that a fight has to make
 | Capen Street | [It opened in 1930 as a flag stop, because the people who lived on the street asked for one](https://en.wikipedia.org/wiki/Capen_Street_station) | Wave, and the trolley stops and you can get behind it. Don't, and it goes through whatever's on the tracks. | A flag |
 | Mattapan | [Snow shorts out these trolleys' motors, so the line has a jet engine on rails to clear it](https://en.wikipedia.org/wiki/Mattapan_Line) | The yard's full of snow. You make paths by running, and a path you've made is the only way they can get to you. | The trolley |
 
-**By hand or by the generator.** 18 rooms made by hand, and 10 from the generator with one touch each. Cedar Grove only needs its bench.
+**By hand or by the generator.** 19 rooms made by hand, and 9 from the generator with one touch each. Cedar Grove only needs its bench.
 
 | | Which | Why |
 | --- | --- | --- |
-| By hand | Alewife, Porter, Harvard, Charles/MGH, Downtown Crossing, South Station, Broadway, JFK/UMass, Central Avenue, Mattapan | The room is the idea. None of them would work in a different shape |
+| By hand | Alewife, Porter, Harvard, Charles/MGH, Downtown Crossing, South Station, Broadway, Central, JFK/UMass, Central Avenue, Mattapan | The room is the idea. None of them would work in a different shape |
 | By hand | Davis, Kendall/MIT, Park Street, Andrew, North Quincy, Braintree, Milton, Capen Street | An ordinary platform, but with one thing on it that has to be in the right place |
-| Generator | Central | Two platforms and a gap |
 | Generator | Savin Hill, Butler | A platform with trains going past, which the parts already do |
 | Generator | Fields Corner | Any room, and a pot |
 | Generator | Shawmut | Any room, but twice as long |
