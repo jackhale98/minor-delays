@@ -36,6 +36,7 @@ import * as poses from './parts/poses.ts';
 import * as queues from './parts/queues.ts';
 import * as rattles from './parts/rattles.ts';
 import * as recites from './parts/recites.ts';
+import * as rings from './parts/rings.ts';
 import * as rolls from './parts/rolls.ts';
 import * as sends from './parts/sends.ts';
 import * as shines from './parts/shines.ts';
@@ -117,6 +118,7 @@ export type Doing =
 	| queues.Doing
 	| rattles.Doing
 	| recites.Doing
+	| rings.Doing
 	| rolls.Doing
 	| sends.Doing
 	| shines.Doing
@@ -169,6 +171,7 @@ const list = (): List => ({
 	queues,
 	rattles,
 	recites,
+	rings,
 	rolls,
 	sends,
 	shines,
@@ -249,6 +252,8 @@ interface Any<D extends Doing> {
 	label?: (here: D, fight: Fight) => string;
 	/** Whether that's nothing that has to be done now, so the button's only an outline. */
 	quiet?: (s: Sim, here: D) => boolean;
+	/** What its button works is up over the track, where the board hangs on a platform with its lights on. The board's put away while she's at it. */
+	high?: true;
 	/** She's pressed it. */
 	pressed?: (s: Sim, here: D) => void;
 	/** Whether that'd do her any good now. Only the bots go by this. */
@@ -332,7 +337,7 @@ export const soon = (s: Sim, at: At, seems = false): { left: number; still: bool
 export const helps = (s: Sim): Help[] => [...fed(s), ...s.fight.does.flatMap((h) => (h.now && rules(h.part).helps?.(s, h)) || [])];
 
 /** What there is for her to press from where she's standing, and what does it. */
-export const offered = (s: Sim): { here: Doing; at: At; button: string; quiet?: boolean } | undefined => { for (const here of s.fight.does) { const at = rules(here.part).offers?.(s, here), button = rules(here.part).label?.(here as never, s.fight) ?? ('button' in here.part ? here.part.button : ''); if (at && typeof button === 'string') return { here, at, button, quiet: rules(here.part).quiet?.(s, here) }; } return undefined; };
+export const offered = (s: Sim): { here: Doing; at: At; button: string; quiet?: boolean; high?: boolean } | undefined => { for (const here of s.fight.does) { const at = rules(here.part).offers?.(s, here), button = rules(here.part).label?.(here as never, s.fight) ?? ('button' in here.part ? here.part.button : ''); if (at && typeof button === 'string') return { here, at, button, quiet: rules(here.part).quiet?.(s, here), high: rules(here.part).high }; } return undefined; };
 /** Presses it. Its file can have a line about what that does, as `hint`. */
 export function press(s: Sim, here: Doing): void {
 	const { pressed, softens, tells } = rules(here.part), { player: { x, y } } = s.fight;

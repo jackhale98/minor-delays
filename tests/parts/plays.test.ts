@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest';
-import { fightContent } from '../../src/content/index.ts';
+import { fightContent, home, lines, rails } from '../../src/content/index.ts';
+import { fits, stage } from '../../src/play/look.ts';
+import { STEP } from '../../src/rules/fight.ts';
 import { helps, soon, worth, wrong } from '../../src/rules/parts.ts';
 import { lined, NEAR, type Plays } from '../../src/rules/parts/plays.ts';
 import type { Shift } from '../../src/rules/shift.ts';
@@ -8,7 +10,7 @@ import { f, light, put, STILL } from '../rules.ts';
 import { everywhere } from './everywhere.ts';
 import { apart, arrive, at, CRAWLER, hereOf, partOf, place, rang } from './there.ts';
 
-const [ID, ROOM] = Object.entries(fightContent.rooms).find(([, r]) => r.does?.some((p) => p.do === 'plays'))!, PART = partOf(ROOM, 'plays'), PIANO = ROOM.things.find((t) => t.thing === PART.thing)!;
+const [ID, ROOM] = Object.entries(fightContent.rooms).find(([, r]) => r.kind === 'beyond' && r.does?.some((p) => p.do === 'plays'))!, PART = partOf(ROOM, 'plays'), PIANO = ROOM.things.find((t) => t.thing === PART.thing)!;
 // No room says this now, since the button shows it, but a part still can.
 PART.hint = 'Here\'s what it does.';
 const AT = Object.keys(fightContent.beyond).find((s) => fightContent.beyond[s]!.in === ID)!;
@@ -148,6 +150,22 @@ describe('up in the showroom', () => {
 	});
 	test('no nest is behind it', () => { for (const { x, y } of ROOM.nests!.at!) expect(Math.abs(x - PIANO.x) > 52 || y > PIANO.y).toBe(true); });
 	test('she comes in to nests that are going, and it\'s ready', () => { const s = arrive(AT), here = hereOf(s, 'plays'); expect([f(s).growth.filter((e) => e.nest).length, here.now.notes]).toEqual([ROOM.nests!.from.length, []]); });
+});
+
+describe('something to play at home', () => {
+	const [id, room] = Object.entries(fightContent.rooms).find(([, r]) => r.kind === 'home' && r.does?.some((p) => p.do === 'plays'))!, mine = partOf(room, 'plays'), it = room.things.find((t) => t.thing === mine.thing)!;
+	/** At home, with it or without it. */
+	const back = (has: string[]) => {
+		const s = stage(fightContent, { seed: 3, weapon: 'rivet-gun', kind: 'day', lines: Object.fromEntries([...lines].map(([l, folder]) => [l, rails(folder)])), lit: [home.station], has }, { line: home.line, station: home.station }, fits(fightContent, lines, home.station, { room: id, at: '', hour: '', weapon: '', growth: '' }));
+		place(s, it.x, it.y + 12);
+		s.step(STILL);
+		return s;
+	};
+	test('she can play it as often as she likes', () => {
+		const s = back([it.has!]);
+		for (let i = 0; i < 2; i++) { expect(s.near?.does).toBe('press'); s.press(); s.step(STILL); expect(rang(f(s).happened, mine.sounds!.comes!)).toBe(1); for (let t = 0; t < 1.5; t += STEP) s.step(STILL); }
+	});
+	test('there\'s nothing there until she\'s brought it back', () => expect(back([]).near?.does).not.toBe('press'));
 });
 
 describe('one that\'s in the wrong place', () => {

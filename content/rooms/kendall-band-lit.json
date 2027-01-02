@@ -1,0 +1,55 @@
+{
+  "kind": "stop",
+  "at": "place-knncl",
+  "width": 560,
+  "top": 66,
+  "bottom": 174,
+  "dark": 0,
+  "doors": [187, 373],
+  "start": {"x": 366, "y": 136},
+  "wakes": {"x": 424, "y": 112},
+  "nests": {"enemy": "nest", "from": [0], "perMinute": 4, "at": [{"x": 252, "y": 118}], "or": {"x": 40, "y": 118}},
+  "does": [
+    {
+      "do": "rings",
+      "from": 150,
+      "to": 310,
+      "many": 8,
+      "levers": [{"x": 130, "y": 118}, {"x": 330, "y": 118}],
+      "period": 1.7,
+      "fades": 0.035,
+      "first": 6,
+      "each": 4,
+      "warns": 1.6,
+      "crowd": 4,
+      "hums": 5,
+      "hurts": 3,
+      "nests": 18,
+      "button": "Push",
+      "shut": 0.5,
+      "times": 2,
+      "grows": 2,
+      "quiets": 2,
+      "holds": 3,
+      "draws": "kendall-band",
+      "notes": ["band-1", "band-2", "band-3", "band-4", "band-5", "band-6", "band-7", "band-8"],
+      "sounds": {"warns": "band-waits", "comes": "band-swings", "over": "band-pushed", "knocks": "band-knocks", "opens": "band-opens"}
+    }
+  ],
+  "things": [
+    {"thing": "column", "x": 130, "y": 116},
+    {"thing": "column", "x": 330, "y": 116},
+    {"thing": "column", "x": 500, "y": 116},
+    {"role": "page", "x": 500, "y": 116.5},
+    {"role": "keep", "x": 532, "y": 104},
+    {"thing": "tent", "x": 430, "y": 118}
+  ],
+  "uses": [
+    {"does": "camp", "x": 430, "y": 122, "reach": 32},
+    {"does": "read", "x": 500, "y": 128, "reach": 22},
+    {"does": "take", "x": 532, "y": 114, "reach": 18},
+    {"does": "tool", "x": 70, "y": 150, "reach": 24},
+    { "does": "down", "x": 512, "y": 114, "reach": 62 },
+    { "does": "bus", "x": 80, "y": 91, "reach": 24, "way": { "thing": "street-stairs", "x": 32, "y": 108, "box": [0, 60, 63, 108], "sign": { "thing": "street-stairs-sign", "x": 72, "y": 84, "box": [63, 60, 93, 84] } } }
+  ]
+}
