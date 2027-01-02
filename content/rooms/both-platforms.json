@@ -10,6 +10,6 @@
   "start": { "x": 440, "y": 160 },
   "nests": { "enemy": "nest", "from": [0, 0, 0], "every": 1, "perMinute": 3, "at": [{"x": 264, "y": 72}, {"x": 150, "y": 72}, {"x": 410, "y": 72}] },
   "does": [{"do": "crosses", "rails": [90, 130], "stairs": [80, 220, 360], "takes": 1.8, "waits": 1.2, "starts": 10, "gap": 10, "last": 6, "seen": 4, "lasts": 7, "long": 1930, "cars": 6, "button": "Go around", "sounds": { "warns": "express-nears", "comes": "express-comes", "clacks": "express-clacks", "goes": "up-the-stairs" }}],
-  "uses": [{"does": "up", "x": 478, "y": 153, "reach": 22}, {"does": "read", "x": 297, "y": 66, "reach": 18}, {"does": "take", "x": 446, "y": 70, "reach": 18}, {"does": "tool", "x": 490, "y": 70, "reach": 18}],
-  "things": [{"thing": "stairs-up", "x": 520, "y": 168, "box": [492, 134, 572, 171]}, {"thing": "stairs-sign", "x": 488, "y": 146, "box": [483, 143, 491, 149]}, {"role": "page", "x": 297, "y": 52}, {"role": "keep", "x": 446, "y": 62}]
+  "uses": [{"does": "up", "x": 478, "y": 153, "reach": 22}, {"does": "read", "x": 297, "y": 66, "reach": 18}, {"does": "take", "x": 172, "y": 70, "reach": 18}, {"does": "tool", "x": 126, "y": 70, "reach": 18}],
+  "things": [{"thing": "stairs-up", "x": 520, "y": 168, "box": [492, 134, 572, 171]}, {"thing": "stairs-sign", "x": 488, "y": 146, "box": [483, 143, 491, 149]}, {"role": "page", "x": 297, "y": 52}, {"role": "keep", "x": 172, "y": 62}]
 }
