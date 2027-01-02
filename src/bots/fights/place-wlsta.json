@@ -1,0 +1,6 @@
+{
+	"tries": 24,
+	"fights": {
+		"place-wlsta": {"fire-hose, middling":[100,3.8,78],"fire-hose, practiced":[100,1,72],"rivet-gun, middling":[96,5,90],"rivet-gun, practiced":[100,1.8,78],"third-rail-coil, middling":[71,8.5,76],"third-rail-coil, practiced":[79,3.7,63],"track-hammer, middling":[100,3.8,62],"track-hammer, practiced":[100,3.9,62]}
+	}
+}
