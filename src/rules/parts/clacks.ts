@@ -39,7 +39,7 @@ export const LANDS = { out: 12, down: 42 };
 /** How long after the lights come on she has them. */
 export const GETS = 1.5;
 /** How far down the platform she can push it from. */
-export const REACH = 26;
+export const REACH = 30;
 const far = (a: At, b: At) => Math.hypot(a.x - b.x, a.y - b.y);
 export const middle = ({ x, wide }: Clacks, box: number): number => x + (box + 0.5) * wide;
 export const posts = ({ x, many, wide }: Clacks): [number, number] => [x - OUT, x + many * wide + OUT];
@@ -171,5 +171,5 @@ export function helps(s: Sim, here: Doing): Help[] {
 	const { part, now } = here;
 	if (rests(s.fight) || !useful(here)) return [];
 	const shut = now.nests.some((n) => n.left > 0);
-	return ([-1, 1] as const).map((to) => ({ to, ...due(here, to) })).filter(({ left }) => shut || left < 4).map(({ to, left }) => ({ x: middle(part, to > 0 ? part.many - 2 : 1), y: s.fight.top + REACH - 8, left: Math.max(left, now.left), close: 14 }));
+	return ([-1, 1] as const).map((to) => ({ to, ...due(here, to) })).filter(({ left }) => shut || left < 4).map(({ to, left }) => ({ x: middle(part, to > 0 ? part.many - 2 : 1), y: s.fight.top + REACH / 2, left: Math.max(left, now.left), close: 12 }));
 }
