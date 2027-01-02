@@ -1,0 +1,38 @@
+# The notice under the boxes at Andrew, on two legs. Its paper is m and not w, which would stand out in the dark.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+# reads: which drawing in pages/ it is up close, and the colors that are different on it, two by two.
+
+foot 1
+hides 12
+reads notice C G c M B Q
+
+[whole]
+kkkkkkkkkkkkkkkkkkkkkkkk
+kggggggggggggggggggggggk
+kGGGGGGGGGGGGGGGGGGGGGGk
+kGmmmmmmmmmmmmmmmmmmmmGk
+kGmnnnnnnnnnnnnnnnnnnmGk
+kGmnkkknkkknkkknkkknnmGk
+kGmnkMknkMknkMknkMknnmGk
+kGmnkkknkkknkkknkkknnmGk
+kGmnnnnnnnnnnnnnnnnnnmGk
+kGmmmmmmmmmmmmmmmmmmmmGk
+kGmGGGGGGGGGGGGGGGGmmmGk
+kGmmmmmmmmmmmmmmmmmmmmGk
+kGmGGGGGGGGGGGGmmmmmmmGk
+kGmmmmmmmmmmmmmmmmmmmmGk
+kGmGGGGGGGGGGGGGGGmmmmGk
+kGmmmmmmmmmmmmmmmmmmmmGk
+kGGGGGGGGGGGGGGGGGGGGGGk
+kkkkkkkkkkkkkkkkkkkkkkkk
+...kGk............kGk...
+...kGk............kGk...
+...kGk............kGk...
+...kGk............kGk...
+...kGk............kGk...
+...kGk............kGk...
+...kGk............kGk...
+...kGk............kGk...
+...kGk............kGk...
+..kGGGk..........kGGGk..
+..kkkkk..........kkkkk..

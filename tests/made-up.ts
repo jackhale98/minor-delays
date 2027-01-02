@@ -100,7 +100,7 @@ export function madeUp({ forks = false } = {}): { world: World; art: Art } {
 	lies.uses = [{ does: 'tool', x, y, reach: 24 }];
 
 	// A station that looks like nowhere else, and has a fight of its own in a wider room.
-	const usual = first(rooms, (id) => rooms[id]!.kind === 'station' && !rooms[id]!.hidden && !rooms[id]!.at), landmark = first(art.rooms, (id) => (art.rooms[id]!.station as Layout | undefined)?.width === rooms[usual]!.width);
+	const usual = first(rooms, (id) => rooms[id]!.kind === 'station' && !rooms[id]!.hidden && !rooms[id]!.at), landmark = first(art.rooms, (id) => (art.rooms[id]!.station as Layout | undefined)?.width === rooms[usual]!.width && !!Object.keys(art.places[id]!).length);
 	const station = art.rooms[landmark]!.station as Layout, [bay] = station.bays, wider = art.places[landmark]![bay![0]!]!.rows[0]!.length;
 	copy(rooms, usual, { at: ARENA, width: rooms[usual]!.width + wider }, 'made-arena');
 	art.rooms[ARENA] = { ...art.rooms[landmark], station: { ...station, width: station.width + wider, bays: [...station.bays, bay!] } };

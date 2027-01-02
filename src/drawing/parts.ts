@@ -1,4 +1,5 @@
 import type { Art } from '../art/check.ts';
+import type { Sheet } from '../art/grids.ts';
 import type { Doing, Part } from '../rules/parts.ts';
 import type { Growth, Happened, Player, Sim } from '../rules/state.ts';
 import type { Canvas } from './paint.ts';
@@ -17,6 +18,8 @@ export interface Pen {
 	top: () => number;
 	/** Outlines whoever's behind a drawing whose foot is there. `thin` is its note for that, if it's something pale. */
 	behind: (s: Sim, at: { x: number; y: number }, image: HTMLCanvasElement, thin?: number) => void;
+	/** Growth in what this stretch of the line gives it to wear. */
+	worn: (e: { kind: string; twist?: string }) => { id: string; sheet: Sheet };
 	/** Something that always looks the same, painted the first time it's asked for and kept. */
 	once: (part: Part, what: string, paint: () => HTMLCanvasElement) => HTMLCanvasElement;
 }

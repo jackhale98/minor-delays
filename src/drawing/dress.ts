@@ -84,5 +84,6 @@ export function dress(art: Art, where: Where, run: Run): Dress | null {
 	}
 	const { train } = run, { calm } = run.fight!, name = train ? carsOf(train)[train.at]! : '';
 	const layout = 'kinds' in room ? deal(room, name, run.fight!.room, calm ? 0 : LOAD[train?.load ?? ''] ?? 0.6, where.rider) : room;
-	return { sheet, shades: art.shades, layout, bright: calm || lights(where) || (where.kind === 'platform' && run.lit.includes(here)) };
+	const lent = borrowed(art, calls(room));
+	return { sheet: Object.keys(lent).length ? { ...sheet, ...lent } : sheet, shades: art.shades, layout, bright: calm || lights(where) || (where.kind === 'platform' && run.lit.includes(here)) };
 }

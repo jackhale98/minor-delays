@@ -25,7 +25,7 @@ export function* add(art: Art, files: Record<string, string>): Generator<void> {
 	// Another line may have brought some of a place already.
 	for (const [place, all] of Object.entries(places)) art.places[place] = { ...art.places[place], ...together(all) };
 	// Anything else there isn't a drawing. It's a note of how one was made.
-	for (const [place, kind, kit] of kits) if (Object.hasOwn(KITS, kind)) art[KITS[kind as keyof typeof KITS]][place] = kit;
+	for (const [place, kind, kit] of kits) if (Object.hasOwn(KITS, kind)) { art[KITS[kind as keyof typeof KITS]][place] = kit; /* It may have none of its own, and borrow the lot. */ if (kind === 'kit.json') art.places[place] ??= {}; }
 }
 
 /** Drawings with only what's in these files. There have to be the ones every game starts with. */

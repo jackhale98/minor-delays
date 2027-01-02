@@ -218,8 +218,9 @@ function dressed(w: Where, palette: Palette, dress: Dress): Painted {
 	const behind = TRACKS.includes(w.kind) ? w.behind : null, day = dayBy(behind);
 	const make = ({ sheet, layout, shades, sun }: Dress, on: boolean) => {
 		const lit = on || !!day;
-		const c = compose(sheet, layout, palette, shades, lit, rows, w.top, sun), [image, g] = picture(c), name = sheet.sign?.notes.name, walled = (side: 'left' | 'right') => layout.past?.[side]?.some((name) => sheet[name]!.notes.wall);
-		if (name) for (const s of layout.also ?? []) if (s.draw === 'sign') letter(g, w.name, s.x - c.from + Number(name[0]), s.y + Number(name[1]), palette[lit ? 'w' : 'M']!);
+		const c = compose(sheet, layout, palette, shades, lit, rows, w.top, sun), [image, g] = picture(c), walled = (side: 'left' | 'right') => layout.past?.[side]?.some((name) => sheet[name]!.notes.wall);
+		// It may have borrowed the sign from somewhere else.
+		for (const s of layout.also ?? []) { const name = /(^|\/)sign$/.test(s.draw) && sheet[s.draw]!.notes.name; if (name) letter(g, w.name, s.x - c.from + Number(name[0]), s.y + Number(name[1]), palette[lit ? 'w' : 'M']!); }
 		// Whatever hangs over the track at the top stays there.
 		if (TRACKS.includes(w.kind)) {
 			const all = second(image, picture(compose(sheet, { ...layout, also: [] }, palette, shades, lit, w.top, w.top, sun))[0], w, lit, walled('left') ? -c.from : undefined, walled('right') ? layout.width - c.from : undefined);

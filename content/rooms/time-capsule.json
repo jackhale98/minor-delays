@@ -1,0 +1,20 @@
+{
+  "kind": "station",
+  "at": "place-andrw",
+  "width": 560,
+  "top": 66,
+  "bottom": 174,
+  "dark": 0.45,
+  "start": { "x": 264, "y": 112 },
+  "without": ["eel", "feeder", "lamp-eater", "small-fry"],
+  "nests": { "enemy": "nest", "from": [0, 0, 0, 0], "every": 0.8, "most": 20, "perMinute": 8, "at": [{ "x": 92, "y": 108 }, { "x": 198, "y": 154 }, { "x": 334, "y": 152 }, { "x": 436, "y": 112 }] },
+  "does": [
+    { "do": "clacks", "x": 168, "many": 7, "wide": 32, "climbs": 1.6, "opens": 7, "settles": 2, "dazes": 2, "falls": 0.5, "times": 2, "calls": { "reach": 50, "many": 3, "rests": 4 }, "turns": 0.7, "slams": { "at": 0.34, "stays": 5 }, "gets": { "health": 2, "speed": 2 }, "brings": { "enemy": "crawler", "many": 4 }, "first": { "enemy": "crawler", "up": 3, "floor": 6 }, "usual": 5, "button": "Push", "sounds": { "warns": "nest-slams", "comes": "lid-off", "over": "boxes-clack" } }
+  ],
+  "things": [
+    { "thing": "column", "x": 155, "y": 80 },
+    { "thing": "column", "x": 405, "y": 80 },
+    { "role": "page", "x": 124, "y": 80 },
+    { "role": "keep", "x": 446, "y": 80 }
+  ]
+}
