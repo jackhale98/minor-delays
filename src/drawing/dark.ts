@@ -86,7 +86,7 @@ export class Dark {
 		const { g } = this.pic, { palette } = this.pic.art, p = fight.player, lamp = (color: string, x: number, y: number, r: number) => g.drawImage(glow(color, r), Math.round(x - r), Math.round(y - r));
 		g.globalCompositeOperation = 'lighter';
 		g.globalAlpha = GLOW;
-		for (const e of fight.growth) if (!e.asleep && !isBoss(this.pic.content, e.kind) && !this.pic.content.enemies[e.kind]!.overhead && !(e.under && this.growth.away(fight, e)) && !this.pic.growing.spent(e)) { const { notes } = this.pic.worn(e).sheet, at = this.pic.growing.place(e), [color, r] = shine(notes, palette); lamp(color, at.x, at.y - note(notes, 'glow', 5, 2) + (this.pic.monsters.hangs(e) ? 0 : note(notes, 'high', 0)), r); }
+		for (const e of fight.growth) if (!e.asleep && !isBoss(this.pic.content, e.kind) && !this.pic.content.enemies[e.kind]!.overhead && !(e.under && this.growth.away(fight, e)) && !this.pic.growing.spent(e) && !this.pic.stance(e)?.away) { const { notes } = this.pic.worn(e).sheet, at = this.pic.growing.place(e), [color, r] = shine(notes, palette); lamp(color, at.x, at.y - note(notes, 'glow', 5, 2) + (this.pic.monsters.hangs(e) ? 0 : note(notes, 'high', 0)), r); }
 		for (const o of fight.spits) lamp(palette.p!, o.x, rise(this.pic.art, o) - 2, LAMP.spit);
 		// A lit tank or a lamp over the plants, for as long as it lasts.
 		for (const t of fight.things) { const light = this.things.light(t); if (light?.[2]) lamp(palette[String(light[2])]!, t.x, t.y - Number(light[1]), Number(light[0])); }

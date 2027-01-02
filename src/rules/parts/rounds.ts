@@ -1,73 +1,93 @@
-import { more, number, list, maybe, share, sounds } from '../../content/shape.ts';
+import { amount, fields, list, maybe, more, number, share, sounds, word } from '../../content/shape.ts';
 import type { FightContent, Room } from '../content.ts';
-import { clamp } from '../hits.ts';
+import { apart, clamp, noise } from '../hits.ts';
 import { type Always, type Help, type Noises, rests } from '../parts.ts';
 import type { Growth, Sim } from '../state.ts';
 import { parted } from '../surroundings.ts';
 
 type At = { x: number; y: number };
 /**
- * Passages in a loop around a wall, and everybody goes round them the one way, which is clockwise. `around` is the line down the middle of them. The nests are on a truck that rolls round by itself at `pace`, `apart` from each
- * other, the first of them `starts` of the way round. Whatever they let out goes on ahead of them, all the way round. Nobody looks back: it's only what's ahead of them, within `sees`, that they go for.
+ * Passages in a loop, all of them downhill, with a wall in the middle. `around` is the line down the middle of them, and everybody goes round it the one way, which is clockwise. The nests are on carts that roll by themselves at `pace`,
+ * `apart` from each other, and the first of them starts `starts` of the way round. What they let out goes on ahead of them, `hurries` times as fast as it usually walks, until it comes up behind her. It only goes for her once she's ahead of it, within `sees`.
+ * Only this much of a hit gets into a nest from the `front`, and all of it from behind. Each nest that goes makes the rest `lighter`, by that share of their pace. `draws` is the cart with a nest on it, and `draft` is where there's air coming in.
  */
-export interface Rounds { do: 'rounds'; around: number[]; pace: number; apart: number; starts: number; sees: number; walks: number; /** How much of a hit gets in from in front. */ front: number; /** And from behind. */ back: number; /** How much faster it goes for each one that's gone off it. */ lighter: number; /** Whether a nest spits behind it too. */ rings?: number; sounds?: Noises }
+export interface Rounds { do: 'rounds'; draws: string; around: number[]; pace: number; apart: number; starts: number; sees: number; hurries: number; front: number; lighter: number; draft?: At; sounds?: Noises }
 /** How far round each nest is, by its id, and how far round she is. */
 export interface Rounding { at: Record<number, number>; her: number }
 export type Doing = Always<Rounds, Rounding>;
-export const shape = { around: list(number, 4), pace: number, apart: more, starts: number, sees: more, walks: more, front: share, back: more, lighter: number, rings: maybe(number), sounds };
-export const wrong = (_: FightContent, __: Rounds, r: Room | null): string[] => (r ? [] : ['it\'s for a room, and not a stretch of line.']);
+export const shape = { draws: word, around: list(amount, 4), pace: more, apart: more, starts: amount, sees: more, hurries: more, front: share, lighter: number, draft: maybe(fields<At>({ x: amount, y: amount })), sounds };
+export function wrong(_: FightContent, { around }: Rounds, room: Room | null): string[] {
+	if (!room) return ['passages go in a room, and not along a stretch of line.'];
+	const [l = 0, t = 0, r = 0, b = 0] = around;
+	return [...(l >= r || t >= b ? ['its way round needs its left and top first, and then its right and bottom.'] : []), ...(l < 0 || r > room.width || t < room.top || b > room.bottom ? ['its way round has to be on the floor.'] : [])];
+}
 export const spares = true;
 export const soon = (): number => Infinity;
 
+/** Which way somebody's going, by which passage they're in. */
+export type Way = 'right' | 'down' | 'left' | 'up';
+const WAYS: readonly Way[] = ['right', 'down', 'left', 'up'];
 const sides = ({ around: [l = 0, t = 0, r = 0, b = 0] }: Rounds) => ({ l, t, r, b, w: r - l, h: b - t });
 export const long = (part: Rounds): number => { const { w, h } = sides(part); return 2 * (w + h); };
+const wrap = (part: Rounds, far: number): number => ((far % long(part)) + long(part)) % long(part);
+/** Somewhere on the way round, by how far along it is from the top left. */
 export function spot(part: Rounds, far: number): At {
-	const { l, t, r, b, w, h } = sides(part), u = ((far % long(part)) + long(part)) % long(part);
+	const { l, t, r, b, w, h } = sides(part), u = wrap(part, far);
 	return u < w ? { x: l + u, y: t } : u < w + h ? { x: r, y: t + u - w } : u < 2 * w + h ? { x: r - (u - w - h), y: b } : { x: l, y: b - (u - 2 * w - h) };
 }
+/** How far round the nearest bit of it is from anywhere. */
 export function along(part: Rounds, { x, y }: At): number {
-	const { l, t, r, b, w, h } = sides(part), cx = clamp(x, l, r), cy = clamp(y, t, b);
-	const all = [[Math.abs(y - t), cx - l], [Math.abs(x - r), w + cy - t], [Math.abs(y - b), w + h + r - cx], [Math.abs(x - l), 2 * w + h + b - cy]] as [number, number][];
-	return all.reduce((a, c) => (c[0] < a[0] ? c : a))[1];
+	const { l, t, r, b, w, h } = sides(part), cx = clamp(x, l, r), cy = clamp(y, t, b), all: [number, number][] = [[Math.abs(y - t), cx - l], [Math.abs(x - r), w + cy - t], [Math.abs(y - b), w + h + r - cx], [Math.abs(x - l), 2 * w + h + b - cy]];
+	return wrap(part, all.reduce((best, one) => (one[0] < best[0] ? one : best))[1]);
 }
-/** How far on round `to` is from there. */
-export const on = (part: Rounds, from: number, to: number): number => (((to - from) % long(part)) + long(part)) % long(part);
+export function wayAt(part: Rounds, far: number): Way { const { w, h } = sides(part), u = wrap(part, far); return WAYS[u < w ? 0 : u < w + h ? 1 : u < 2 * w + h ? 2 : 3]!; }
+/** How far on from there it is to somewhere, going the way everybody goes. */
+export const onTo = (part: Rounds, from: number, to: number): number => wrap(part, to - from);
 
 export const begins = (): Rounding => ({ at: {}, her: 0 });
 export function step(s: Sim, { part, now }: Doing, dt: number): void {
-	const { fight } = s;
+	const { fight } = s, { sounds: made } = part;
 	now.her = along(part, fight.player);
 	if (rests(fight)) return;
 	const nests = fight.growth.filter((e) => e.nest);
-	for (const e of nests) {
-		// One that's only just there goes on the back.
-		if (now.at[e.id] === undefined) { const all = Object.values(now.at); now.at[e.id] = all.length ? Math.min(...all) - part.apart : part.starts; }
+	for (const e of nests) if (now.at[e.id] === undefined) { const all = Object.values(now.at); now.at[e.id] = all.length ? Math.min(...all) - part.apart : part.starts; }
+	for (const [id, far] of Object.entries(now.at)) {
+		const e = nests.find((n) => n.id === +id), pace = part.pace * (1 + part.lighter * (Object.keys(now.at).length - nests.length)), to = far + pace * dt;
+		now.at[+id] = to;
+		if (!e) continue;
+		Object.assign(e, spot(part, to));
+		if (wayAt(part, far) !== wayAt(part, to)) noise(s, made?.comes, e);
 	}
-	const pace = part.pace * (1 + part.lighter * (Object.keys(now.at).length - nests.length));
-	for (const id of Object.keys(now.at)) now.at[+id]! += pace * dt;
-	for (const e of nests) Object.assign(e, spot(part, now.at[e.id]!));
 }
-const ahead = ({ part, now }: Doing, e: At): number => on(part, along(part, e), now.her);
-const sees = (s: Sim, here: Doing, e: Growth): boolean => ahead(here, e) < here.part.sees && !parted(s, e, s.fight.player);
-const behind = (here: Doing, e: Growth): boolean => ahead(here, e) > long(here.part) / 2;
-export const misses = (here: Doing, e: Growth): boolean => !here.part.rings && behind(here, e);
+/** How far ahead of somebody she is. */
+const ahead = ({ part, now }: Doing, e: At): number => onTo(part, along(part, e), now.her);
+/** Whether she's nearer to its back than its front. */
+export const behind = (here: Doing, e: At): boolean => ahead(here, e) > long(here.part) / 2;
+export const misses = (here: Doing, e: Growth): boolean => !!e.nest && behind(here, e);
+/** How far ahead of itself growth looks where it's going, and how far to each side of the middle it keeps. */
+const WALKS = { looks: 16, strays: 10 };
 export function walks(s: Sim, here: Doing, e: Growth): [number, number] | null {
-	if (rests(s.fight) || e.nest || e.stage !== 0 || sees(s, here, e)) return null;
-	const b = s.content.enemies[e.kind]!.behavior, off = ((e.id * 37) % 21) - 10, u = along(here.part, e), to = spot(here.part, u + 16), dx = to.x - e.x, dy = to.y + off - e.y, d = Math.hypot(dx, dy) || 1, pace = ('speed' in b ? b.speed : 30) * here.part.walks;
+	const { part } = here, { player } = s.fight;
+	if (rests(s.fight) || e.nest || e.stage !== 0 || (ahead(here, e) < part.sees && !parted(s, e, player))) return null;
+	const { behavior: b } = s.content.enemies[e.kind]!, to = spot(part, along(part, e) + WALKS.looks), dx = to.x - e.x, dy = to.y + (e.id * 37) % (WALKS.strays * 2 + 1) - WALKS.strays - e.y, d = Math.hypot(dx, dy) || 1, pace = ('speed' in b ? b.speed : 30) * part.hurries;
 	return [dx / d * pace, dy / d * pace];
 }
-export const softens = (s: Sim, here: Doing, e: Growth): number => (!e.nest || rests(s.fight) ? 1 : behind(here, e) ? here.part.back : here.part.front);
 export const leads = (e: Growth): boolean => !e.nest;
-/** Behind the last of them. */
-const BEHIND = { from: 45, to: 140 };
-export function helps(s: Sim, here: Doing): Help[] {
-	const { fight } = s, { part, now } = here;
-	if (rests(fight)) return [];
-	const far = Math.min(Infinity, ...fight.growth.filter((e) => e.nest).map((e) => on(part, now.her, along(part, e))));
-	if (far === Infinity) return [];
-	const reach = Math.max(0, ...(s.content.weapons[s.run.weapon]!.standing ?? []).map((w) => ('range' in w ? w.range : 0))), to_ = clamp(reach * 0.85 + 8, 30, BEHIND.to), from = Math.min(BEHIND.from, to_ - 12), mode = (globalThis as { MODE?: string }).MODE;
-	if (mode === 'wrong') return far > long(part) - to_ && far < long(part) - from ? [{ x: fight.player.x, y: fight.player.y, left: Infinity, wide: 16 }] : [{ ...spot(part, now.her - 30), left: Infinity, wide: 16 }];
-	if (far > from && far < (fight.player.still > 0 ? to_ : from + 22)) return [{ x: fight.player.x, y: fight.player.y, left: Infinity, wide: 16 }];
-	const to = spot(part, now.her + clamp(far - from - 12, 12, 36));
-	return [{ ...to, left: Infinity, wide: 16 }];
+export const softens = (s: Sim, here: Doing, e: Growth): number => (e.nest && !rests(s.fight) && !behind(here, e) ? here.part.front : 1);
+/** How far off she can hit anything from, standing still. */
+const reach = ({ content, run }: Sim): number => Math.max(0, ...(content.weapons[run.weapon]!.standing ?? []).map((w) => ('range' in w ? w.range : 0)));
+/** She doesn't bother with the front of one while she can get at the back of another. */
+export function aims(s: Sim, here: Doing, e: Growth): number {
+	const { player, growth } = s.fight;
+	if (!e.nest || rests(s.fight) || behind(here, e)) return 0;
+	return growth.some((n) => n.nest && n.health > 0 && behind(here, n) && apart(n, player) - s.content.enemies[n.kind]!.size < reach(s) && !parted(s, player, n)) ? -1 : 0;
+}
+/** How far behind the last of them is a good place to stop, and how far back it is once that one's nearly out of reach. */
+const BEHIND = { near: 45, far: 140, wide: 16 };
+export function helps(s: Sim, { part, now }: Doing): Help[] {
+	const { fight } = s, { player } = fight, back = Math.min(Infinity, ...fight.growth.filter((e) => e.nest).map((e) => onTo(part, now.her, along(part, e))));
+	if (rests(fight) || back === Infinity) return [];
+	const far = clamp(reach(s) * 0.85 + 8, 30, BEHIND.far), near = Math.min(BEHIND.near, far - 12);
+	if (back > near && back < (player.still > 0 ? far : near + 22)) return [{ x: player.x, y: player.y, left: Infinity, wide: BEHIND.wide }];
+	return [{ ...spot(part, now.her + clamp(back - near - 12, 12, 36)), left: Infinity, wide: BEHIND.wide }];
 }

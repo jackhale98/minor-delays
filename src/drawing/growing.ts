@@ -129,19 +129,19 @@ export class Growing {
 	left(e: Growth): boolean { return e.face < 0 && !this.content.enemies[e.kind]!.rooted; }
 	/** It goes dark for a moment when it spits. */
 	spent(e: Growth): boolean { return this.#seen.get(e.id)?.doing === 'spit'; }
-	/** The frame it's in, for one with its door `shut` or not. Drawings that come in several start at the first and stay on the last, except the ones that go round. */
-	frame(e: Growth, sheet: Sheet, shut = false): string {
-		const m = this.#seen.get(e.id), doing = m?.doing ?? (e.asleep ? 'asleep' : 'move'), worn = e.health < e.full / 2 ? ['worn-', ''] : [''];
+	/** The frame it's in, for one with its door `shut` or not, seen from this `side`. Drawings that come in several start at the first and stay on the last, except the ones that go round. */
+	frame(e: Growth, sheet: Sheet, shut = false, side = ''): string {
+		const m = this.#seen.get(e.id), doing = m?.doing ?? (e.asleep ? 'asleep' : 'move'), worn = (e.health < e.full / 2 ? ['worn-', ''] : ['']).map((w) => side + w);
 		// A flinch isn't worth looking unhurt for. A warning is.
-		const flinch = doing === 'hurt' && worn.length > 1 && !count(sheet, 'worn-hurt') && !sheet.frames['worn-hurt'] && count(sheet, 'worn-move');
+		const flinch = doing === 'hurt' && worn.length > 1 && !count(sheet, `${side}worn-hurt`) && !sheet.frames[`${side}worn-hurt`] && count(sheet, `${side}worn-move`);
 		for (const name of new Set(shut ? [`shut-${doing}`, 'shut', 'locked'] : flinch ? ['move'] : [doing, 'move'])) for (const w of worn) {
 			const n = count(sheet, w + name), at = ['move', 'locked', 'shut'].includes(name) ? (e.asleep ? 0 : Math.floor(e.phase * note(sheet.notes, 'rate', 4))) : Math.floor((m?.since ?? 0) / LASTS.frame);
 			if (sheet.frames[w + name]) return w + name;
 			if (n) return w + name + (1 + (LOOPS.has(name) ? at % n : Math.min(at, n - 1)));
 		}
-		return 'move1';
+		return `${side}move1`;
 	}
-	last(d: Dying): string { return d.age < 0 ? 'move1' : `dying${Math.min(3, 1 + Math.floor(d.age / LASTS.dying))}`; }
+	last(d: Dying, side = ''): string { return side + (d.age < 0 ? 'move1' : `dying${Math.min(3, 1 + Math.floor(d.age / LASTS.dying))}`); }
 	/** Where to draw it, and the depth to draw it at: on its way out of a nest it's in front of the nest, and on top of something it's in front of that. */
 	place(e: Growth): { x: number; y: number; depth: number } {
 		const m = this.#seen.get(e.id);

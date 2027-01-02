@@ -1,94 +1,26 @@
 {
- "kind": "beyond",
- "theme": "mushroom-tunnel",
- "fits": "in",
- "width": 404,
- "top": 50,
- "bottom": 174,
- "dark": 0.45,
- "joins": [
-  {
-   "enemy": "small-fry",
-   "share": 0.3
-  }
- ],
- "start": {
-  "x": 66,
-  "y": 150
- },
- "nests": {
-  "enemy": "nest",
-  "from": [
-   0,
-   0,
-   0
+  "kind": "beyond",
+  "theme": "passages",
+  "fits": "in",
+  "width": 300,
+  "top": 48,
+  "bottom": 174,
+  "dark": 0.42,
+  "joins": [{"enemy": "small-fry", "share": 0.3}],
+  "start": {"x": 252, "y": 62},
+  "nests": {"enemy": "nest", "from": [0, 0, 0], "every": 1.4, "perMinute": 3, "at": [{"x": 38, "y": 106}, {"x": 70, "y": 144}, {"x": 140, "y": 144}]},
+  "does": [
+    {"do": "rounds", "draws": "news-cart", "around": [38, 70, 262, 144], "pace": 12, "apart": 70, "starts": 560, "sees": 130, "hurries": 1.7, "front": 0.15, "lighter": 1, "draft": {"x": 108, "y": 48}, "sounds": {"comes": "cart-squeaks"}}
   ],
-  "every": 1.2,
-  "perMinute": 3,
-  "at": [
-   {
-    "x": 304,
-    "y": 72
-   },
-   {
-    "x": 244,
-    "y": 72
-   },
-   {
-    "x": 184,
-    "y": 72
-   }
+  "uses": [
+    {"does": "up", "x": 252, "y": 56, "reach": 18},
+    {"does": "read", "x": 150, "y": 60, "reach": 18},
+    {"does": "take", "x": 198, "y": 60, "reach": 18},
+    {"does": "tool", "x": 108, "y": 58, "reach": 18}
+  ],
+  "things": [
+    {"role": "page", "x": 150, "y": 50},
+    {"role": "keep", "x": 198, "y": 50},
+    {"thing": "passage-wall", "x": 150, "y": 104, "box": [60, 84, 240, 104]}
   ]
- },
- "does": [
-  {
-   "do": "rounds",
-   "around": [
-    66,
-    72,
-    364,
-    150
-   ],
-   "pace": 12,
-   "apart": 70,
-   "starts": 300,
-   "sees": 130,
-   "walks": 1.7,
-   "front": 0.15,
-   "back": 1,
-   "lighter": 1
-  }
- ],
- "uses": [
-  {
-   "does": "up",
-   "x": 58,
-   "y": 146,
-   "reach": 20
-  }
- ],
- "things": [
-  {
-   "thing": "stairs-down",
-   "x": 16,
-   "y": 172,
-   "box": [
-    0,
-    136,
-    32,
-    174
-   ]
-  },
-  {
-   "thing": "passage-wall",
-   "x": 215,
-   "y": 124,
-   "box": [
-    104,
-    94,
-    326,
-    124
-   ]
-  }
- ]
 }

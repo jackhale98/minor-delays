@@ -45,6 +45,8 @@ export interface Layout {
 	shows?: number;
 	/** The same past its left end, so she isn't right at the edge of the screen when she's up against the wall. */
 	before?: number;
+	/** All of it's there to be seen at once, so the picture never goes along with her. It's in the middle of what the notch and the buttons leave. */
+	still?: boolean;
 	/** What stands in the room only to be looked at, from art/things. The rules know nothing of it. */
 	stands?: (Stand & Waits)[];
 }
