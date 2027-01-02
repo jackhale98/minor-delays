@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { fightContent } from '../../src/content/index.ts';
 import { STEP } from '../../src/rules/fight.ts';
 import { fixing } from '../../src/rules/finds.ts';
-import { nearest } from '../../src/rules/hits.ts';
+import { hit, nearest } from '../../src/rules/hits.ts';
 import { aimed, closes } from '../../src/rules/parts.ts';
 import { type Clacks, each, GETS, middle, offers, posts, quiet, way, worth, wrong } from '../../src/rules/parts/clacks.ts';
 import { Shift } from '../../src/rules/shift.ts';
@@ -140,6 +140,11 @@ describe('the steel boxes', () => {
 		expect(rang(heard, PART.sounds!.warns!)).toBe(1);
 		expect(closes(sim(all.s), it)).toBe(true);
 		expect(nearest(sim(all.s), f(all.s).player, 300)?.id).not.toBe(it.id);
+		// It clanks, and that's all.
+		const had = it.health, s = sim(all.s);
+		s.fight.happened = [];
+		hit(s, it, 20);
+		expect([it.health, s.fight.happened.map((h) => h.type)]).toEqual([had, ['block']]);
 		wait(all, PART.slams.stays - 0.2);
 		expect(closes(sim(all.s), it)).toBe(true);
 		wait(all, 0.3);
